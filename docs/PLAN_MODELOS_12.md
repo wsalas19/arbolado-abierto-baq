@@ -13,12 +13,14 @@ Cada especie tendrá su archivo `models/species/<slug>.sculta` (el `slug` ya exi
   individuo escala su modelo con `escala = clamp(ESTH / H, 0,45, 1,25)` (si `ESTH` falta, se
   usa la altura madura de la especie).
 - **Avance:** la columna `status` de `models/manifest.json` registra qué modelos están hechos.
-  Lote A completo: *Adonidia merrillii* (6,9 m), *Roystonea regia* (16,5 m), *Plumeria obtusa*
-  (4,7 m), *Gliricidia sepium* (8,5 m) + `generico_redondo` (9,4 m).
+  Lote A completo (v2, con frondas/hojas curvas): *Adonidia merrillii* (6,6 m), *Roystonea regia*
+  (16,6 m), *Plumeria obtusa* (4,4 m), *Gliricidia sepium* (8,2 m) + `generico_redondo` (9,4 m).
 - **Escena multiparte (`--scene`):** partes separadas `tronco`, `copa` y `flor` (si aplica),
   cada una watertight con `--strict`. Sin booleanas entre tronco y copa.
-- **Presupuesto:** 220–650 triángulos por modelo, GLB ≤ 40 KB, máximo 3 materiales (corteza,
-  follaje, flor). Malla en bloque `flatShading` (estética maqueta, coherente con MapLibre).
+- **Presupuesto:** ~250–1300 triángulos por modelo (GLB ≤ 50 KB), máximo 3 materiales (corteza,
+  follaje, flor). Se prioriza una silueta fiel con pocos lados: frondas y hojas curvas hechas con
+  `sheet` (cinta con grosor), ramas con `tube`, troncos con `cone`/`revolve`. Malla `flatShading`
+  (estética maqueta, coherente con MapLibre).
 - **Paleta:** corteza marrón grisácea (`#6e5138` a `#8a8578`, el gris para palmas/Ficus);
   follaje verde por especie (de `#1F5A3F` oscuro a `#5F9A66` claro); flores solo en las
   especies que las muestran (rosa, blanco, azul, amarillo-naranja).

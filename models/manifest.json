@@ -9,12 +9,15 @@
       "file": "models/out/generico_redondo.glb",
       "preview": "models/previews/generico_redondo.png",
       "heightM": 9.4,
-      "widthM": 7.0,
+      "widthM": 7,
       "depthM": 5.1,
       "tris": 424,
       "bytes": 24224,
       "parts": 2,
-      "materials": ["bark", "leaf"],
+      "materials": [
+        "bark",
+        "leaf"
+      ],
       "status": "done"
     },
     {
@@ -24,14 +27,18 @@
       "form": "Palm",
       "file": "models/out/adonidia_merrillii.glb",
       "preview": "models/previews/adonidia_merrillii.png",
-      "heightM": 6.9,
-      "widthM": 3.9,
-      "depthM": 3.9,
-      "tris": 256,
-      "bytes": 14328,
-      "parts": 12,
-      "materials": ["bark", "leaf"],
-      "status": "done"
+      "heightM": 6.6,
+      "widthM": 4.7,
+      "depthM": 4.5,
+      "tris": 1016,
+      "bytes": 26612,
+      "parts": 18,
+      "materials": [
+        "bark",
+        "leaf"
+      ],
+      "status": "done",
+      "version": 2
     },
     {
       "slug": "roystonea_regia",
@@ -40,14 +47,18 @@
       "form": "Palm",
       "file": "models/out/roystonea_regia.glb",
       "preview": "models/previews/roystonea_regia.png",
-      "heightM": 16.5,
-      "widthM": 3.7,
-      "depthM": 3.6,
-      "tris": 376,
-      "bytes": 16908,
-      "parts": 18,
-      "materials": ["bark", "leaf"],
-      "status": "done"
+      "heightM": 16.6,
+      "widthM": 6.7,
+      "depthM": 6.6,
+      "tris": 872,
+      "bytes": 20028,
+      "parts": 16,
+      "materials": [
+        "bark",
+        "leaf"
+      ],
+      "status": "done",
+      "version": 2
     },
     {
       "slug": "plumeria_obtusa",
@@ -56,14 +67,19 @@
       "form": "Tree",
       "file": "models/out/plumeria_obtusa.glb",
       "preview": "models/previews/plumeria_obtusa.png",
-      "heightM": 4.7,
-      "widthM": 4.2,
-      "depthM": 4.0,
-      "tris": 624,
-      "bytes": 29652,
-      "parts": 19,
-      "materials": ["bark", "leaf", "flower"],
-      "status": "done"
+      "heightM": 4.4,
+      "widthM": 4.6,
+      "depthM": 4.2,
+      "tris": 1096,
+      "bytes": 40080,
+      "parts": 33,
+      "materials": [
+        "bark",
+        "leaf",
+        "flower"
+      ],
+      "status": "done",
+      "version": 2
     },
     {
       "slug": "gliricidia_sepium",
@@ -72,14 +88,19 @@
       "form": "Tree",
       "file": "models/out/gliricidia_sepium.glb",
       "preview": "models/previews/gliricidia_sepium.png",
-      "heightM": 8.5,
-      "widthM": 6.7,
-      "depthM": 6.2,
-      "tris": 824,
-      "bytes": 34172,
-      "parts": 17,
-      "materials": ["bark", "leaf", "flower"],
-      "status": "done"
+      "heightM": 8.2,
+      "widthM": 6.6,
+      "depthM": 5.4,
+      "tris": 1280,
+      "bytes": 44140,
+      "parts": 26,
+      "materials": [
+        "bark",
+        "leaf",
+        "flower"
+      ],
+      "status": "done",
+      "version": 2
     }
   ]
 }

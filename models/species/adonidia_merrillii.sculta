@@ -1,19 +1,47 @@
 # Adonidia merrillii — Palma de Manila (~6,8 m)
-tronco = cone(0.17, 0.12, 4.8, segs=8, z0=0)
+# Tronco anillado, capitel verde y corona de frondas pinnadas arqueadas (hojas tipo cinta con sheet).
+tronco = revolve([
+    (0.16, 0.00), (0.145, 0.80), (0.170, 0.86), (0.145, 0.92),
+    (0.145, 1.70), (0.168, 1.76), (0.145, 1.82),
+    (0.140, 2.60), (0.162, 2.66), (0.140, 2.72),
+    (0.132, 3.50), (0.154, 3.56), (0.132, 3.62),
+    (0.122, 4.40), (0.144, 4.46), (0.122, 4.52),
+    (0.118, 5.00)
+  ], segs=8)
   | mat("bark", color=(0.42, 0.36, 0.28), roughness=0.92)
-capitel = cone(0.15, 0.26, 1.1, segs=8, z0=4.8)
+
+capitel = revolve([(0.132, 5.00), (0.175, 5.30), (0.220, 5.75), (0.190, 6.00)], segs=8)
   | mat("leaf", color=(0.30, 0.50, 0.26), roughness=0.84)
 
-_fr = icosphere(1.0, subdiv=0) | scale(2.15, 0.34, 0.10)
-_fl = icosphere(1.0, subdiv=0) | scale(2.55, 0.36, 0.10)
+# Fronda madura: arco ascendente y caída en la punta
+_fronda = sheet([
+    [(0.00, -0.045, 0.00), (0.45, -0.14, 0.26), (0.95, -0.19, 0.42), (1.45, -0.17, 0.34), (1.95, -0.10, 0.00), (2.35, -0.02, -0.62)],
+    [(0.00,  0.045, 0.00), (0.45,  0.14, 0.26), (0.95,  0.19, 0.42), (1.45,  0.17, 0.34), (1.95,  0.10, 0.00), (2.35,  0.02, -0.62)]
+  ], t=0.045, closed=false)
 
-hoja0 = _fl | rot(0, 26, 0) | rot(0, 0, 0) | move(0, 0, 5.95) | mat("leaf", color=(0.16, 0.40, 0.24), roughness=0.84)
-hoja1 = _fr | rot(0, 30, 0) | rot(0, 0, 40) | move(0, 0, 5.95) | mat("leaf", color=(0.16, 0.40, 0.24), roughness=0.84)
-hoja2 = _fl | rot(0, 24, 0) | rot(0, 0, 80) | move(0, 0, 5.95) | mat("leaf", color=(0.16, 0.40, 0.24), roughness=0.84)
-hoja3 = _fr | rot(0, 31, 0) | rot(0, 0, 120) | move(0, 0, 5.95) | mat("leaf", color=(0.16, 0.40, 0.24), roughness=0.84)
-hoja4 = _fl | rot(0, 25, 0) | rot(0, 0, 160) | move(0, 0, 5.95) | mat("leaf", color=(0.16, 0.40, 0.24), roughness=0.84)
-hoja5 = _fr | rot(0, 30, 0) | rot(0, 0, 200) | move(0, 0, 5.95) | mat("leaf", color=(0.16, 0.40, 0.24), roughness=0.84)
-hoja6 = _fl | rot(0, 24, 0) | rot(0, 0, 240) | move(0, 0, 5.95) | mat("leaf", color=(0.16, 0.40, 0.24), roughness=0.84)
-hoja7 = _fr | rot(0, 31, 0) | rot(0, 0, 280) | move(0, 0, 5.95) | mat("leaf", color=(0.16, 0.40, 0.24), roughness=0.84)
-hoja8 = _fl | rot(0, 25, 0) | rot(0, 0, 320) | move(0, 0, 5.95) | mat("leaf", color=(0.16, 0.40, 0.24), roughness=0.84)
-cogollo = icosphere(1.0, subdiv=0) | scale(0.52, 0.52, 0.75) | move(0, 0, 6.05) | mat("leaf", color=(0.16, 0.40, 0.24), roughness=0.84)
+# Fronda joven: más erguida y corta
+_joven = sheet([
+    [(0.00, -0.04, 0.00), (0.35, -0.12, 0.28), (0.75, -0.16, 0.52), (1.15, -0.13, 0.50), (1.50, -0.08, 0.25), (1.75, -0.02, -0.10)],
+    [(0.00,  0.04, 0.00), (0.35,  0.12, 0.28), (0.75,  0.16, 0.52), (1.15,  0.13, 0.50), (1.50,  0.08, 0.25), (1.75,  0.02, -0.10)]
+  ], t=0.04, closed=false)
+
+
+hoja0 = _fronda | rot(0, 0, 0) | move(0, 0, 6.0) | mat("leaf", color=(0.15, 0.38, 0.23), roughness=0.84)
+hoja1 = _fronda | rot(0, 0, 36) | move(0, 0, 6.0) | mat("leaf", color=(0.15, 0.38, 0.23), roughness=0.84)
+hoja2 = _fronda | scale(0.93, 1, 1) | rot(0, 0, 72) | move(0, 0, 6.0) | mat("leaf", color=(0.15, 0.38, 0.23), roughness=0.84)
+hoja3 = _fronda | rot(0, 0, 108) | move(0, 0, 6.0) | mat("leaf", color=(0.15, 0.38, 0.23), roughness=0.84)
+hoja4 = _fronda | scale(0.95, 1, 1) | rot(0, 0, 144) | move(0, 0, 6.0) | mat("leaf", color=(0.15, 0.38, 0.23), roughness=0.84)
+hoja5 = _fronda | rot(0, 0, 180) | move(0, 0, 6.0) | mat("leaf", color=(0.15, 0.38, 0.23), roughness=0.84)
+hoja6 = _fronda | scale(0.93, 1, 1) | rot(0, 0, 216) | move(0, 0, 6.0) | mat("leaf", color=(0.15, 0.38, 0.23), roughness=0.84)
+hoja7 = _fronda | rot(0, 0, 252) | move(0, 0, 6.0) | mat("leaf", color=(0.15, 0.38, 0.23), roughness=0.84)
+hoja8 = _fronda | scale(0.95, 1, 1) | rot(0, 0, 288) | move(0, 0, 6.0) | mat("leaf", color=(0.15, 0.38, 0.23), roughness=0.84)
+hoja9 = _fronda | rot(0, 0, 324) | move(0, 0, 6.0) | mat("leaf", color=(0.15, 0.38, 0.23), roughness=0.84)
+
+hoja10 = _joven | rot(0, 0, 18) | move(0, 0, 6.02) | mat("leaf", color=(0.19, 0.43, 0.26), roughness=0.84)
+hoja11 = _joven | rot(0, 0, 90) | move(0, 0, 6.02) | mat("leaf", color=(0.19, 0.43, 0.26), roughness=0.84)
+hoja12 = _joven | rot(0, 0, 162) | move(0, 0, 6.02) | mat("leaf", color=(0.19, 0.43, 0.26), roughness=0.84)
+hoja13 = _joven | rot(0, 0, 234) | move(0, 0, 6.02) | mat("leaf", color=(0.19, 0.43, 0.26), roughness=0.84)
+hoja14 = _joven | rot(0, 0, 306) | move(0, 0, 6.02) | mat("leaf", color=(0.19, 0.43, 0.26), roughness=0.84)
+
+cogollo = icosphere(1.0, subdiv=0) | scale(0.36, 0.36, 0.56) | move(0, 0, 6.08)
+  | mat("leaf", color=(0.24, 0.46, 0.26), roughness=0.84)

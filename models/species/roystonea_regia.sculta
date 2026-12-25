@@ -1,28 +1,39 @@
-# Roystonea regia — Palma real (~18 m)
-tronco = cone(0.33, 0.22, 13.2, segs=8, z0=0)
+# Roystonea regia — Palma real (~17 m)
+# Tronco alto gris, capitel verde abultado y corona de frondas pinnadas largas y arqueadas.
+tronco = cone(0.34, 0.23, 13.5, segs=8, z0=0)
   | mat("bark", color=(0.48, 0.46, 0.40), roughness=0.86)
-capitel = cone(0.24, 0.42, 1.7, segs=8, z0=13.2)
-  | mat("leaf", color=(0.26, 0.46, 0.24), roughness=0.82)
 
-_fr = icosphere(1.0, subdiv=0) | scale(2.3, 0.34, 0.10)
-_fl = icosphere(1.0, subdiv=0) | scale(2.95, 0.36, 0.10)
+capitel = revolve([(0.23, 13.5), (0.31, 13.65), (0.42, 14.3), (0.40, 15.1), (0.30, 15.6), (0.22, 15.85)], segs=8)
+  | mat("leaf", color=(0.28, 0.47, 0.24), roughness=0.82)
 
-# corona exterior: 10 frondas arqueadas
-ext0 = _fl | rot(0, 44, 0) | rot(0, 0, 0) | move(0, 0, 14.7) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-ext1 = _fr | rot(0, 46, 0) | rot(0, 0, 36) | move(0, 0, 14.7) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-ext2 = _fl | rot(0, 42, 0) | rot(0, 0, 72) | move(0, 0, 14.7) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-ext3 = _fr | rot(0, 47, 0) | rot(0, 0, 108) | move(0, 0, 14.7) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-ext4 = _fl | rot(0, 43, 0) | rot(0, 0, 144) | move(0, 0, 14.7) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-ext5 = _fr | rot(0, 46, 0) | rot(0, 0, 180) | move(0, 0, 14.7) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-ext6 = _fl | rot(0, 42, 0) | rot(0, 0, 216) | move(0, 0, 14.7) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-ext7 = _fr | rot(0, 47, 0) | rot(0, 0, 252) | move(0, 0, 14.7) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-ext8 = _fl | rot(0, 43, 0) | rot(0, 0, 288) | move(0, 0, 14.7) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-ext9 = _fr | rot(0, 46, 0) | rot(0, 0, 324) | move(0, 0, 14.7) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
+# Fronda madura: 3,45 m, arco alto y caída pronunciada
+_fronda = sheet([
+    [(0.00, -0.05, 0.00), (0.60, -0.14, 0.42), (1.30, -0.23, 0.68), (2.00, -0.27, 0.62), (2.65, -0.24, 0.26), (3.15, -0.14, -0.38), (3.45, -0.03, -1.05)],
+    [(0.00,  0.05, 0.00), (0.60,  0.14, 0.42), (1.30,  0.23, 0.68), (2.00,  0.27, 0.62), (2.65,  0.24, 0.26), (3.15,  0.14, -0.38), (3.45,  0.03, -1.05)]
+  ], t=0.05, closed=false)
 
-# corona interior más erguida: 5 frondas
-int0 = _fr | scale(0.9, 0.9, 1.0) | rot(0, 16, 0) | rot(0, 0, 18) | move(0, 0, 15.15) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-int1 = _fr | scale(0.85, 0.9, 1.0) | rot(0, 18, 0) | rot(0, 0, 90) | move(0, 0, 15.15) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-int2 = _fr | scale(0.9, 0.9, 1.0) | rot(0, 15, 0) | rot(0, 0, 162) | move(0, 0, 15.15) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-int3 = _fr | scale(0.85, 0.9, 1.0) | rot(0, 18, 0) | rot(0, 0, 234) | move(0, 0, 15.15) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-int4 = _fr | scale(0.9, 0.9, 1.0) | rot(0, 16, 0) | rot(0, 0, 306) | move(0, 0, 15.15) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
-cogollo = icosphere(1.0, subdiv=0) | scale(0.55, 0.55, 0.85) | move(0, 0, 14.95) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
+# Fronda joven, más corta y erguida
+_joven = sheet([
+    [(0.00, -0.04, 0.00), (0.45, -0.11, 0.38), (0.95, -0.17, 0.66), (1.45, -0.19, 0.72), (1.90, -0.15, 0.45), (2.25, -0.09, -0.08), (2.45, -0.02, -0.62)],
+    [(0.00,  0.04, 0.00), (0.45,  0.11, 0.38), (0.95,  0.17, 0.66), (1.45,  0.19, 0.72), (1.90,  0.15, 0.45), (2.25,  0.09, -0.08), (2.45,  0.02, -0.62)]
+  ], t=0.045, closed=false)
+
+
+hoja0 = _fronda | rot(0, 0, 0) | move(0, 0, 15.6) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
+hoja1 = _fronda | rot(0, 0, 40) | move(0, 0, 15.6) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
+hoja2 = _fronda | scale(0.94, 1, 1) | rot(0, 0, 80) | move(0, 0, 15.6) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
+hoja3 = _fronda | rot(0, 0, 120) | move(0, 0, 15.6) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
+hoja4 = _fronda | scale(0.96, 1, 1) | rot(0, 0, 160) | move(0, 0, 15.6) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
+hoja5 = _fronda | rot(0, 0, 200) | move(0, 0, 15.6) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
+hoja6 = _fronda | scale(0.94, 1, 1) | rot(0, 0, 240) | move(0, 0, 15.6) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
+hoja7 = _fronda | rot(0, 0, 280) | move(0, 0, 15.6) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
+hoja8 = _fronda | scale(0.96, 1, 1) | rot(0, 0, 320) | move(0, 0, 15.6) | mat("leaf", color=(0.14, 0.38, 0.22), roughness=0.84)
+
+hoja9 = _joven | rot(0, 0, 20) | move(0, 0, 15.85) | mat("leaf", color=(0.17, 0.42, 0.24), roughness=0.84)
+hoja10 = _joven | rot(0, 0, 92) | move(0, 0, 15.85) | mat("leaf", color=(0.17, 0.42, 0.24), roughness=0.84)
+hoja11 = _joven | rot(0, 0, 164) | move(0, 0, 15.85) | mat("leaf", color=(0.17, 0.42, 0.24), roughness=0.84)
+hoja12 = _joven | rot(0, 0, 236) | move(0, 0, 15.85) | mat("leaf", color=(0.17, 0.42, 0.24), roughness=0.84)
+hoja13 = _joven | rot(0, 0, 308) | move(0, 0, 15.85) | mat("leaf", color=(0.17, 0.42, 0.24), roughness=0.84)
+
+cogollo = icosphere(1.0, subdiv=0) | scale(0.42, 0.42, 0.72) | move(0, 0, 15.9)
+  | mat("leaf", color=(0.22, 0.44, 0.24), roughness=0.84)
