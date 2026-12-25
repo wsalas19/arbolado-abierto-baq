@@ -51,7 +51,8 @@ archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 - [x] Capas propias: zonas verdes, agua, arroyos, límite del barrio; popups y toggles
 - [x] Build estático de producción verificado (~1,6 MB; JS 268 KB gz)
 - [x] Prototipo Three.js archivado en `archive/threejs-v0/`
-- [ ] Subir a GitHub y desplegar en Cloudflare (Pages/Workers o R2 + PMTiles)
+- [x] Subido a GitHub: <https://github.com/wsalas19/arbolado-abierto-baq> (privado)
+- [ ] Desplegar en Cloudflare (Pages/Workers o R2 + PMTiles)
 - [ ] Integrar censo de árboles de Barrio Abajo (puntos 3D, fichas, filtros)
 
 Ver [`docs/PILOT.md`](docs/PILOT.md) para decisiones y contexto de datos.
