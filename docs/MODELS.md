@@ -7,9 +7,11 @@
 | **Barrio Abajo** (dentro del polígono) | Censo 2023, 1.256 individuos (`public/trees/barrio_abajo_trees.geojson`) | Modelo de la **especie** del punto: `sp` → `species.json` → `model` (slug) → `models/out/<slug>.glb` |
 | **Resto de Barranquilla** (fuera del polígono) | Inventario ciudad 2017, 78.819 puntos sin especie (`green-bq/data/raw/arboles.geojson`) | **1 solo modelo genérico de copa redonda**: `models/out/generico_redondo.glb` |
 
-Los puntos del censo ya están georreferenciados y visibles en el mapa (círculos por forma de vida).
-El paso siguiente es reemplazar los puntos por los modelos 3D instanciados, manteniendo la asociación
-espacial punto ↔ especie.
+Los puntos del censo están georreferenciados y visibles en el mapa (círculos por forma de vida).
+Los modelos 3D se integran en la vista del mapa mediante una capa personalizada de MapLibre con
+Three.js (`src/trees3d.ts`, toggle **“Árboles 3D”**): instanciación por especie (`InstancedMesh`
+por slug, limitada a los árboles cercanos a la cámara) y `generico_redondo.glb` como respaldo.
+Las **12 especies dominantes** (Lotes A, B y C) están completas y aprobadas (versión v3).
 
 ## Catálogo: 81 especies, 1.256 individuos
 
@@ -60,7 +62,8 @@ espacial punto ↔ especie.
 ## Pipeline de modelos
 
 1. `models/species/<slug>.sculta` — escena multiparte (`tronco`, `copa`, `flor` opcional) con
-   primitivas Sculta; escala en metros según altura del censo.
+   primitivas Sculta; escala en metros según altura del censo. Estado por modelo en
+   `models/manifest.json` (`status`, `version`).
 2. `npx -y sculta-3d eval --strict --scene --out models/out/<slug>.glb --render models/previews/<slug>.png`.
 3. `species.json` ya incluye `slug`, `model` y `abundance`; el visor resuelve modelo por `sp` y
    cae al genérico por forma si el modelo específico aún no existe.

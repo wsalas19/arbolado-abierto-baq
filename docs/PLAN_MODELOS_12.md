@@ -13,11 +13,11 @@ Cada especie tendrá su archivo `models/species/<slug>.sculta` (el `slug` ya exi
   individuo escala su modelo con `escala = clamp(ESTH / H, 0,45, 1,25)` (si `ESTH` falta, se
   usa la altura madura de la especie).
 - **Avance:** la columna `status` de `models/manifest.json` registra qué modelos están hechos.
-  Lotes A y B completos (9 de 12, versión v3 aprobada por el auditor): *Adonidia merrillii* (6,6 m), *Roystonea regia* (16,6 m),
+  Lotes A, B y C completos (12 de 12, versión v3 aprobada por el auditor): *Adonidia merrillii* (6,6 m), *Roystonea regia* (16,6 m),
   *Plumeria obtusa* (4,2 m), *Gliricidia sepium* (8,2 m), *Mangifera indica* (13,8 m),
   *Azadirachta indica* (14,0 m), *Plectrocarpa arborea* (10,0 m), *Guaiacum officinale* (8,1 m),
-  *Ficus benjamina* (11,9 m) + `generico_redondo` (9,4 m). Falta el Lote C: *Tabebuia rosea*,
-  *Terminalia catappa* y *Ceiba pentandra*.
+  *Ficus benjamina* (11,9 m), *Tabebuia rosea*, *Terminalia catappa* y *Ceiba pentandra*
+  + `generico_redondo` (9,4 m). Integrados en el mapa vía capa Three.js instanciada por especie.
 - **Escena multiparte (`--scene`):** partes separadas `tronco`, `copa` y `flor` (si aplica),
   cada una watertight con `--strict`. Sin booleanas entre tronco y copa.
 - **Presupuesto (v3 aprobada):** ~1.200–3.800 triángulos por modelo y 40–120 KB de GLB
@@ -104,8 +104,8 @@ Por cada especie:
 
 ## 5. Después de los 12
 
-- Integrar instanciación 3D en el mapa: Barrio Abajo usa `sp → slug → GLB`; fuera del
-  polígono, el inventario ciudad 2017 usa `generico_redondo.glb`.
+- [x] Integrar instanciación 3D en el mapa: Barrio Abajo usa `sp → slug → GLB`; fuera del
+  polígono, el inventario ciudad 2017 usará `generico_redondo.glb` (pendiente de activar la nube).
 - **Plan aparte para las 69 especies restantes** (mayoría con 1–5 individuos): agrupar por
   apariencia y reutilizar plantillas:
   - *Ficus* spp. (microcarpa, aurea) comparten base con *F. benjamina*.

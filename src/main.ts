@@ -3,6 +3,7 @@ import '@fontsource-variable/inter';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles.css';
 import { Map as MapLibreMap, Popup, type ExpressionSpecification, type LayerSpecification, type StyleSpecification } from 'maplibre-gl';
+import { Trees3DLayer } from './trees3d';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -90,7 +91,7 @@ function retint(style: StyleSpecification) {
   }
 }
 
-function addContextLayers(map: MapLibreMap, meta: ContextMeta) {
+function addContextLayers(map: MapLibreMap, meta: ContextMeta): Trees3DLayer {
   const beforeBase = map.getLayer('tunnel_motorway_link_casing') ? 'tunnel_motorway_link_casing' : undefined;
   const beforeLabels = map.getLayer('waterway_line_label') ? 'waterway_line_label' : undefined;
 
@@ -179,8 +180,12 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta) {
     beforeLabels
   );
 
+  const trees3d = new Trees3DLayer();
+  map.addLayer(trees3d, beforeLabels);
+
   bindLayerPopups(map);
   void meta;
+  return trees3d;
 }
 
 function bindLayerPopups(map: MapLibreMap) {
@@ -260,8 +265,16 @@ async function boot() {
 
   map.on('error', (e) => console.warn('Mapa:', e?.error?.message ?? String(e)));
 
+  let trees3d: Trees3DLayer | null = null;
+  const trees3dInput = document.querySelector<HTMLInputElement>('input[data-layer="arboles3d"]');
+
   map.on('load', () => {
-    addContextLayers(map, meta);
+    trees3d = addContextLayers(map, meta);
+    trees3d.setVisible(trees3dInput?.checked ?? true);
+    trees3d.onReady = ({ withModel }) => {
+      const el = document.getElementById('count-3d');
+      if (el) el.textContent = String(withModel);
+    };
     const loading = $('loading');
     loading.classList.add('loading--done');
     window.setTimeout(() => loading.remove(), 800);
@@ -278,6 +291,7 @@ async function boot() {
       const visible = input.checked;
       const vis = visible ? 'visible' : 'none';
       if (layer === 'arboles') safeSet(map, 'trees-census', 'visibility', vis);
+      if (layer === 'arboles3d') trees3d?.setVisible(visible);
       if (layer === 'verde') safeSet(map, 'pilot-verde-fill', 'visibility', vis);
       if (layer === 'agua') safeSet(map, 'pilot-agua-fill', 'visibility', vis);
       if (layer === 'arroyos') safeSet(map, 'pilot-arroyos-line', 'visibility', vis);

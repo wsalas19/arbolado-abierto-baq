@@ -3,10 +3,10 @@
 Catálogo y visualización 3D de los árboles de Barranquilla. **Piloto: Barrio Abajo**
 (localidad Norte - Centro Histórico, ~85,9 ha).
 
-Esta etapa se enfoca en el **contexto urbano 3D**: edificios, vías, agua, arroyos y zonas
-verdes. El censo de árboles de Barrio Abajo (1.256 registros, 2023,
-[`genbiodiv/BarrioAbajoTrees_v4`](https://github.com/genbiodiv/BarrioAbajoTrees_v4)) se
-incorporará en la siguiente fase.
+Incluye el **contexto urbano 3D** (edificios, vías, agua, arroyos y zonas verdes) y el
+censo de árboles de Barrio Abajo (1.256 registros, 2023,
+[`genbiodiv/BarrioAbajoTrees_v4`](https://github.com/genbiodiv/BarrioAbajoTrees_v4)) renderizado
+en 3D sobre el mapa.
 
 ## Stack
 
@@ -17,6 +17,10 @@ incorporará en la siguiente fase.
   verdes, cuerpos de agua y arroyos, generadas por `scripts/prepare_context.py`.
 - **Censo de árboles de Barrio Abajo** (1.256 individuos, 81 especies, 2023) georreferenciado en
   `public/trees/barrio_abajo_trees.geojson` + catálogo `species.json` + capa de puntos en el mapa.
+- **Árboles 3D** (`src/trees3d.ts`): capa personalizada de MapLibre con Three.js (`CustomLayerInterface`)
+  que instancia los GLB por especie (`sp → species.json → model → slug`) alrededor de la cámara y
+  usa `generico_redondo.glb` como respaldo. Se activa/desactiva con el toggle **“Árboles 3D”**.
+  Las **12 especies dominantes** (75,2 % del censo) ya tienen modelo propio aprobado.
 
 ## Cómo correr
 
@@ -38,6 +42,7 @@ Regenerar capas de contexto (requiere geopandas; se puede usar el `.venv` de `..
 ```
 index.html              UI del piloto (panel de capas, controles de cámara)
 src/main.ts             MapLibre, estilo recoloreado, capas de contexto, popups, toggles
+src/trees3d.ts          capa Three.js de árboles 3D instanciados por especie
 src/styles.css          estilos del panel, capas y popups
 public/context/         barrio, verde, agua, arroyos, meta.json (datos del piloto)
 public/trees/           censo procesado (GeoJSON, species.json, stats.json) — ignorado por git hasta confirmar licencia
@@ -60,7 +65,9 @@ archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 - [x] Catálogo de especies (`species.json` con slug/modelo) y referencias de las 12 dominantes
 - [x] Modelos 3D Lote A: Adonidia merrillii, Roystonea regia, Plumeria obtusa, Gliricidia sepium
 - [x] Modelos 3D Lote B: Mangifera indica, Azadirachta indica, Plectrocarpa arborea, Guaiacum officinale, Ficus benjamina
-- [ ] Modelos 3D Lote C (Tabebuia rosea, Terminalia catappa, Ceiba pentandra) y luego las 69 especies menores
+- [x] Modelos 3D Lote C: Tabebuia rosea, Terminalia catappa, Ceiba pentandra — **12 especies dominantes completas** (75,2 % del censo)
+- [x] Integración 3D en el mapa de Barrio Abajo: capa Three.js instanciada por especie + toggle “Árboles 3D”
+- [ ] Modelos de las 69 especies menores
 - [ ] Nube de 78.819 árboles sin clasificar renderizada con el modelo genérico
 - [ ] Desplegar en Cloudflare (Pages/Workers o R2 + PMTiles)
 - [x] Repo público en GitHub: <https://github.com/wsalas19/arbolado-abierto-baq>

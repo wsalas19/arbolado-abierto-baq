@@ -33,7 +33,12 @@ un **mapa de contexto 3D** de calidad (edificios, vías, agua, zonas verdes).
      actualizada, pero para el contexto 3D con MapLibre no es imprescindible porque los
      edificios vienen de OpenStreetMap. Se deja en `data/raw/` para el pipeline de datos.
 5. **Datos del censo de árboles**: repo `genbiodiv/BarrioAbajoTrees_v4` (1.256 registros,
-   81 especies, 68 géneros, 30 familias; censo 2023; 86 ha). Aún no está en el mapa.
+   81 especies, 68 géneros, 30 familias; censo 2023; 86 ha).
+6. **Árboles 3D en el mapa**: el censo se dibuja con una capa personalizada de MapLibre +
+   Three.js (`src/trees3d.ts`), con instanciación por especie (`InstancedMesh` por slug,
+   solo árboles cerca de la cámara) y toggle **“Árboles 3D”** en el panel. Las **12 especies
+   dominantes** (Lotes A, B y C) ya tienen modelo Sculta propio; el resto cae a
+   `generico_redondo.glb` hasta completar las 69 especies menores.
 
 ## Enfoque de despliegue (a decidir)
 
@@ -48,7 +53,8 @@ un **mapa de contexto 3D** de calidad (edificios, vías, agua, zonas verdes).
 
 ## Pendiente
 
-- Integrar el censo de Barrio Abajo (árboles como puntos/3D, filtros, ficha/catálogo).
+- Modelos de las 69 especies menores y nube de 78.819 árboles sin clasificar con el genérico.
+- Filtros por especie y ficha/catálogo en la UI.
 - Evaluar teselas propias (PMTiles en R2) y estilos por zona.
 - Definir licencia/atribución del censo (revisar README del repo `genbiodiv`).
 - Staging en GitHub y despliegue en Cloudflare.

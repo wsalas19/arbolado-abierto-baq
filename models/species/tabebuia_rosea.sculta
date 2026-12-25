@@ -1,0 +1,70 @@
+# Tabebuia rosea — Apamate rosa (~20,3 m)
+# Caducifolio: tronco esbelto que se abre en ramas ascendentes, copa ovalada-redondeada más alta que ancha,
+# flores rosadas en trompeta agrupadas en el borde y la corona de la copa.
+tronco = sweep(circle2d(0.46, segs=7),
+    [(0, 0, 0), (0.10, 0.05, 2.6), (0.16, 0.02, 5.2), (0.05, -0.04, 7.4)],
+    scales=[1.28, 1.02, 0.86, 0.62], cap="flat")
+  | mat("bark", color=(0.42, 0.38, 0.32), roughness=0.92)
+
+limb0 = sweep(circle2d(0.21, segs=6),
+    [(0.06, -0.02, 6.7), (0.9, 0.3, 9.2), (1.9, 0.5, 11.6)],
+    scales=[1.0, 0.78, 0.48], cap="round")
+  | mat("bark", color=(0.42, 0.38, 0.32), roughness=0.92)
+limb1 = sweep(circle2d(0.20, segs=6),
+    [(0.06, -0.02, 6.8), (-0.8, 0.4, 9.5), (-1.7, 0.8, 11.8)],
+    scales=[1.0, 0.78, 0.48], cap="round")
+  | mat("bark", color=(0.42, 0.38, 0.32), roughness=0.92)
+limb2 = sweep(circle2d(0.19, segs=6),
+    [(0.05, -0.03, 6.7), (-0.4, -0.9, 9.3), (-0.9, -1.8, 11.7)],
+    scales=[1.0, 0.78, 0.46], cap="round")
+  | mat("bark", color=(0.42, 0.38, 0.32), roughness=0.92)
+limb3 = sweep(circle2d(0.19, segs=6),
+    [(0.06, -0.04, 6.8), (0.6, -0.9, 9.4), (1.2, -1.8, 11.9)],
+    scales=[1.0, 0.78, 0.46], cap="round")
+  | mat("bark", color=(0.42, 0.38, 0.32), roughness=0.92)
+limb4 = sweep(circle2d(0.18, segs=6),
+    [(0.05, -0.03, 6.8), (0.15, -0.02, 10.0), (0.05, 0.05, 13.2)],
+    scales=[1.0, 0.8, 0.5], cap="round")
+  | mat("bark", color=(0.42, 0.38, 0.32), roughness=0.92)
+
+# Copa ovalada: masas apiladas de abajo hacia arriba (base ~10,6 m, tope ~20 m)
+copa0 = icosphere(1.0, subdiv=1) | scale(2.90, 2.70, 2.30) | move(0.10, 0.00, 12.9) | mat("leaf", color=(0.17, 0.39, 0.21), roughness=0.82)
+copa1 = icosphere(1.0, subdiv=1) | scale(3.05, 2.85, 2.65) | move(-0.10, 0.15, 15.5) | mat("leaf", color=(0.17, 0.39, 0.21), roughness=0.82)
+copa2 = icosphere(1.0, subdiv=1) | scale(2.55, 2.40, 2.25) | move(0.15, -0.10, 17.7) | mat("leaf", color=(0.17, 0.39, 0.21), roughness=0.82)
+copa3 = icosphere(1.0, subdiv=1) | scale(2.35, 2.20, 2.00) | move(3.40, 0.40, 14.1) | mat("leaf", color=(0.17, 0.39, 0.21), roughness=0.82)
+copa4 = icosphere(1.0, subdiv=1) | scale(2.35, 2.15, 2.00) | move(-3.30, 0.50, 14.6) | mat("leaf", color=(0.17, 0.39, 0.21), roughness=0.82)
+copa5 = icosphere(1.0, subdiv=1) | scale(2.25, 2.20, 1.95) | move(0.30, 3.45, 13.9) | mat("leaf", color=(0.17, 0.39, 0.21), roughness=0.82)
+copa6 = icosphere(1.0, subdiv=1) | scale(2.25, 2.15, 1.95) | move(-0.25, -3.40, 13.7) | mat("leaf", color=(0.17, 0.39, 0.21), roughness=0.82)
+copa7 = icosphere(1.0, subdiv=1) | scale(2.15, 2.05, 2.05) | move(2.00, 0.70, 16.6) | mat("leaf", color=(0.17, 0.39, 0.21), roughness=0.82)
+copa8 = icosphere(1.0, subdiv=1) | scale(2.10, 2.00, 2.00) | move(-1.90, -0.50, 16.4) | mat("leaf", color=(0.17, 0.39, 0.21), roughness=0.82)
+
+# Lóbulos de follaje tierno que rompen la silueta, medio hundidos en las masas
+brote0 = icosphere(1.0, subdiv=1) | scale(1.55, 1.40, 1.15) | move(-0.90, 0.90, 19.1) | mat("leaf2", color=(0.25, 0.48, 0.24), roughness=0.8)
+brote1 = icosphere(1.0, subdiv=1) | scale(1.45, 1.35, 1.25) | move(-2.00, 1.30, 17.0) | mat("leaf2", color=(0.25, 0.48, 0.24), roughness=0.8)
+brote2 = icosphere(1.0, subdiv=1) | scale(1.40, 1.35, 1.20) | move(4.60, -0.90, 13.3) | mat("leaf2", color=(0.25, 0.48, 0.24), roughness=0.8)
+brote3 = icosphere(1.0, subdiv=1) | scale(1.40, 1.35, 1.20) | move(-4.70, -0.50, 13.5) | mat("leaf2", color=(0.25, 0.48, 0.24), roughness=0.8)
+brote4 = icosphere(1.0, subdiv=1) | scale(1.40, 1.45, 1.25) | move(0.50, 4.55, 13.2) | mat("leaf2", color=(0.25, 0.48, 0.24), roughness=0.8)
+brote5 = icosphere(1.0, subdiv=1) | scale(1.35, 1.40, 1.20) | move(-1.30, -4.20, 13.3) | mat("leaf2", color=(0.25, 0.48, 0.24), roughness=0.8)
+
+# Flores rosadas en trompeta: racimos de 3 incrustados en la superficie de la copa
+flor0 = icosphere(1.0, subdiv=0) | scale(0.37, 0.37, 0.52) | move(1.35, 0.85, 19.30) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor1 = icosphere(1.0, subdiv=0) | scale(0.27, 0.27, 0.37) | move(1.60, 0.87, 18.99) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor2 = icosphere(1.0, subdiv=0) | scale(0.27, 0.27, 0.37) | move(1.02, 1.15, 19.05) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor3 = icosphere(1.0, subdiv=0) | scale(0.34, 0.34, 0.48) | move(2.97, 0.35, 18.26) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor4 = icosphere(1.0, subdiv=0) | scale(0.24, 0.24, 0.35) | move(2.57, 0.30, 18.01) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor5 = icosphere(1.0, subdiv=0) | scale(0.24, 0.24, 0.35) | move(3.11, 0.00, 18.05) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor6 = icosphere(1.0, subdiv=0) | scale(0.34, 0.34, 0.48) | move(-2.89, 0.07, 17.93) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor7 = icosphere(1.0, subdiv=0) | scale(0.24, 0.24, 0.35) | move(-2.52, 0.18, 17.70) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor8 = icosphere(1.0, subdiv=0) | scale(0.24, 0.24, 0.35) | move(-3.12, -0.28, 17.72) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor9 = icosphere(1.0, subdiv=0) | scale(0.37, 0.37, 0.53) | move(5.34, -0.26, 14.76) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor10 = icosphere(1.0, subdiv=0) | scale(0.27, 0.27, 0.38) | move(5.18, -0.67, 14.80) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor11 = icosphere(1.0, subdiv=0) | scale(0.27, 0.27, 0.38) | move(5.23, 0.25, 14.84) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor12 = icosphere(1.0, subdiv=0) | scale(0.37, 0.37, 0.53) | move(-5.24, 1.15, 15.26) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor13 = icosphere(1.0, subdiv=0) | scale(0.27, 0.27, 0.38) | move(-5.08, 1.55, 15.30) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor14 = icosphere(1.0, subdiv=0) | scale(0.27, 0.27, 0.38) | move(-5.13, 0.63, 15.34) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor15 = icosphere(1.0, subdiv=0) | scale(0.36, 0.36, 0.50) | move(0.89, 5.25, 14.63) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor16 = icosphere(1.0, subdiv=0) | scale(0.26, 0.26, 0.36) | move(0.40, 5.16, 14.71) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor17 = icosphere(1.0, subdiv=0) | scale(0.26, 0.26, 0.36) | move(1.26, 5.12, 14.67) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor18 = icosphere(1.0, subdiv=0) | scale(0.36, 0.36, 0.50) | move(-0.76, -5.18, 14.45) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor19 = icosphere(1.0, subdiv=0) | scale(0.26, 0.26, 0.36) | move(-0.27, -5.09, 14.53) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)
+flor20 = icosphere(1.0, subdiv=0) | scale(0.26, 0.26, 0.36) | move(-1.13, -5.05, 14.49) | mat("flower", color=(0.90, 0.42, 0.62), roughness=0.7)

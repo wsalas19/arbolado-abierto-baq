@@ -209,6 +209,70 @@
       ],
       "status": "done",
       "version": 3
+    },
+    {
+      "slug": "tabebuia_rosea",
+      "name": "Tabebuia rosea",
+      "common": "Apamate rosa",
+      "form": "Tree",
+      "file": "models/out/tabebuia_rosea.glb",
+      "preview": "models/previews/tabebuia_rosea.png",
+      "heightM": 20.3,
+      "widthM": 12.1,
+      "depthM": 11.6,
+      "tris": 2212,
+      "bytes": 50840,
+      "parts": 42,
+      "materials": [
+        "bark",
+        "leaf",
+        "leaf2",
+        "flower"
+      ],
+      "status": "done",
+      "version": 3
+    },
+    {
+      "slug": "terminalia_catappa",
+      "name": "Terminalia catappa",
+      "common": "Almendro malabar",
+      "form": "Tree",
+      "file": "models/out/terminalia_catappa.glb",
+      "preview": "models/previews/terminalia_catappa.png",
+      "heightM": 17.6,
+      "widthM": 15.8,
+      "depthM": 15.5,
+      "tris": 3504,
+      "bytes": 115700,
+      "parts": 50,
+      "materials": [
+        "bark",
+        "leaf",
+        "leaf2"
+      ],
+      "status": "done",
+      "version": 3
+    },
+    {
+      "slug": "ceiba_pentandra",
+      "name": "Ceiba pentandra",
+      "common": "Ceiba",
+      "form": "Tree",
+      "file": "models/out/ceiba_pentandra.glb",
+      "preview": "models/previews/ceiba_pentandra.png",
+      "heightM": 31.8,
+      "widthM": 19.8,
+      "depthM": 20.1,
+      "tris": 3144,
+      "bytes": 107536,
+      "parts": 47,
+      "materials": [
+        "bark",
+        "leaf",
+        "leaf2"
+      ],
+      "status": "done",
+      "version": 3
     }
   ]
 }
