@@ -3,12 +3,15 @@ import '@fontsource-variable/inter';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles.css';
 import { Map as MapLibreMap, Popup, type ExpressionSpecification, type LayerSpecification, type StyleSpecification } from 'maplibre-gl';
+import type { FeatureCollection, Geometry } from 'geojson';
 import { Trees3DLayer } from './trees3d';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const HOME = { center: [-74.7828, 10.9905] as [number, number], zoom: 15.5, pitch: 58, bearing: -24 };
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+type MaskProps = { banda?: number; op?: number };
+type MaskCollection = FeatureCollection<Geometry, MaskProps>;
 
 interface ContextMeta {
   barrio: string;
@@ -132,7 +135,7 @@ function retint(style: StyleSpecification) {
   }
 }
 
-function addContextLayers(map: MapLibreMap, meta: ContextMeta): Trees3DLayer {
+function addContextLayers(map: MapLibreMap, meta: ContextMeta, mask: MaskCollection): Trees3DLayer {
   const beforeBase = map.getLayer('tunnel_motorway_link_casing') ? 'tunnel_motorway_link_casing' : undefined;
   const beforeLabels = map.getLayer('waterway_line_label') ? 'waterway_line_label' : undefined;
 
@@ -168,20 +171,29 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta): Trees3DLayer {
   for (const layer of layers) map.addLayer(layer, beforeBase);
 
   // Gray-out mask: the census only exists inside Barrio Abajo.
-  map.addSource('mask-fuera', { type: 'geojson', data: '/context/mask_fuera_barrio.geojson' });
-  map.addLayer(
-    {
-      id: 'pilot-mask-fuera',
-      type: 'fill',
-      source: 'mask-fuera',
-      paint: {
-        'fill-color': '#767c78',
-        'fill-opacity': ['get', 'op'] as unknown as ExpressionSpecification,
-        'fill-antialias': false,
+  // One constant-opacity fill layer per concentric band keeps the soft edge on the
+  // plain fill path (no data-driven fill-opacity or disabled antialiasing), so it
+  // renders consistently in Chromium and Firefox/Zen.
+  map.addSource('mask-fuera', { type: 'geojson', data: mask });
+  const bands = mask.features
+    .map((feature) => ({
+      banda: Number(feature.properties?.banda),
+      op: Number(feature.properties?.op),
+    }))
+    .filter((band) => Number.isFinite(band.banda) && Number.isFinite(band.op))
+    .sort((a, b) => a.banda - b.banda);
+  for (const band of bands) {
+    map.addLayer(
+      {
+        id: `pilot-mask-fuera-${band.banda}`,
+        type: 'fill',
+        source: 'mask-fuera',
+        filter: ['==', ['get', 'banda'], band.banda],
+        paint: { 'fill-color': '#767c78', 'fill-opacity': band.op },
       },
-    },
-    beforeLabels
-  );
+      beforeLabels
+    );
+  }
 
   map.addLayer(
     {
@@ -281,9 +293,10 @@ function escapeHtml(s: string) {
 }
 
 async function boot() {
-  const [meta, speciesFile] = await Promise.all([
+  const [meta, speciesFile, mask] = await Promise.all([
     fetch('/context/meta.json').then((r) => r.json()) as Promise<ContextMeta>,
     fetch('/trees/species.json').then((r) => r.json()) as Promise<{ species?: SpeciesEntry[] }>,
+    fetch('/context/mask_fuera_barrio.geojson').then((r) => r.json()) as Promise<MaskCollection>,
   ]);
   const species = speciesFile.species ?? [];
   $('panel-meta').textContent = `${meta.localidad} · ${String(meta.areaHa).replace('.', ',')} ha`;
@@ -314,7 +327,7 @@ async function boot() {
   const trees3dInput = document.querySelector<HTMLInputElement>('input[data-layer="arboles3d"]');
 
   map.on('load', () => {
-    trees3d = addContextLayers(map, meta);
+    trees3d = addContextLayers(map, meta, mask);
     trees3d.setVisible(trees3dInput?.checked ?? true);
     trees3d.onReady = ({ withModel }) => {
       const el = document.getElementById('count-3d');
@@ -460,7 +473,7 @@ function setupServiceFilters(species: SpeciesEntry[], map: MapLibreMap, getTrees
     if (map.getLayer('trees-census')) {
       const expression =
         isFiltered && names.length
-          ? (['in', ['get', 'sp'], ...names] as unknown as ExpressionSpecification)
+          ? (['in', ['get', 'sp'], ['literal', names]] as unknown as ExpressionSpecification)
           : (['==', ['get', 'sp'], ''] as unknown as ExpressionSpecification);
       map.setFilter('trees-census', isFiltered ? expression : null);
     }
