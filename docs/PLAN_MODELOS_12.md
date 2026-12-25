@@ -8,9 +8,13 @@ Cada especie tendrá su archivo `models/species/<slug>.sculta` (el `slug` ya exi
 
 - **Unidad y origen:** metros reales, Z-up en Sculta (el GLB sale Y-up), base del tronco en
   `z = 0`, sin desplazamiento en X/Y.
-- **Escala canónica:** cada modelo se construye a su `H` y `W` de referencia (tabla §3). En el
-  mapa, cada individuo escala su modelo con `escala = clamp(ESTH / H, 0,45, 1,25)` (si `ESTH`
-  falta, se usa la altura madura de la especie).
+- **Escala canónica:** la altura no necesita ser milimétricamente exacta (±10–15 % respecto a
+  la tabla §3): debe leerse acorde al contexto urbano y a las demás especies. En el mapa, cada
+  individuo escala su modelo con `escala = clamp(ESTH / H, 0,45, 1,25)` (si `ESTH` falta, se
+  usa la altura madura de la especie).
+- **Avance:** la columna `status` de `models/manifest.json` registra qué modelos están hechos.
+  Lote A completo: *Adonidia merrillii* (6,9 m), *Roystonea regia* (16,5 m), *Plumeria obtusa*
+  (4,7 m), *Gliricidia sepium* (8,5 m) + `generico_redondo` (9,4 m).
 - **Escena multiparte (`--scene`):** partes separadas `tronco`, `copa` y `flor` (si aplica),
   cada una watertight con `--strict`. Sin booleanas entre tronco y copa.
 - **Presupuesto:** 220–650 triángulos por modelo, GLB ≤ 40 KB, máximo 3 materiales (corteza,
