@@ -6,3 +6,6 @@ data/raw/
 .DS_Store
 
 data/*.pdf
+
+# Censo de arboles: pendiente confirmar licencia de Data S1 antes de publicar
+public/trees/

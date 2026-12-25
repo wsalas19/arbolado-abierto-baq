@@ -15,6 +15,8 @@ incorporará en la siguiente fase.
 - **Vite + TypeScript**, sin framework de UI.
 - Capas propias de contexto en `public/context/` (GeoJSON): límite de Barrio Abajo, zonas
   verdes, cuerpos de agua y arroyos, generadas por `scripts/prepare_context.py`.
+- **Censo de árboles de Barrio Abajo** (1.256 individuos, 81 especies, 2023) georreferenciado en
+  `public/trees/barrio_abajo_trees.geojson` + catálogo `species.json` + capa de puntos en el mapa.
 
 ## Cómo correr
 
@@ -38,9 +40,13 @@ index.html              UI del piloto (panel de capas, controles de cámara)
 src/main.ts             MapLibre, estilo recoloreado, capas de contexto, popups, toggles
 src/styles.css          estilos del panel, capas y popups
 public/context/         barrio, verde, agua, arroyos, meta.json (datos del piloto)
+public/trees/           censo procesado (GeoJSON, species.json, stats.json) — ignorado por git hasta confirmar licencia
+models/                 genérico de copa redonda + carpeta para modelos por especie (Sculta)
 scripts/prepare_context.py
+scripts/prepare_trees.py
 data/raw/               capas crudas (ignoradas por git)
 docs/PILOT.md           decisiones y próximos pasos
+docs/MODELS.md          catálogo, referencias y plan de modelos 3D por especie
 archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 ```
 
@@ -49,10 +55,18 @@ archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 - [x] Confirmar Barrio Abajo en Norte - Centro Histórico
 - [x] Evaluar MapLibre + OpenFreeMap como base 3D (elegido sobre Three.js propio para contexto)
 - [x] Capas propias: zonas verdes, agua, arroyos, límite del barrio; popups y toggles
-- [x] Build estático de producción verificado (~1,6 MB; JS 268 KB gz)
-- [x] Prototipo Three.js archivado en `archive/threejs-v0/`
-- [x] Subido a GitHub: <https://github.com/wsalas19/arbolado-abierto-baq> (privado)
+- [x] Censo 2023 georreferenciado y sobre el mapa (1.256 puntos, popup con especie, 1.255 dentro del perímetro)
+- [x] Modelo genérico de copa redonda (Sculta) para la nube sin clasificar fuera de Barrio Abajo
+- [x] Catálogo de especies (`species.json` con slug/modelo) y referencias de las 12 dominantes
+- [ ] Modelos 3D por especie (empezando por las 12 dominantes, 75 % de los individuos)
+- [ ] Nube de 78.819 árboles sin clasificar renderizada con el modelo genérico
 - [ ] Desplegar en Cloudflare (Pages/Workers o R2 + PMTiles)
-- [ ] Integrar censo de árboles de Barrio Abajo (puntos 3D, fichas, filtros)
+- [x] Repo público en GitHub: <https://github.com/wsalas19/arbolado-abierto-baq>
 
-Ver [`docs/PILOT.md`](docs/PILOT.md) para decisiones y contexto de datos.
+Ver [`docs/PILOT.md`](docs/PILOT.md) y [`docs/MODELS.md`](docs/MODELS.md).
+
+## Licencia del censo
+
+El código de `genbiodiv/BarrioAbajoTrees_v4` es MIT, pero el inventario biológico (Data S1) no
+tiene una licencia abierta explícita. Por eso `public/trees/` se genera localmente con
+`scripts/prepare_trees.py` y no se versiona hasta tener autorización de los autores.

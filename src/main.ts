@@ -98,6 +98,7 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta) {
   map.addSource('verde', { type: 'geojson', data: '/context/verde.geojson' });
   map.addSource('agua', { type: 'geojson', data: '/context/agua.geojson' });
   map.addSource('arroyos', { type: 'geojson', data: '/context/arroyos.geojson' });
+  map.addSource('trees', { type: 'geojson', data: '/trees/barrio_abajo_trees.geojson' });
 
   const layers: LayerSpecification[] = [
     {
@@ -152,13 +153,39 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta) {
     beforeLabels
   );
 
+  map.addLayer(
+    {
+      id: 'trees-census',
+      type: 'circle',
+      source: 'trees',
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 1.5, 15, 2.8, 17, 5, 19, 7.5],
+        'circle-color': [
+          'match',
+          ['get', 'form'],
+          'Palm',
+          '#1f7a6e',
+          'Shrub',
+          '#c08a34',
+          'Grass',
+          '#8a9a4c',
+          '#2f6b4a',
+        ],
+        'circle-stroke-color': '#fbf7ee',
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13, 0.6, 17, 1.4],
+        'circle-opacity': 0.95,
+      },
+    },
+    beforeLabels
+  );
+
   bindLayerPopups(map);
   void meta;
 }
 
 function bindLayerPopups(map: MapLibreMap) {
-  const interactive = ['pilot-verde-fill', 'pilot-agua-fill', 'pilot-arroyos-line'];
-  const popup = new Popup({ closeButton: false, offset: 12, maxWidth: '280px' });
+  const interactive = ['pilot-verde-fill', 'pilot-agua-fill', 'pilot-arroyos-line', 'trees-census'];
+  const popup = new Popup({ closeButton: false, offset: 12, maxWidth: '300px' });
 
   for (const id of interactive) {
     map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
@@ -169,18 +196,35 @@ function bindLayerPopups(map: MapLibreMap) {
     map.on('click', id, (e) => {
       const f = e.features?.[0];
       if (!f) return;
-      const p = f.properties as Record<string, string>;
+      const p = f.properties as Record<string, string | number | null>;
       let html = '';
       if (id === 'pilot-verde-fill') {
-        html = `<strong>${escapeHtml(p.nombre || 'Zona verde')}</strong><br /><span>${escapeHtml(p.capa || '')}${
-          p.tipo ? ` · ${escapeHtml(p.tipo)}` : ''
-        }</span>`;
+        html = `<strong>${escapeHtml(String(p.nombre || 'Zona verde'))}</strong><br /><span>${escapeHtml(
+          String(p.capa || '')
+        )}${p.tipo ? ` · ${escapeHtml(String(p.tipo))}` : ''}</span>`;
       } else if (id === 'pilot-agua-fill') {
-        html = `<strong>${escapeHtml(p.nombre || 'Cuerpo de agua')}</strong>`;
-      } else {
-        html = `<strong>${escapeHtml(p.nombre || 'Arroyo')}</strong>${
-          p.estado ? `<br /><span>${escapeHtml(p.estado)}</span>` : ''
+        html = `<strong>${escapeHtml(String(p.nombre || 'Cuerpo de agua'))}</strong>`;
+      } else if (id === 'pilot-arroyos-line') {
+        html = `<strong>${escapeHtml(String(p.nombre || 'Arroyo'))}</strong>${
+          p.estado ? `<br /><span>${escapeHtml(String(p.estado))}</span>` : ''
         }`;
+      } else if (id === 'trees-census') {
+        const formEs: Record<string, string> = { Tree: 'Árbol', Palm: 'Palmera', Shrub: 'Arbusto', Grass: 'Herbácea' };
+        const originEs: Record<string, string> = { Native: 'Nativa', Exotic: 'Exótica', Unknown: 'Sin dato' };
+        const lines: string[] = [
+          `<strong><em>${escapeHtml(String(p.sp || 'Sin especie'))}</em></strong>`,
+        ];
+        if (p.cn) lines.push(`<span>${escapeHtml(String(p.cn))}</span>`);
+        const metaBits: string[] = [];
+        if (p.form) metaBits.push(formEs[String(p.form)] || String(p.form));
+        if (p.origin) metaBits.push(originEs[String(p.origin)] || String(p.origin));
+        if (p.family) metaBits.push(escapeHtml(String(p.family)));
+        lines.push(`<span>${metaBits.join(' · ')}</span>`);
+        const sizeBits: string[] = [];
+        if (p.h != null) sizeBits.push(`Altura ~${p.h} m`);
+        if (p.dbh != null) sizeBits.push(`DAP ${p.dbh} cm`);
+        if (sizeBits.length) lines.push(`<span>${sizeBits.join(' · ')}</span>`);
+        html = lines.join('<br />');
       }
       popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
     });
@@ -233,6 +277,7 @@ async function boot() {
       const layer = input.dataset.layer!;
       const visible = input.checked;
       const vis = visible ? 'visible' : 'none';
+      if (layer === 'arboles') safeSet(map, 'trees-census', 'visibility', vis);
       if (layer === 'verde') safeSet(map, 'pilot-verde-fill', 'visibility', vis);
       if (layer === 'agua') safeSet(map, 'pilot-agua-fill', 'visibility', vis);
       if (layer === 'arroyos') safeSet(map, 'pilot-arroyos-line', 'visibility', vis);
