@@ -1,6 +1,32 @@
-import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, type Plugin } from 'vite';
+
+/**
+ * MapLibre 6 loads its worker with `new URL('./maplibre-gl-worker.mjs', import.meta.url)`.
+ * Vite's dep pre-bundling cannot see that dynamic URL, so emit the worker beside the
+ * production bundle with the exact filename it expects.
+ */
+function maplibreWorkerPlugin(): Plugin {
+  const workerPath = fileURLToPath(
+    new URL('./node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url)
+  );
+  return {
+    name: 'maplibre-worker-asset',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'assets/maplibre-gl-worker.mjs',
+        source: readFileSync(workerPath),
+      });
+    },
+  };
+}
 
 export default defineConfig({
   server: { host: '127.0.0.1', port: 5173 },
-  build: { target: 'es2022', chunkSizeWarningLimit: 900 },
+  optimizeDeps: { exclude: ['maplibre-gl'] },
+  plugins: [maplibreWorkerPlugin()],
+  build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
 });
