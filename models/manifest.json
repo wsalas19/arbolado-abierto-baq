@@ -101,6 +101,109 @@
       ],
       "status": "done",
       "version": 2
+    },
+    {
+      "slug": "mangifera_indica",
+      "name": "Mangifera indica",
+      "common": "Mango",
+      "form": "Tree",
+      "file": "models/out/mangifera_indica.glb",
+      "preview": "models/previews/mangifera_indica.png",
+      "heightM": 13.8,
+      "widthM": 10.9,
+      "depthM": 10.1,
+      "tris": 1310,
+      "bytes": 36152,
+      "parts": 22,
+      "materials": [
+        "bark",
+        "leaf",
+        "leaf2"
+      ],
+      "status": "done"
+    },
+    {
+      "slug": "azadirachta_indica",
+      "name": "Azadirachta indica",
+      "common": "Neem de la India",
+      "form": "Tree",
+      "file": "models/out/azadirachta_indica.glb",
+      "preview": "models/previews/azadirachta_indica.png",
+      "heightM": 14,
+      "widthM": 10.3,
+      "depthM": 9.5,
+      "tris": 1406,
+      "bytes": 38968,
+      "parts": 29,
+      "materials": [
+        "bark",
+        "leaf",
+        "leaf2",
+        "flower"
+      ],
+      "status": "done"
+    },
+    {
+      "slug": "plectrocarpa_arborea",
+      "name": "Plectrocarpa arborea",
+      "common": "Guayacán de bola",
+      "form": "Tree",
+      "file": "models/out/plectrocarpa_arborea.glb",
+      "preview": "models/previews/plectrocarpa_arborea.png",
+      "heightM": 10,
+      "widthM": 9.9,
+      "depthM": 9,
+      "tris": 1214,
+      "bytes": 36596,
+      "parts": 24,
+      "materials": [
+        "bark",
+        "leaf",
+        "leaf2",
+        "flower"
+      ],
+      "status": "done"
+    },
+    {
+      "slug": "guaiacum_officinale",
+      "name": "Guaiacum officinale",
+      "common": "Guayacán negro",
+      "form": "Tree",
+      "file": "models/out/guaiacum_officinale.glb",
+      "preview": "models/previews/guaiacum_officinale.png",
+      "heightM": 8.1,
+      "widthM": 7.4,
+      "depthM": 7,
+      "tris": 1104,
+      "bytes": 32720,
+      "parts": 23,
+      "materials": [
+        "bark",
+        "leaf",
+        "leaf2",
+        "flower"
+      ],
+      "status": "done"
+    },
+    {
+      "slug": "ficus_benjamina",
+      "name": "Ficus benjamina",
+      "common": "Laurel de la India",
+      "form": "Tree",
+      "file": "models/out/ficus_benjamina.glb",
+      "preview": "models/previews/ficus_benjamina.png",
+      "heightM": 11.9,
+      "widthM": 10.4,
+      "depthM": 10.1,
+      "tris": 1490,
+      "bytes": 48308,
+      "parts": 26,
+      "materials": [
+        "bark",
+        "leaf",
+        "leaf2"
+      ],
+      "status": "done"
     }
   ]
 }

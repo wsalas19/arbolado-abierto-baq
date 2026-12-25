@@ -1,0 +1,53 @@
+# Plectrocarpa arborea — Guayacán de bola (~9,8 m)
+# Tronco corto que se abre en varios tallos; copa densa globosa/aparaguada y flores amarillo-naranja.
+tronco = sweep(circle2d(0.33, segs=7),
+    [(0, 0, 0), (0.04, 0.02, 1.4), (0.02, -0.03, 2.8)],
+    scales=[1.2, 1.0, 0.72], cap="flat")
+  | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
+
+tallo0 = sweep(circle2d(0.19, segs=6),
+    [(0.02, 0, 1.5), (0.7, 0.3, 3.2), (1.5, 0.6, 5.2)],
+    scales=[1.0, 0.84, 0.5], cap="round")
+  | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
+tallo1 = sweep(circle2d(0.19, segs=6),
+    [(0, 0, 1.5), (-0.5, 0.5, 3.3), (-1.1, 1.0, 5.4)],
+    scales=[1.0, 0.84, 0.5], cap="round")
+  | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
+tallo2 = sweep(circle2d(0.19, segs=6),
+    [(-0.02, 0, 1.5), (-0.4, -0.5, 3.2), (-0.9, -1.0, 5.2)],
+    scales=[1.0, 0.84, 0.5], cap="round")
+  | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
+tallo3 = sweep(circle2d(0.15, segs=6),
+    [(0.02, 0.02, 1.6), (0.3, -0.5, 3.4), (0.6, -1.0, 5.5)],
+    scales=[0.95, 0.78, 0.45], cap="round")
+  | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
+
+copa0 = icosphere(1.0, subdiv=1) | scale(3.3, 3.0, 2.4) | move(0, 0, 7.5) | mat("leaf", color=(0.18, 0.40, 0.21), roughness=0.82)
+copa1 = icosphere(1.0, subdiv=1) | scale(2.2, 2.0, 1.7) | move(-2.8, 0.6, 6.5) | mat("leaf", color=(0.18, 0.40, 0.21), roughness=0.82)
+copa2 = icosphere(1.0, subdiv=1) | scale(2.2, 2.0, 1.7) | move(2.7, -0.3, 6.4) | mat("leaf", color=(0.18, 0.40, 0.21), roughness=0.82)
+copa3 = icosphere(1.0, subdiv=1) | scale(2.0, 1.9, 1.6) | move(0.4, -2.5, 6.2) | mat("leaf", color=(0.18, 0.40, 0.21), roughness=0.82)
+copa4 = icosphere(1.0, subdiv=1) | scale(2.0, 1.9, 1.6) | move(-0.2, 2.6, 6.6) | mat("leaf", color=(0.18, 0.40, 0.21), roughness=0.82)
+
+# Hojas compuestas en el borde
+_hoja = sheet([
+    [(0.00, -0.025, 0.00), (0.26, -0.11, 0.05), (0.55, -0.10, 0.02), (0.78, -0.02, -0.10)],
+    [(0.00,  0.025, 0.00), (0.26,  0.11, 0.05), (0.55,  0.10, 0.02), (0.78,  0.02, -0.10)]
+  ], t=0.035, closed=false)
+
+hoja0 = _hoja | rot(0, 10, 0) | rot(0, 0, 20) | move(3.6, 0.8, 6.6) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja1 = _hoja | rot(0, 6, 0) | rot(0, 0, 70) | move(2.9, 2.5, 7.0) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja2 = _hoja | rot(0, 10, 0) | rot(0, 0, 120) | move(0.4, 3.9, 6.8) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja3 = _hoja | rot(0, 6, 0) | rot(0, 0, 170) | move(-2.9, 3.0, 6.8) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja4 = _hoja | rot(0, 10, 0) | rot(0, 0, 215) | move(-4.0, 0.2, 6.5) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja5 = _hoja | rot(0, 8, 0) | rot(0, 0, 260) | move(-1.8, -3.3, 6.2) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja6 = _hoja | rot(0, 8, 0) | rot(0, 0, 305) | move(1.6, -3.6, 6.1) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja7 = _hoja | rot(0, 8, 0) | rot(0, 0, 345) | move(3.5, -1.2, 6.3) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+
+# Flores amarillo-naranja (racimos exteriores)
+_flor = icosphere(0.24, subdiv=0)
+flor0 = _flor | move(2.9, 1.0, 8.4) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
+flor1 = _flor | move(-2.4, 2.0, 8.2) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
+flor2 = _flor | move(-1.8, -2.2, 7.9) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
+flor3 = _flor | move(2.0, -1.9, 7.8) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
+flor4 = _flor | move(0.4, 0.5, 9.75) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
+flor5 = _flor | move(-0.8, 0.2, 9.4) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)

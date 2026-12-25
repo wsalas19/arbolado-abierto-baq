@@ -1,0 +1,58 @@
+# Azadirachta indica — Neem de la India (~12,5 m)
+# Tronco esbelto, copa redondeada densa de verde claro, follaje fino en el borde y flores blancas pequeñas.
+tronco = sweep(circle2d(0.34, segs=7),
+    [(0, 0, 0), (0.04, 0.02, 2.6), (0.08, 0.03, 5.2)],
+    scales=[1.15, 1.0, 0.68], cap="flat")
+  | mat("bark", color=(0.42, 0.37, 0.30), roughness=0.92)
+
+limb0 = sweep(circle2d(0.16, segs=6),
+    [(0.07, 0.03, 4.9), (1.4, 0.5, 7.2), (2.5, 0.8, 9.4)],
+    scales=[1.0, 0.78, 0.46], cap="round")
+  | mat("bark", color=(0.42, 0.37, 0.30), roughness=0.92)
+limb1 = sweep(circle2d(0.16, segs=6),
+    [(0.07, 0.03, 4.9), (-1.3, 0.7, 7.5), (-2.4, 1.2, 9.8)],
+    scales=[1.0, 0.78, 0.46], cap="round")
+  | mat("bark", color=(0.42, 0.37, 0.30), roughness=0.92)
+limb2 = sweep(circle2d(0.15, segs=6),
+    [(0.06, 0.02, 4.9), (-0.5, -1.3, 7.3), (-1.0, -2.4, 9.4)],
+    scales=[1.0, 0.78, 0.46], cap="round")
+  | mat("bark", color=(0.42, 0.37, 0.30), roughness=0.92)
+limb3 = sweep(circle2d(0.15, segs=6),
+    [(0.07, 0.02, 4.9), (0.8, -1.1, 7.5), (1.4, -2.2, 9.7)],
+    scales=[1.0, 0.78, 0.46], cap="round")
+  | mat("bark", color=(0.42, 0.37, 0.30), roughness=0.92)
+
+copa0 = icosphere(1.0, subdiv=1) | scale(3.2, 3.0, 2.6) | move(0.1, 0.1, 11.4) | mat("leaf", color=(0.24, 0.46, 0.22), roughness=0.82)
+copa1 = icosphere(1.0, subdiv=1) | scale(2.5, 2.3, 2.1) | move(-2.7, 0.6, 9.9) | mat("leaf", color=(0.24, 0.46, 0.22), roughness=0.82)
+copa2 = icosphere(1.0, subdiv=1) | scale(2.4, 2.3, 2.0) | move(2.7, -0.4, 9.7) | mat("leaf", color=(0.24, 0.46, 0.22), roughness=0.82)
+copa3 = icosphere(1.0, subdiv=1) | scale(2.2, 2.0, 1.9) | move(0.3, -2.6, 9.9) | mat("leaf", color=(0.24, 0.46, 0.22), roughness=0.82)
+copa4 = icosphere(1.0, subdiv=1) | scale(2.2, 2.1, 1.8) | move(0.0, 2.8, 10.0) | mat("leaf", color=(0.24, 0.46, 0.22), roughness=0.82)
+copa5 = icosphere(1.0, subdiv=1) | scale(2.1, 2.0, 1.8) | move(1.7, 0.9, 12.1) | mat("leaf", color=(0.24, 0.46, 0.22), roughness=0.82)
+
+# Follaje fino: hojas compuestas pequeñas alrededor de la copa
+_hoja = sheet([
+    [(0.00, -0.025, 0.00), (0.28, -0.12, 0.06), (0.58, -0.11, 0.02), (0.82, -0.02, -0.10)],
+    [(0.00,  0.025, 0.00), (0.28,  0.12, 0.06), (0.58,  0.11, 0.02), (0.82,  0.02, -0.10)]
+  ], t=0.035, closed=false)
+
+hoja0 = _hoja | rot(0, 8, 0) | rot(0, 0, 15) | move(3.6, 0.9, 9.7) | mat("leaf2", color=(0.30, 0.52, 0.25), roughness=0.8)
+hoja1 = _hoja | rot(0, 4, 0) | rot(0, 0, 60) | move(3.1, 2.5, 10.4) | mat("leaf2", color=(0.30, 0.52, 0.25), roughness=0.8)
+hoja2 = _hoja | rot(0, 10, 0) | rot(0, 0, 110) | move(0.6, 4.0, 10.0) | mat("leaf2", color=(0.30, 0.52, 0.25), roughness=0.8)
+hoja3 = _hoja | rot(0, 6, 0) | rot(0, 0, 160) | move(-2.8, 3.1, 10.2) | mat("leaf2", color=(0.30, 0.52, 0.25), roughness=0.8)
+hoja4 = _hoja | rot(0, 10, 0) | rot(0, 0, 205) | move(-4.0, 0.2, 9.8) | mat("leaf2", color=(0.30, 0.52, 0.25), roughness=0.8)
+hoja5 = _hoja | rot(0, 8, 0) | rot(0, 0, 250) | move(-1.8, -3.4, 9.3) | mat("leaf2", color=(0.30, 0.52, 0.25), roughness=0.8)
+hoja6 = _hoja | rot(0, 6, 0) | rot(0, 0, 295) | move(1.6, -3.7, 9.2) | mat("leaf2", color=(0.30, 0.52, 0.25), roughness=0.8)
+hoja7 = _hoja | rot(0, 4, 0) | rot(0, 0, 338) | move(3.4, -1.4, 9.6) | mat("leaf2", color=(0.30, 0.52, 0.25), roughness=0.8)
+hoja8 = _hoja | rot(0, -8, 0) | rot(0, 0, 35) | move(1.4, 2.0, 13.1) | mat("leaf2", color=(0.30, 0.52, 0.25), roughness=0.8)
+hoja9 = _hoja | rot(0, -8, 0) | rot(0, 0, 140) | move(-2.0, 1.6, 12.6) | mat("leaf2", color=(0.30, 0.52, 0.25), roughness=0.8)
+hoja10 = _hoja | rot(0, -8, 0) | rot(0, 0, 225) | move(-2.2, -0.8, 12.2) | mat("leaf2", color=(0.30, 0.52, 0.25), roughness=0.8)
+hoja11 = _hoja | rot(0, -6, 0) | rot(0, 0, 300) | move(0.8, -1.4, 12.6) | mat("leaf2", color=(0.30, 0.52, 0.25), roughness=0.8)
+
+# Flores blancas pequeñas en racimos exteriores
+_flor = icosphere(0.16, subdiv=0) | mat("flower", color=(0.93, 0.92, 0.82), roughness=0.72)
+flor0 = _flor | move(3.1, 0.8, 10.2)
+flor1 = _flor | move(2.5, 2.4, 10.8)
+flor2 = _flor | move(-2.6, 2.5, 10.6)
+flor3 = _flor | move(-3.2, 0.1, 10.4)
+flor4 = _flor | move(1.2, -2.8, 10.3)
+flor5 = _flor | move(-0.6, -2.4, 10.3)

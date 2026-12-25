@@ -1,0 +1,57 @@
+# Ficus benjamina — Laurel de la India (~11,6 m)
+# Tronco gris con raíces aéreas, copa amplia en domo y flecos de hojas colgantes en el borde.
+tronco = sweep(circle2d(0.36, segs=7),
+    [(0, 0, 0), (0.05, 0.03, 1.8), (0.12, 0.06, 3.8)],
+    scales=[1.25, 1.0, 0.7], cap="flat")
+  | mat("bark", color=(0.48, 0.46, 0.40), roughness=0.9)
+
+limb0 = sweep(circle2d(0.18, segs=6),
+    [(0.10, 0.05, 3.6), (1.5, 0.5, 5.2), (2.8, 0.9, 6.8)],
+    scales=[1.0, 0.8, 0.5], cap="round")
+  | mat("bark", color=(0.48, 0.46, 0.40), roughness=0.9)
+limb1 = sweep(circle2d(0.18, segs=6),
+    [(0.10, 0.05, 3.6), (-1.4, 0.6, 5.3), (-2.6, 1.1, 7.0)],
+    scales=[1.0, 0.8, 0.5], cap="round")
+  | mat("bark", color=(0.48, 0.46, 0.40), roughness=0.9)
+limb2 = sweep(circle2d(0.17, segs=6),
+    [(0.05, 0, 3.6), (-0.5, -1.3, 5.2), (-1.0, -2.4, 6.9)],
+    scales=[1.0, 0.8, 0.5], cap="round")
+  | mat("bark", color=(0.48, 0.46, 0.40), roughness=0.9)
+limb3 = sweep(circle2d(0.17, segs=6),
+    [(0.08, 0.03, 3.7), (0.8, -1.2, 5.3), (1.5, -2.3, 7.1)],
+    scales=[1.0, 0.8, 0.5], cap="round")
+  | mat("bark", color=(0.48, 0.46, 0.40), roughness=0.9)
+
+# Raíces aéreas descendentes
+raiz0 = tube([(1.25, 0.42, 4.7), (1.3, 0.4, 2.35), (1.38, 0.35, 0.0)], r=0.045)
+  | mat("bark", color=(0.48, 0.46, 0.40), roughness=0.9)
+raiz1 = tube([(-1.15, 0.5, 4.8), (-1.2, 0.55, 2.4), (-1.28, 0.6, 0.0)], r=0.045)
+  | mat("bark", color=(0.48, 0.46, 0.40), roughness=0.9)
+raiz2 = tube([(-0.42, -1.1, 4.7), (-0.46, -1.15, 2.35), (-0.5, -1.2, 0.0)], r=0.04)
+  | mat("bark", color=(0.48, 0.46, 0.40), roughness=0.9)
+
+copa0 = icosphere(1.0, subdiv=1) | scale(3.5, 3.3, 2.4) | move(0.2, 0.1, 9.5) | mat("leaf", color=(0.14, 0.35, 0.20), roughness=0.82)
+copa1 = icosphere(1.0, subdiv=1) | scale(2.3, 2.2, 1.7) | move(-2.9, 0.6, 8.4) | mat("leaf", color=(0.14, 0.35, 0.20), roughness=0.82)
+copa2 = icosphere(1.0, subdiv=1) | scale(2.3, 2.2, 1.7) | move(2.9, -0.4, 8.3) | mat("leaf", color=(0.14, 0.35, 0.20), roughness=0.82)
+copa3 = icosphere(1.0, subdiv=1) | scale(2.1, 2.0, 1.6) | move(0.4, -2.8, 8.2) | mat("leaf", color=(0.14, 0.35, 0.20), roughness=0.82)
+copa4 = icosphere(1.0, subdiv=1) | scale(2.1, 2.0, 1.6) | move(0.0, 2.9, 8.5) | mat("leaf", color=(0.14, 0.35, 0.20), roughness=0.82)
+copa5 = icosphere(1.0, subdiv=1) | scale(2.2, 2.0, 1.7) | move(-1.8, 1.2, 10.2) | mat("leaf", color=(0.14, 0.35, 0.20), roughness=0.82)
+
+# Hojas colgantes del borde inferior (faldón llorón, nacen dentro de la copa y caen)
+_colgante = sheet([
+    [(0.00, -0.03, 0.00), (0.42, -0.14, 0.02), (0.90, -0.13, 0.02), (1.35, -0.03, 0.00)],
+    [(0.00,  0.03, 0.00), (0.42,  0.14, 0.02), (0.90,  0.13, 0.02), (1.35,  0.03, 0.00)]
+  ], t=0.035, closed=false)
+
+hoja0 = _colgante | rot(0, 78, 0) | rot(0, 0, 0) | move(4.65, 0.55, 8.3) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
+hoja1 = _colgante | scale(0.92, 1, 1) | rot(0, 76, 0) | rot(0, 0, 30) | move(4.2, 2.6, 8.3) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
+hoja2 = _colgante | rot(0, 80, 0) | rot(0, 0, 60) | move(2.5, 4.2, 8.25) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
+hoja3 = _colgante | scale(0.9, 1, 1) | rot(0, 76, 0) | rot(0, 0, 90) | move(0.45, 4.75, 8.3) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
+hoja4 = _colgante | rot(0, 80, 0) | rot(0, 0, 120) | move(-2.35, 4.2, 8.25) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
+hoja5 = _colgante | scale(0.92, 1, 1) | rot(0, 76, 0) | rot(0, 0, 150) | move(-3.95, 2.7, 8.3) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
+hoja6 = _colgante | rot(0, 80, 0) | rot(0, 0, 180) | move(-4.65, 0.55, 8.3) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
+hoja7 = _colgante | scale(0.9, 1, 1) | rot(0, 76, 0) | rot(0, 0, 210) | move(-4.2, -2.05, 8.3) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
+hoja8 = _colgante | rot(0, 80, 0) | rot(0, 0, 240) | move(-2.5, -3.95, 8.25) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
+hoja9 = _colgante | scale(0.92, 1, 1) | rot(0, 76, 0) | rot(0, 0, 270) | move(0.2, -4.7, 8.3) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
+hoja10 = _colgante | rot(0, 80, 0) | rot(0, 0, 300) | move(2.6, -4.15, 8.25) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
+hoja11 = _colgante | scale(0.9, 1, 1) | rot(0, 76, 0) | rot(0, 0, 330) | move(4.25, -2.05, 8.3) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)

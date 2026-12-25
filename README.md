@@ -58,8 +58,9 @@ archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 - [x] Censo 2023 georreferenciado y sobre el mapa (1.256 puntos, popup con especie, 1.255 dentro del perímetro)
 - [x] Modelo genérico de copa redonda (Sculta) para la nube sin clasificar fuera de Barrio Abajo
 - [x] Catálogo de especies (`species.json` con slug/modelo) y referencias de las 12 dominantes
-- [x] Modelos 3D Lote A (4 de 12 dominantes): Adonidia merrillii, Roystonea regia, Plumeria obtusa, Gliricidia sepium
-- [ ] Modelos 3D Lotes B y C (8 dominantes restantes) y luego las 69 especies menores
+- [x] Modelos 3D Lote A: Adonidia merrillii, Roystonea regia, Plumeria obtusa, Gliricidia sepium
+- [x] Modelos 3D Lote B: Mangifera indica, Azadirachta indica, Plectrocarpa arborea, Guaiacum officinale, Ficus benjamina
+- [ ] Modelos 3D Lote C (Tabebuia rosea, Terminalia catappa, Ceiba pentandra) y luego las 69 especies menores
 - [ ] Nube de 78.819 árboles sin clasificar renderizada con el modelo genérico
 - [ ] Desplegar en Cloudflare (Pages/Workers o R2 + PMTiles)
 - [x] Repo público en GitHub: <https://github.com/wsalas19/arbolado-abierto-baq>
