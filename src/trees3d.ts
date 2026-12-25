@@ -19,6 +19,8 @@ const MODEL_URLS = new Map<string, string>(
 );
 
 const FALLBACK_SLUG = 'generico_redondo';
+// Local metric frame anchored at Barrio Abajo (same as the map HOME centre) to keep float32 precision.
+const ANCHOR_LNGLAT: [number, number] = [-74.7828, 10.9905];
 const TREES_URL = '/trees/barrio_abajo_trees.geojson';
 const SPECIES_URL = '/trees/species.json';
 
@@ -59,24 +61,29 @@ interface TreeCollection {
 
 interface PlantedTree {
   slug: string;
+  /** Metres east of the anchor. */
   x: number;
+  /** Metres north of the anchor. */
   y: number;
   height: number;
-  metersToMercator: number;
   scale: number;
   quaternion: THREE.Quaternion;
   dist2: number;
 }
 
-interface ModelTemplate {
+interface TemplatePart {
   geometry: THREE.BufferGeometry;
-  materials: THREE.Material[];
+  material: THREE.Material;
+}
+
+interface ModelTemplate {
+  parts: TemplatePart[];
   height: number;
 }
 
 interface SpeciesBatch {
   slug: string;
-  mesh: THREE.InstancedMesh;
+  meshes: THREE.InstancedMesh[];
 }
 
 export interface Trees3DStats {
@@ -122,7 +129,6 @@ function buildModelTemplate(root: THREE.Object3D): ModelTemplate | null {
   const height = Math.max(maxY - minY, 0.01);
 
   const buckets = new Map<THREE.Material, { positions: Float32Array[]; normals: Float32Array[] }>();
-  let vertexCount = 0;
   for (const { geometry, material } of parts) {
     const pos = geometry.getAttribute('position');
     const nor = geometry.getAttribute('normal');
@@ -143,31 +149,30 @@ function buildModelTemplate(root: THREE.Object3D): ModelTemplate | null {
     }
     bucket.positions.push(positions);
     bucket.normals.push(normals);
-    vertexCount += pos.count;
     geometry.dispose();
   }
 
-  const positionArray = new Float32Array(vertexCount * 3);
-  const normalArray = new Float32Array(vertexCount * 3);
-  const merged = new THREE.BufferGeometry();
-  const materials: THREE.Material[] = [];
-  let cursor = 0;
+  const templateParts: TemplatePart[] = [];
   for (const [material, bucket] of buckets) {
-    const start = cursor;
+    let count = 0;
+    for (const positions of bucket.positions) count += positions.length / 3;
+    const positionArray = new Float32Array(count * 3);
+    const normalArray = new Float32Array(count * 3);
+    let cursor = 0;
     for (let i = 0; i < bucket.positions.length; i++) {
       positionArray.set(bucket.positions[i], cursor * 3);
       normalArray.set(bucket.normals[i], cursor * 3);
       cursor += bucket.positions[i].length / 3;
     }
-    merged.addGroup(start, cursor - start, materials.length);
-    materials.push(material);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positionArray, 3));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(normalArray, 3));
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    templateParts.push({ geometry, material });
   }
-  merged.setAttribute('position', new THREE.BufferAttribute(positionArray, 3));
-  merged.setAttribute('normal', new THREE.BufferAttribute(normalArray, 3));
-  merged.computeBoundingBox();
-  merged.computeBoundingSphere();
-
-  return { geometry: merged, materials, height };
+  if (!templateParts.length) return null;
+  return { parts: templateParts, height };
 }
 
 export class Trees3DLayer implements CustomLayerInterface {
@@ -186,7 +191,10 @@ export class Trees3DLayer implements CustomLayerInterface {
   private visible: boolean;
   private disposed = false;
   private viewport = { width: 0, height: 0 };
+  private anchor: { x: number; y: number; unitsPerMeter: number } | null = null;
   private readonly matrix = new THREE.Matrix4();
+  private readonly mainMatrix = new THREE.Matrix4();
+  private readonly localFrame = new THREE.Matrix4();
   private readonly position = new THREE.Vector3();
   private readonly scaleVec = new THREE.Vector3();
 
@@ -202,6 +210,8 @@ export class Trees3DLayer implements CustomLayerInterface {
 
   onAdd(map: MapLibreMap, gl: WebGL2RenderingContext) {
     this.map = map;
+    const anchor = MercatorCoordinate.fromLngLat(ANCHOR_LNGLAT);
+    this.anchor = { x: anchor.x, y: anchor.y, unitsPerMeter: anchor.meterInMercatorCoordinateUnits() };
     this.camera = new THREE.Camera();
     this.scene = new THREE.Scene();
     this.scene.add(new THREE.HemisphereLight(0xfff8ea, 0x77836a, 2.4));
@@ -219,10 +229,12 @@ export class Trees3DLayer implements CustomLayerInterface {
     this.disposed = true;
     if (this.scene) {
       for (const batch of this.batches) {
-        this.scene.remove(batch.mesh);
-        batch.mesh.geometry.dispose();
-        const mats = Array.isArray(batch.mesh.material) ? batch.mesh.material : [batch.mesh.material];
-        for (const mat of mats) mat.dispose();
+        for (const mesh of batch.meshes) {
+          this.scene.remove(mesh);
+          mesh.geometry.dispose();
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const mat of mats) mat.dispose();
+        }
       }
     }
     this.batches = [];
@@ -245,7 +257,13 @@ export class Trees3DLayer implements CustomLayerInterface {
       this.renderer.setViewport(0, 0, canvas.width, canvas.height);
     }
 
-    this.camera.projectionMatrix.fromArray(args.defaultProjectionData.mainMatrix as unknown as number[]);
+    if (!this.anchor) return;
+    this.mainMatrix.fromArray(args.defaultProjectionData.mainMatrix as unknown as number[]);
+    this.localFrame.makeTranslation(this.anchor.x, this.anchor.y, 0).multiply(
+      new THREE.Matrix4().makeScale(this.anchor.unitsPerMeter, this.anchor.unitsPerMeter, this.anchor.unitsPerMeter)
+    );
+    this.camera.projectionMatrix.copy(this.mainMatrix).multiply(this.localFrame);
+    this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
     this.updateInstances();
 
     this.renderer.resetState();
@@ -267,6 +285,8 @@ export class Trees3DLayer implements CustomLayerInterface {
         if (entry.name) speciesByName.set(entry.name.trim().toLowerCase(), entry);
       }
 
+      if (!this.anchor) return;
+      const unit = this.anchor.unitsPerMeter;
       let withModel = 0;
       let fallback = 0;
       const planted: PlantedTree[] = [];
@@ -290,10 +310,9 @@ export class Trees3DLayer implements CustomLayerInterface {
 
         planted.push({
           slug,
-          x: mc.x,
-          y: mc.y,
+          x: (mc.x - this.anchor.x) / unit,
+          y: (mc.y - this.anchor.y) / unit,
           height,
-          metersToMercator: mc.meterInMercatorCoordinateUnits(),
           scale: 0,
           quaternion,
           dist2: 0,
@@ -324,8 +343,7 @@ export class Trees3DLayer implements CustomLayerInterface {
       for (const tree of planted) {
         const template = templates.get(tree.slug);
         if (!template) continue;
-        tree.scale =
-          Math.min(MAX_SCALE, Math.max(MIN_SCALE, tree.height / template.height)) * tree.metersToMercator;
+        tree.scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, tree.height / template.height));
         let list = bySlug.get(tree.slug);
         if (!list) {
           list = [];
@@ -337,14 +355,17 @@ export class Trees3DLayer implements CustomLayerInterface {
 
       for (const [slug, trees] of bySlug) {
         const template = templates.get(slug)!;
-        const material = template.materials.length === 1 ? template.materials[0] : template.materials;
-        const mesh = new THREE.InstancedMesh(template.geometry, material, trees.length);
-        mesh.name = `trees-${slug}`;
-        mesh.count = 0;
-        mesh.frustumCulled = false;
-        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        this.scene.add(mesh);
-        this.batches.push({ slug, mesh });
+        const meshes: THREE.InstancedMesh[] = [];
+        for (const part of template.parts) {
+          const mesh = new THREE.InstancedMesh(part.geometry, part.material, trees.length);
+          mesh.name = `trees-${slug}`;
+          mesh.count = 0;
+          mesh.frustumCulled = false;
+          mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          this.scene.add(mesh);
+          meshes.push(mesh);
+        }
+        this.batches.push({ slug, meshes });
       }
 
       this.onReady?.({ withModel, fallback });
@@ -356,21 +377,23 @@ export class Trees3DLayer implements CustomLayerInterface {
 
   private updateInstances() {
     const map = this.map!;
+    if (!this.anchor) return;
     const center = map.getCenter();
     const centerMc = MercatorCoordinate.fromLngLat(center, 0);
-    const uCenter = centerMc.meterInMercatorCoordinateUnits();
+    const cx = (centerMc.x - this.anchor.x) / this.anchor.unitsPerMeter;
+    const cy = (centerMc.y - this.anchor.y) / this.anchor.unitsPerMeter;
     const canvas = map.getCanvas();
     const cssWidth = canvas.clientWidth || 1200;
     const cssHeight = canvas.clientHeight || 800;
     const metersPerPixel = (156543.03392 * Math.cos((center.lat * Math.PI) / 180)) / Math.pow(2, map.getZoom());
     const halfDiagonal = Math.hypot(cssWidth, cssHeight) * 0.5 * metersPerPixel * 1.1;
-    const radius = Math.min(MAX_RADIUS_M, Math.max(MIN_RADIUS_M, halfDiagonal)) * uCenter;
+    const radius = Math.min(MAX_RADIUS_M, Math.max(MIN_RADIUS_M, halfDiagonal));
     const radiusSq = radius * radius;
 
     const candidates: PlantedTree[] = [];
     for (const tree of this.planted) {
-      const dx = tree.x - centerMc.x;
-      const dy = tree.y - centerMc.y;
+      const dx = tree.x - cx;
+      const dy = tree.y - cy;
       tree.dist2 = dx * dx + dy * dy;
       if (tree.dist2 <= radiusSq) candidates.push(tree);
     }
@@ -391,19 +414,21 @@ export class Trees3DLayer implements CustomLayerInterface {
 
     for (const batch of this.batches) {
       const list = visibleBySlug.get(batch.slug);
-      if (!list?.length) {
-        batch.mesh.count = 0;
-        continue;
+      for (const mesh of batch.meshes) {
+        if (!list?.length) {
+          mesh.count = 0;
+          continue;
+        }
+        for (let i = 0; i < list.length; i++) {
+          const tree = list[i];
+          this.position.set(tree.x, tree.y, 0);
+          this.scaleVec.setScalar(tree.scale);
+          this.matrix.compose(this.position, tree.quaternion, this.scaleVec);
+          mesh.setMatrixAt(i, this.matrix);
+        }
+        mesh.count = list.length;
+        mesh.instanceMatrix.needsUpdate = true;
       }
-      for (let i = 0; i < list.length; i++) {
-        const tree = list[i];
-        this.position.set(tree.x, tree.y, 0);
-        this.scaleVec.setScalar(tree.scale);
-        this.matrix.compose(this.position, tree.quaternion, this.scaleVec);
-        batch.mesh.setMatrixAt(i, this.matrix);
-      }
-      batch.mesh.count = list.length;
-      batch.mesh.instanceMatrix.needsUpdate = true;
     }
   }
 }
