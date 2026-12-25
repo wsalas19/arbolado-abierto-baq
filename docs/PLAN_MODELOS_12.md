@@ -13,6 +13,8 @@ Cada especie tendrá su archivo `models/species/<slug>.sculta` (el `slug` ya exi
   individuo escala su modelo con `escala = clamp(ESTH / H, 0,05, 1,25)` (si `ESTH` falta, se
   usa la altura madura de la especie). El mínimo es pequeño a propósito: antes 0,45 inflaba
   árboles jóvenes (p. ej. una ceiba de 4,7 m se dibujaba de 14,3 m) y se veían gigantes.
+  *Ceiba pentandra* tiene además un tope de escala de 0,75 (≈23,9 m) porque el censo le asigna
+  la altura madura de 45,7 m y el modelo se veía desproporcionado frente a los edificios.
 - **Avance:** la columna `status` de `models/manifest.json` registra qué modelos están hechos.
   Lotes A, B y C completos (12 de 12, versión v3 aprobada por el auditor): *Adonidia merrillii* (6,6 m), *Roystonea regia* (16,6 m),
   *Plumeria obtusa* (4,2 m), *Gliricidia sepium* (8,2 m), *Mangifera indica* (13,8 m),

@@ -210,6 +210,10 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta, mask: MaskCollect
     beforeLabels
   );
 
+  // 3D trees first, census dots on top so every tree stays visible and clickable.
+  const trees3d = new Trees3DLayer();
+  map.addLayer(trees3d, beforeLabels);
+
   map.addLayer(
     {
       id: 'trees-census',
@@ -235,9 +239,6 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta, mask: MaskCollect
     },
     beforeLabels
   );
-
-  const trees3d = new Trees3DLayer();
-  map.addLayer(trees3d, beforeLabels);
 
   bindLayerPopups(map);
   void meta;

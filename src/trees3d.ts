@@ -30,6 +30,8 @@ const SPECIES_URL = '/trees/species.json';
 const MIN_SCALE = 0.05;
 const MAX_SCALE = 1.25;
 const MIN_TREE_HEIGHT_M = 0.6;
+// Ceiba records use the 45 m mature height; cap its display so it does not dwarf the city blocks.
+const MAX_SCALE_BY_SLUG: Record<string, number> = { ceiba_pentandra: 0.75 };
 
 // Only the trees near the camera are instanced each frame.
 const MIN_RADIUS_M = 160;
@@ -290,6 +292,9 @@ export class Trees3DLayer implements CustomLayerInterface {
     this.updateInstances();
 
     this.renderer.resetState();
+    // Trees take priority over building extrusions: clear depth so models intersecting
+    // a building solid are still drawn on top instead of being clipped.
+    this.renderer.clearDepth();
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -365,7 +370,8 @@ export class Trees3DLayer implements CustomLayerInterface {
       for (const tree of planted) {
         const template = templates.get(tree.slug);
         if (!template) continue;
-        tree.scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, tree.height / template.height));
+        const maxScale = MAX_SCALE_BY_SLUG[tree.slug] ?? MAX_SCALE;
+        tree.scale = Math.min(maxScale, Math.max(MIN_SCALE, tree.height / template.height));
         let list = bySlug.get(tree.slug);
         if (!list) {
           list = [];

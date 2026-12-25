@@ -9,19 +9,22 @@
       content="Catálogo y mapa 3D del arbolado de Barrio Abajo, Barranquilla: censo de árboles, especies, servicios ecosistémicos y contexto urbano."
     />
     <meta name="theme-color" content="#ede6d6" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/logo-verde-aabq.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
     <div id="map" role="application" aria-label="Mapa 3D de Barrio Abajo, Barranquilla"></div>
 
     <div id="loading" class="loading" role="status">
+      <img class="loading__logo" src="/logo-verde-aabq.png" alt="" width="76" height="76" />
       <div class="loading__mark">Arbolado Abierto <span>BAQ</span></div>
       <div class="loading__bar"><i></i></div>
       <p id="loading-text">Cargando el mapa de Barrio Abajo…</p>
     </div>
 
     <header class="topbar">
-      <div class="brand">Arbolado Abierto <em>BAQ</em></div>
+      <div class="brand"><img class="brand__logo" src="/logo-aabq.png" alt="" width="28" height="28" /> Arbolado Abierto <em>BAQ</em></div>
       <div class="pilot-tag">Piloto · Barrio Abajo</div>
       <button id="catalog-toggle" class="btn btn--pill catalog-btn" type="button" aria-controls="catalog-drawer" aria-expanded="false">
         Catálogo de especies <span id="catalog-count">81</span>
