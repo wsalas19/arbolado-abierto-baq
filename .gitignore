@@ -7,3 +7,5 @@ data/raw/
 
 data/*.pdf
 
+
+.cloudflare/

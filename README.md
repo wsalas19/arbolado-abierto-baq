@@ -54,6 +54,7 @@ data/raw/               capas crudas (ignoradas por git)
 docs/PILOT.md           decisiones y próximos pasos
 docs/MODELS.md          catálogo, referencias y plan de modelos 3D por especie
 docs/ECOSYSTEM_SERVICES.md  servicios ecosistémicos por especie y panorama del censo
+docs/DEPLOY.md          decisiones de cómputo y pasos de despliegue en Cloudflare
 archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 ```
 
@@ -74,7 +75,8 @@ archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 - [x] Investigación de servicios ecosistémicos por especie (frutal, sombra, perenne/caducifolio, nativa, polinizadores, dispersión) en [`docs/ECOSYSTEM_SERVICES.md`](docs/ECOSYSTEM_SERVICES.md)
 - [ ] Modelos de las 69 especies menores
 - [ ] Nube de 78.819 árboles sin clasificar renderizada con el modelo genérico
-- [ ] Desplegar en Cloudflare (Pages/Workers o R2 + PMTiles)
+- [x] Desplegar en Cloudflare: <https://arboladoabiertobq.wsalas.com> (Workers + Static Assets, ver [`docs/DEPLOY.md`](docs/DEPLOY.md))
+- [ ] Escalar tiles/datos (R2 + PMTiles o Worker de caché) cuando crezca la nube de árboles
 - [x] Repo público en GitHub: <https://github.com/wsalas19/arbolado-abierto-baq>
 
 Ver [`docs/PILOT.md`](docs/PILOT.md) y [`docs/MODELS.md`](docs/MODELS.md).
