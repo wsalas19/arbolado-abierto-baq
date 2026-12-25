@@ -1,5 +1,5 @@
-# Plectrocarpa arborea — Guayacán de bola (~9,8 m)
-# Tronco corto que se abre en varios tallos; copa densa globosa/aparaguada y flores amarillo-naranja.
+# Plectrocarpa arborea — Guayacán de bola (~9,9 m)
+# Tronco corto que se abre en varios tallos; copa densa globosa/aparaguada, hojas compuestas en ramitas y flores amarillo-naranja.
 tronco = sweep(circle2d(0.33, segs=7),
     [(0, 0, 0), (0.04, 0.02, 1.4), (0.02, -0.03, 2.8)],
     scales=[1.2, 1.0, 0.72], cap="flat")
@@ -10,16 +10,16 @@ tallo0 = sweep(circle2d(0.19, segs=6),
     scales=[1.0, 0.84, 0.5], cap="round")
   | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
 tallo1 = sweep(circle2d(0.19, segs=6),
-    [(0, 0, 1.5), (-0.5, 0.5, 3.3), (-1.1, 1.0, 5.4)],
-    scales=[1.0, 0.84, 0.5], cap="round")
+    [(0, 0, 1.5), (-0.5, 0.5, 3.3), (-1.1, 1.0, 5.4), (-1.4, 1.15, 5.95)],
+    scales=[1.0, 0.84, 0.6, 0.42], cap="round")
   | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
 tallo2 = sweep(circle2d(0.19, segs=6),
-    [(-0.02, 0, 1.5), (-0.4, -0.5, 3.2), (-0.9, -1.0, 5.2)],
-    scales=[1.0, 0.84, 0.5], cap="round")
+    [(-0.02, 0, 1.5), (-0.4, -0.5, 3.2), (-0.25, -1.1, 4.6), (0.0, -1.6, 5.8)],
+    scales=[1.0, 0.86, 0.62, 0.42], cap="round")
   | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
 tallo3 = sweep(circle2d(0.15, segs=6),
-    [(0.02, 0.02, 1.6), (0.3, -0.5, 3.4), (0.6, -1.0, 5.5)],
-    scales=[0.95, 0.78, 0.45], cap="round")
+    [(0.02, 0.02, 1.6), (0.3, -0.5, 3.4), (0.6, -1.0, 5.5), (0.7, -1.2, 5.8)],
+    scales=[0.95, 0.78, 0.52, 0.38], cap="round")
   | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
 
 copa0 = icosphere(1.0, subdiv=1) | scale(3.3, 3.0, 2.4) | move(0, 0, 7.5) | mat("leaf", color=(0.18, 0.40, 0.21), roughness=0.82)
@@ -28,21 +28,30 @@ copa2 = icosphere(1.0, subdiv=1) | scale(2.2, 2.0, 1.7) | move(2.7, -0.3, 6.4) |
 copa3 = icosphere(1.0, subdiv=1) | scale(2.0, 1.9, 1.6) | move(0.4, -2.5, 6.2) | mat("leaf", color=(0.18, 0.40, 0.21), roughness=0.82)
 copa4 = icosphere(1.0, subdiv=1) | scale(2.0, 1.9, 1.6) | move(-0.2, 2.6, 6.6) | mat("leaf", color=(0.18, 0.40, 0.21), roughness=0.82)
 
-# Hojas compuestas que nacen dentro de la copa y flores amarillo-naranja apoyadas en la superficie
-_hoja = sheet([
-    [(0.00, -0.025, 0.00), (0.26, -0.11, 0.05), (0.55, -0.10, 0.02), (0.78, -0.02, -0.10)],
-    [(0.00,  0.025, 0.00), (0.26,  0.11, 0.05), (0.55,  0.10, 0.02), (0.78,  0.02, -0.10)]
-  ], t=0.035, closed=false)
+# Hojas compuestas: folíolo oblongo, raquis con pares y folíolo terminal
+_foliolo = sheet([
+    [(-0.06, 0.022, 0.00), (0.36, 0.085, -0.03), (1.00, 0.00, -0.16)],
+    [(-0.06,-0.022, 0.00), (0.36,-0.085, -0.03), (1.00, 0.00, -0.16)]
+  ], t=0.026, closed=false)
+def _compuesto(L, d, pares, st) = union([
+    tube([(-0.10, 0, 0), (L, 0, -d)], r=0.022)
+  ] + [_foliolo | scale(s, s, s) | rot(0, ti, 0) | rot(0, 0, az * sg) | move(f * L, 0, -d * f) for (f, s, az, ti) in pares for sg in [-1, 1]]
+    + [_foliolo | scale(st, st, st) | rot(0, 55, 0) | move(L, 0, -d)])
+_pares = [(0.25, 0.30, 62, 18), (0.58, 0.32, 58, 26), (0.84, 0.26, 54, 34)]
 
-hoja0 = _hoja | rot(0, 10, 0) | rot(0, 0, 8) | move(4.42, -0.02, 6.21) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja1 = _hoja | rot(0, 8, 0) | rot(0, 0, 52) | move(3.71, 1.01, 6.28) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja2 = _hoja | rot(0, 8, 0) | rot(0, 0, 85) | move(-0.06, 4.11, 6.47) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja3 = _hoja | rot(0, 8, 0) | rot(0, 0, 128) | move(-1.22, 3.76, 6.49) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja4 = _hoja | rot(0, 10, 0) | rot(0, 0, 172) | move(-4.54, 0.74, 6.31) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja5 = _hoja | rot(0, 8, 0) | rot(0, 0, 220) | move(-4.14, -0.42, 6.38) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja6 = _hoja | rot(0, 10, 0) | rot(0, 0, 262) | move(0.26, -4, 6.02) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja7 = _hoja | rot(0, 8, 0) | rot(0, 0, 315) | move(1.53, -3.57, 6.07) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+# Ramitas cortas con hojas compuestas que nacen dentro de la copa y asoman apenas del borde
+poda0 = tube([(4.50, -0.65, 6.15), (4.95, -0.74, 6.07)], r=0.04) | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
+hoja0 = _compuesto(0.56, 0.07, _pares, 0.28) | rot(0, 16, 0) | rot(0, 0, -12) | move(4.89, -0.73, 6.08) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+poda1 = tube([(4.13, 0.72, 6.75), (4.48, 0.98, 6.85)], r=0.04) | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
+hoja1 = _compuesto(0.52, 0.06, _pares, 0.26) | rot(0, 20, 0) | rot(0, 0, 38) | move(4.44, 0.95, 6.84) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+poda2 = tube([(-4.63, 0.83, 6.30), (-5.09, 0.90, 6.24)], r=0.04) | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
+hoja2 = _compuesto(0.56, 0.07, _pares, 0.28) | rot(0, 16, 0) | rot(0, 0, 172) | move(-5.03, 0.89, 6.25) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+poda3 = tube([(-0.26, 4.20, 6.79), (-0.27, 4.62, 6.85)], r=0.04) | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
+hoja3 = _compuesto(0.54, 0.06, _pares, 0.26) | rot(0, 18, 0) | rot(0, 0, 92) | move(-0.27, 4.56, 6.84) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+poda4 = tube([(0.05, -4.06, 6.01), (-0.04, -4.48, 5.95)], r=0.04) | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
+hoja4 = _compuesto(0.54, 0.06, _pares, 0.26) | rot(0, 16, 0) | rot(0, 0, 258) | move(-0.03, -4.42, 5.96) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
 
+# Flores amarillo-naranja apoyadas en la superficie de la copa
 flor0 = icosphere(0.24, subdiv=0) | move(2.36, 0.78, 8.78) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
 flor1 = icosphere(0.24, subdiv=0) | move(-0.46, 2.38, 8.62) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
 flor2 = icosphere(0.24, subdiv=0) | move(4.62, 0.33, 6.54) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)

@@ -1,5 +1,5 @@
-# Mangifera indica — Mango (~13,5 m)
-# Tronco grueso, ramas principales ascendentes, copa densa en domo amplio y hojas lanceoladas en los bordes.
+# Mangifera indica — Mango (~13,8 m)
+# Tronco grueso, ramas principales ascendentes, copa densa en domo amplio y rosetas de hojas lanceoladas en ramitas cortas.
 tronco = sweep(circle2d(0.50, segs=7),
     [(0, 0, 0), (0.06, 0.03, 2.3), (0.12, 0.06, 4.7)],
     scales=[1.18, 1.0, 0.72], cap="flat")
@@ -31,19 +31,22 @@ copa4 = icosphere(1.0, subdiv=1) | scale(2.4, 2.2, 1.9) | move(-0.2, 3.0, 9.7) |
 copa5 = icosphere(1.0, subdiv=1) | scale(2.3, 2.1, 1.8) | move(1.9, 1.0, 12.0) | mat("leaf", color=(0.14, 0.35, 0.19), roughness=0.82)
 copa6 = icosphere(1.0, subdiv=1) | scale(1.9, 1.8, 1.6) | move(-1.8, -1.7, 8.6) | mat("leaf", color=(0.14, 0.35, 0.19), roughness=0.82)
 
-# Hojas lanceoladas que nacen dentro de las masas de la copa y asoman por el borde
+# Hojas lanceoladas: rosetas en ramitas cortas que nacen dentro de la copa y asoman por el borde
 _hoja = sheet([
-    [(0.00, -0.03, 0.00), (0.38, -0.16, 0.08), (0.78, -0.12, 0.02), (1.08, -0.02, -0.14)],
-    [(0.00,  0.03, 0.00), (0.38,  0.16, 0.08), (0.78,  0.12, 0.02), (1.08,  0.02, -0.14)]
-  ], t=0.04, closed=false)
+    [(-0.09, 0.028, 0.00), (0.30, 0.125, -0.04), (0.68, 0.095, -0.11), (1.00, 0.00, -0.25)],
+    [(-0.09,-0.028, 0.00), (0.30,-0.125, -0.04), (0.68,-0.095, -0.11), (1.00, 0.00, -0.25)]
+  ], t=0.03, closed=false)
+def _roseta(x, y, z, hojas) = [_hoja | scale(s, s, s) | rot(0, ti, 0) | rot(0, 0, az) | move(x, y, z) for (s, az, ti) in hojas]
 
-hoja0 = _hoja | rot(0, 12, 0) | rot(0, 0, 8) | move(4.95, -0.08, 9.08) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
-hoja1 = _hoja | rot(0, 10, 0) | rot(0, 0, 52) | move(4.14, 1.1, 9.13) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
-hoja2 = _hoja | rot(0, 10, 0) | rot(0, 0, 80) | move(0.13, 4.72, 9.49) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
-hoja3 = _hoja | rot(0, 10, 0) | rot(0, 0, 148) | move(-4.62, 1.61, 9.38) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
-hoja4 = _hoja | rot(0, 10, 0) | rot(0, 0, 184) | move(-4.88, 0.54, 9.43) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
-hoja5 = _hoja | rot(0, 12, 0) | rot(0, 0, 230) | move(-2.76, -2.79, 8.38) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
-hoja6 = _hoja | rot(0, 10, 0) | rot(0, 0, 272) | move(0.56, -4.46, 9.24) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
-hoja7 = _hoja | rot(0, 10, 0) | rot(0, 0, 320) | move(1.8, -3.87, 9.19) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
-hoja8 = _hoja | rot(0, -8, 0) | rot(0, 0, 20) | move(3.34, 1.76, 12.61) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
-hoja9 = _hoja | rot(0, -8, 0) | rot(0, 0, 200) | move(-1.91, -0.66, 12.08) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
+poda0 = tube([(4.88, -1.03, 8.96), (5.48, -1.24, 8.83)], r=0.045) | mat("bark", color=(0.34, 0.27, 0.20), roughness=0.92)
+hoja0 = _roseta(5.42, -1.22, 8.85, [(0.74, -62, 16), (0.82, -20, 22), (0.77, 20, 18), (0.62, -40, 34), (0.60, 2, 32)]) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
+poda1 = tube([(4.74, 0.52, 9.64), (5.28, 0.83, 9.77)], r=0.045) | mat("bark", color=(0.34, 0.27, 0.20), roughness=0.92)
+hoja1 = _roseta(5.23, 0.80, 9.75, [(0.70, -10, 18), (0.77, 34, 24), (0.72, 74, 20), (0.60, 50, 36)]) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
+poda2 = tube([(-4.89, 1.09, 9.37), (-5.51, 1.22, 9.29)], r=0.045) | mat("bark", color=(0.34, 0.27, 0.20), roughness=0.92)
+hoja2 = _roseta(-5.46, 1.21, 9.30, [(0.74, 128, 16), (0.82, 170, 22), (0.74, 210, 18), (0.62, 150, 34)]) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
+poda3 = tube([(-0.06, 4.80, 9.81), (-0.02, 5.39, 9.85)], r=0.045) | mat("bark", color=(0.34, 0.27, 0.20), roughness=0.92)
+hoja3 = _roseta(-0.02, 5.33, 9.84, [(0.72, 44, 18), (0.79, 86, 24), (0.72, 128, 18), (0.60, 104, 34)]) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
+poda4 = tube([(-0.18, -4.43, 9.24), (-0.36, -4.98, 9.18)], r=0.045) | mat("bark", color=(0.34, 0.27, 0.20), roughness=0.92)
+hoja4 = _roseta(-0.34, -4.92, 9.18, [(0.72, 212, 16), (0.79, 254, 22), (0.72, 294, 18), (0.62, 274, 32)]) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)
+poda5 = tube([(2.83, 2.01, 12.95), (3.12, 2.34, 13.30)], r=0.045) | mat("bark", color=(0.34, 0.27, 0.20), roughness=0.92)
+hoja5 = _roseta(3.09, 2.31, 13.26, [(0.65, 10, 20), (0.72, 50, 26), (0.67, 90, 22), (0.55, 74, 36)]) | mat("leaf2", color=(0.20, 0.42, 0.22), roughness=0.8)

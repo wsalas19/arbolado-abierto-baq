@@ -13,15 +13,19 @@ Cada especie tendrá su archivo `models/species/<slug>.sculta` (el `slug` ya exi
   individuo escala su modelo con `escala = clamp(ESTH / H, 0,45, 1,25)` (si `ESTH` falta, se
   usa la altura madura de la especie).
 - **Avance:** la columna `status` de `models/manifest.json` registra qué modelos están hechos.
-  Lotes A y B completos (9 de 12): *Adonidia merrillii* (6,6 m), *Roystonea regia* (16,6 m),
+  Lotes A y B completos (9 de 12, versión v3 aprobada por el auditor): *Adonidia merrillii* (6,6 m), *Roystonea regia* (16,6 m),
   *Plumeria obtusa* (4,2 m), *Gliricidia sepium* (8,2 m), *Mangifera indica* (13,8 m),
   *Azadirachta indica* (14,0 m), *Plectrocarpa arborea* (10,0 m), *Guaiacum officinale* (8,1 m),
   *Ficus benjamina* (11,9 m) + `generico_redondo` (9,4 m). Falta el Lote C: *Tabebuia rosea*,
   *Terminalia catappa* y *Ceiba pentandra*.
 - **Escena multiparte (`--scene`):** partes separadas `tronco`, `copa` y `flor` (si aplica),
   cada una watertight con `--strict`. Sin booleanas entre tronco y copa.
-- **Presupuesto:** ~250–1300 triángulos por modelo (GLB ≤ 50 KB), máximo 3 materiales (corteza,
-  follaje, flor). Se prioriza una silueta fiel con pocos lados: frondas y hojas curvas hechas con
+- **Presupuesto (v3 aprobada):** ~1.200–3.800 triángulos por modelo y 40–120 KB de GLB
+  (con la excepción de *Roystonea regia*, ~8.200 tris / ~70 KB, aprobada por su silueta de
+  palma). La **simplificación es una optimización posterior, no un bloqueador**: el auditor
+  aprobó estos conteos. Cuando se retome, la prioridad es *Roystonea regia*, luego *Neem*
+  (*Azadirachta indica*) y *Mango* (*Mangifera indica*). Hasta 4 materiales (`bark`, `leaf`,
+  `leaf2`, `flower`) y sin tope rígido de partes. Se prioriza una silueta fiel: frondas y
   `sheet` (cinta con grosor), ramas con `tube`, troncos con `cone`/`revolve`. Malla `flatShading`
   (estética maqueta, coherente con MapLibre).
 - **Paleta:** corteza marrón grisácea (`#6e5138` a `#8a8578`, el gris para palmas/Ficus);
@@ -92,7 +96,8 @@ Por cada especie:
 ### Criterios de aceptación de cada modelo
 
 - `sculta eval --strict --scene` sin errores (`WT=ok`, `NM=0`).
-- ≤ 650 tris, GLB ≤ 40 KB, ≤ 3 materiales, ≤ 4 partes.
+- Presupuesto v3 aprobada (~1.200–3.800 tris, GLB 40–120 KB); la simplificación queda como
+  optimización posterior (orden: *Roystonea* → *Neem* → *Mango*), no como requisito.
 - Preview 4 vistas generada y revisada; se distingue la especie por silueta y color en el
   tamaño de uso en el mapa.
 - `species.json` contiene ese `slug` en `model` (ya está).

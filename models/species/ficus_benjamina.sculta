@@ -1,5 +1,5 @@
 # Ficus benjamina — Laurel de la India (~11,6 m)
-# Tronco gris con raíces aéreas, copa amplia en domo y flecos de hojas colgantes en el borde.
+# Tronco gris con raíces aéreas, copa amplia en domo y faldón de masas colgantes en el borde.
 tronco = sweep(circle2d(0.36, segs=7),
     [(0, 0, 0), (0.05, 0.03, 1.8), (0.12, 0.06, 3.8)],
     scales=[1.25, 1.0, 0.7], cap="flat")
@@ -37,21 +37,10 @@ copa3 = icosphere(1.0, subdiv=1) | scale(2.1, 2.0, 1.6) | move(0.4, -2.8, 8.2) |
 copa4 = icosphere(1.0, subdiv=1) | scale(2.1, 2.0, 1.6) | move(0.0, 2.9, 8.5) | mat("leaf", color=(0.14, 0.35, 0.20), roughness=0.82)
 copa5 = icosphere(1.0, subdiv=1) | scale(2.2, 2.0, 1.7) | move(-1.8, 1.2, 10.2) | mat("leaf", color=(0.14, 0.35, 0.20), roughness=0.82)
 
-# Hojas colgantes ancladas dentro de las masas bajas de la copa
-_colgante = sheet([
-    [(0.00, -0.03, 0.00), (0.42, -0.14, 0.02), (0.90, -0.13, 0.02), (1.35, -0.03, 0.00)],
-    [(0.00,  0.03, 0.00), (0.42,  0.14, 0.02), (0.90,  0.13, 0.02), (1.35,  0.03, 0.00)]
-  ], t=0.035, closed=false)
-
-hoja0 = _colgante | scale(0.92, 1, 1) | rot(0, 78, 0) | rot(0, 0, 178) | move(-4.84, 0.76, 8.15) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
-hoja1 = _colgante | rot(0, 78, 0) | rot(0, 0, 198) | move(-4.74, -0.04, 8.2) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
-hoja2 = _colgante | rot(0, 78, 0) | rot(0, 0, 2) | move(4.85, -0.4, 8.05) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
-hoja3 = _colgante | scale(0.92, 1, 1) | rot(0, 78, 0) | rot(0, 0, 330) | move(4.6, -1.34, 8.1) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
-hoja4 = _colgante | rot(0, 78, 0) | rot(0, 0, 267) | move(0.24, -4.49, 7.96) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
-hoja5 = _colgante | rot(0, 78, 0) | rot(0, 0, 237) | move(-0.63, -4.2, 8.01) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
-hoja6 = _colgante | scale(0.92, 1, 1) | rot(0, 78, 0) | rot(0, 0, 88) | move(0, 4.6, 8.31) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
-hoja7 = _colgante | rot(0, 78, 0) | rot(0, 0, 122) | move(-0.89, 4.38, 8.31) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
-hoja8 = _colgante | rot(0, 78, 0) | rot(0, 0, 35) | move(2.34, 1.51, 8.38) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
-hoja9 = _colgante | scale(0.92, 1, 1) | rot(0, 78, 0) | rot(0, 0, 145) | move(-1.94, 1.51, 8.38) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
-hoja10 = _colgante | rot(0, 78, 0) | rot(0, 0, 300) | move(1.53, -2.08, 8.44) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
-hoja11 = _colgante | rot(0, 78, 0) | rot(0, 0, 220) | move(-1.84, -1.52, 8.44) | mat("leaf2", color=(0.20, 0.42, 0.23), roughness=0.8)
+# Faldón colgante: masas alargadas de baja subdivisión con la parte superior dentro de las copas bajas
+faldon0 = icosphere(1.0, subdiv=0) | scale(0.58, 0.50, 1.20) | move(-4.15, 1.2, 7.15) | mat("leaf2", color=(0.17, 0.39, 0.22), roughness=0.8)
+faldon1 = icosphere(1.0, subdiv=0) | scale(0.52, 0.46, 1.12) | move(-3.15, -1.05, 7.15) | mat("leaf2", color=(0.17, 0.39, 0.22), roughness=0.8)
+faldon2 = icosphere(1.0, subdiv=0) | scale(0.58, 0.50, 1.20) | move(4.05, -0.9, 7.15) | mat("leaf2", color=(0.17, 0.39, 0.22), roughness=0.8)
+faldon3 = icosphere(1.0, subdiv=0) | scale(0.52, 0.46, 1.08) | move(2.65, 1.55, 7.25) | mat("leaf2", color=(0.17, 0.39, 0.22), roughness=0.8)
+faldon4 = icosphere(1.0, subdiv=0) | scale(0.52, 0.50, 1.18) | move(0.65, -4.05, 7.20) | mat("leaf2", color=(0.17, 0.39, 0.22), roughness=0.8)
+faldon5 = icosphere(1.0, subdiv=0) | scale(0.52, 0.46, 1.12) | move(-0.3, 4.05, 7.30) | mat("leaf2", color=(0.17, 0.39, 0.22), roughness=0.8)

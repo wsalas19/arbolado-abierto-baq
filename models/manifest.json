@@ -48,17 +48,17 @@
       "file": "models/out/roystonea_regia.glb",
       "preview": "models/previews/roystonea_regia.png",
       "heightM": 16.6,
-      "widthM": 6.7,
-      "depthM": 6.6,
-      "tris": 872,
-      "bytes": 20028,
-      "parts": 16,
+      "widthM": 6.8,
+      "depthM": 6.5,
+      "tris": 8204,
+      "bytes": 69712,
+      "parts": 15,
       "materials": [
         "bark",
         "leaf"
       ],
       "status": "done",
-      "version": 2
+      "version": 3
     },
     {
       "slug": "plumeria_obtusa",
@@ -88,19 +88,19 @@
       "form": "Tree",
       "file": "models/out/gliricidia_sepium.glb",
       "preview": "models/previews/gliricidia_sepium.png",
-      "heightM": 8.2,
-      "widthM": 6.6,
-      "depthM": 5.4,
-      "tris": 1280,
-      "bytes": 44076,
-      "parts": 26,
+      "heightM": 8.1,
+      "widthM": 6.3,
+      "depthM": 4.9,
+      "tris": 1220,
+      "bytes": 40940,
+      "parts": 23,
       "materials": [
         "bark",
         "leaf",
         "flower"
       ],
       "status": "done",
-      "version": 2
+      "version": 3
     },
     {
       "slug": "mangifera_indica",
@@ -110,18 +110,18 @@
       "file": "models/out/mangifera_indica.glb",
       "preview": "models/previews/mangifera_indica.png",
       "heightM": 13.8,
-      "widthM": 11.9,
-      "depthM": 11.3,
-      "tris": 1310,
-      "bytes": 34384,
-      "parts": 22,
+      "widthM": 12.2,
+      "depthM": 11.5,
+      "tris": 3000,
+      "bytes": 110364,
+      "parts": 24,
       "materials": [
         "bark",
         "leaf",
         "leaf2"
       ],
       "status": "done",
-      "version": 2
+      "version": 3
     },
     {
       "slug": "azadirachta_indica",
@@ -131,10 +131,10 @@
       "file": "models/out/azadirachta_indica.glb",
       "preview": "models/previews/azadirachta_indica.png",
       "heightM": 14,
-      "widthM": 11,
-      "depthM": 10.2,
-      "tris": 1406,
-      "bytes": 38936,
+      "widthM": 11.7,
+      "depthM": 10.9,
+      "tris": 3738,
+      "bytes": 117656,
       "parts": 29,
       "materials": [
         "bark",
@@ -143,7 +143,7 @@
         "flower"
       ],
       "status": "done",
-      "version": 2
+      "version": 3
     },
     {
       "slug": "plectrocarpa_arborea",
@@ -153,11 +153,11 @@
       "file": "models/out/plectrocarpa_arborea.glb",
       "preview": "models/previews/plectrocarpa_arborea.png",
       "heightM": 9.9,
-      "widthM": 10.5,
-      "depthM": 9.6,
-      "tris": 1214,
-      "bytes": 36644,
-      "parts": 24,
+      "widthM": 11,
+      "depthM": 10.1,
+      "tris": 2778,
+      "bytes": 86952,
+      "parts": 26,
       "materials": [
         "bark",
         "leaf",
@@ -165,7 +165,7 @@
         "flower"
       ],
       "status": "done",
-      "version": 2
+      "version": 3
     },
     {
       "slug": "guaiacum_officinale",
@@ -175,11 +175,11 @@
       "file": "models/out/guaiacum_officinale.glb",
       "preview": "models/previews/guaiacum_officinale.png",
       "heightM": 8,
-      "widthM": 8,
-      "depthM": 7.6,
-      "tris": 1104,
-      "bytes": 32720,
-      "parts": 23,
+      "widthM": 8.3,
+      "depthM": 7.9,
+      "tris": 2548,
+      "bytes": 79828,
+      "parts": 26,
       "materials": [
         "bark",
         "leaf",
@@ -187,7 +187,7 @@
         "flower"
       ],
       "status": "done",
-      "version": 2
+      "version": 3
     },
     {
       "slug": "ficus_benjamina",
@@ -199,16 +199,16 @@
       "heightM": 11.9,
       "widthM": 10.4,
       "depthM": 9.7,
-      "tris": 1490,
-      "bytes": 46828,
-      "parts": 26,
+      "tris": 1274,
+      "bytes": 42824,
+      "parts": 20,
       "materials": [
         "bark",
         "leaf",
         "leaf2"
       ],
       "status": "done",
-      "version": 2
+      "version": 3
     }
   ]
 }
