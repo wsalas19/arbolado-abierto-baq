@@ -25,7 +25,9 @@ const TREES_URL = '/trees/barrio_abajo_trees.geojson';
 const SPECIES_URL = '/trees/species.json';
 
 // Scale relative to the model's own height (see docs/PLAN_MODELOS_12.md §1).
-const MIN_SCALE = 0.45;
+// Keep the lower bound tiny so young/small trees are not inflated to mature model size;
+// only very tall records are gently capped to avoid oversized crowns.
+const MIN_SCALE = 0.05;
 const MAX_SCALE = 1.25;
 const MIN_TREE_HEIGHT_M = 0.6;
 
@@ -61,6 +63,8 @@ interface TreeCollection {
 
 interface PlantedTree {
   slug: string;
+  speciesKey: string;
+  specific: boolean;
   /** Metres east of the anchor. */
   x: number;
   /** Metres north of the anchor. */
@@ -188,6 +192,7 @@ export class Trees3DLayer implements CustomLayerInterface {
   private camera: THREE.Camera | null = null;
   private batches: SpeciesBatch[] = [];
   private planted: PlantedTree[] = [];
+  private allowedSpecies: Set<string> | null = null;
   private visible: boolean;
   private disposed = false;
   private viewport = { width: 0, height: 0 };
@@ -206,6 +211,24 @@ export class Trees3DLayer implements CustomLayerInterface {
     if (this.visible === visible) return;
     this.visible = visible;
     this.map?.triggerRepaint();
+  }
+
+  setSpeciesFilter(names: string[] | null) {
+    this.allowedSpecies = names ? new Set(names.map((name) => name.trim().toLowerCase())) : null;
+    this.emitStats();
+    this.map?.triggerRepaint();
+  }
+
+  private emitStats() {
+    if (!this.planted.length) return;
+    let withModel = 0;
+    let fallback = 0;
+    for (const tree of this.planted) {
+      if (this.allowedSpecies && !this.allowedSpecies.has(tree.speciesKey)) continue;
+      if (tree.specific) withModel++;
+      else fallback++;
+    }
+    this.onReady?.({ withModel, fallback });
   }
 
   onAdd(map: MapLibreMap, gl: WebGL2RenderingContext) {
@@ -287,15 +310,14 @@ export class Trees3DLayer implements CustomLayerInterface {
 
       if (!this.anchor) return;
       const unit = this.anchor.unitsPerMeter;
-      let withModel = 0;
-      let fallback = 0;
       const planted: PlantedTree[] = [];
 
       for (const feature of treesJson.features ?? []) {
         const coords = feature.geometry?.coordinates;
         if (!coords || coords.length < 2) continue;
         const props = feature.properties ?? {};
-        const species = props.sp ? speciesByName.get(props.sp.trim().toLowerCase()) : undefined;
+        const speciesKey = (props.sp ?? '').trim().toLowerCase();
+        const species = speciesKey ? speciesByName.get(speciesKey) : undefined;
         const specific = Boolean(species?.model && MODEL_URLS.has(species.model));
         const slug = specific ? species!.model! : FALLBACK_SLUG;
         if (!MODEL_URLS.has(slug)) continue;
@@ -310,6 +332,8 @@ export class Trees3DLayer implements CustomLayerInterface {
 
         planted.push({
           slug,
+          speciesKey,
+          specific,
           x: (mc.x - this.anchor.x) / unit,
           y: (mc.y - this.anchor.y) / unit,
           height,
@@ -317,8 +341,6 @@ export class Trees3DLayer implements CustomLayerInterface {
           quaternion,
           dist2: 0,
         });
-        if (specific) withModel++;
-        else fallback++;
       }
 
       const loader = new GLTFLoader();
@@ -368,7 +390,7 @@ export class Trees3DLayer implements CustomLayerInterface {
         this.batches.push({ slug, meshes });
       }
 
-      this.onReady?.({ withModel, fallback });
+      this.emitStats();
       this.map.triggerRepaint();
     } catch (err) {
       console.warn('No se pudo cargar la capa de árboles 3D.', err);
@@ -392,6 +414,7 @@ export class Trees3DLayer implements CustomLayerInterface {
 
     const candidates: PlantedTree[] = [];
     for (const tree of this.planted) {
+      if (this.allowedSpecies && !this.allowedSpecies.has(tree.speciesKey)) continue;
       const dx = tree.x - cx;
       const dy = tree.y - cy;
       tree.dist2 = dx * dx + dy * dy;

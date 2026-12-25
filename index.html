@@ -6,7 +6,7 @@
     <title>Arbolado Abierto BAQ — Barrio Abajo</title>
     <meta
       name="description"
-      content="Piloto de contexto 3D de Barrio Abajo, Barranquilla: edificios, vías, agua y zonas verdes para el catálogo de árboles."
+      content="Catálogo y mapa 3D del arbolado de Barrio Abajo, Barranquilla: censo de árboles, especies, servicios ecosistémicos y contexto urbano."
     />
     <meta name="theme-color" content="#ede6d6" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -21,81 +21,106 @@
     </div>
 
     <header class="topbar">
-      <div class="brand"><span class="brand__dot"></span> Arbolado Abierto <em>BAQ</em></div>
+      <div class="brand">Arbolado Abierto <em>BAQ</em></div>
       <div class="pilot-tag">Piloto · Barrio Abajo</div>
       <button id="catalog-toggle" class="btn btn--pill catalog-btn" type="button" aria-controls="catalog-drawer" aria-expanded="false">
         Catálogo de especies <span id="catalog-count">81</span>
       </button>
     </header>
 
-    <aside class="panel" aria-label="Contexto de Barrio Abajo">
-      <p class="kicker">Piloto · Contexto 3D</p>
-      <h1>Barrio Abajo</h1>
-      <p class="panel__meta" id="panel-meta">Norte - Centro Histórico · 85,9 ha</p>
-      <p class="panel__lede">
-        Contexto urbano del barrio y censo de árboles de 2023: 1.256 individuos de 81 especies.
-        Toca un punto para ver su especie.
-      </p>
-      <p class="panel__hint">
-        Datos disponibles solo en Barrio Abajo; el resto del mapa se muestra atenuado en gris.
-      </p>
-
-      <div class="layers">
-        <p class="kicker">Capas del mapa</p>
-        <label class="layer">
-          <input type="checkbox" data-layer="arboles" checked />
-          <span class="switch"></span>
-          <span class="layer__dot" style="background: #2f6b4a"></span>
-          <span class="layer__name">Árboles censados</span>
-          <small>1.256</small>
-        </label>
-        <label class="layer">
-          <input type="checkbox" data-layer="arboles3d" checked />
-          <span class="switch"></span>
-          <span class="layer__dot" style="background: #3e8a5d"></span>
-          <span class="layer__name">Árboles 3D</span>
-          <small id="count-3d">945</small>
-        </label>
-        <label class="layer">
-          <input type="checkbox" data-layer="verde" checked />
-          <span class="switch"></span>
-          <span class="layer__dot" style="background: #7fa968"></span>
-          <span class="layer__name">Zonas verdes</span>
-          <small id="count-verde">144</small>
-        </label>
-        <label class="layer">
-          <input type="checkbox" data-layer="agua" checked />
-          <span class="switch"></span>
-          <span class="layer__dot" style="background: #7fb6bb"></span>
-          <span class="layer__name">Cuerpos de agua</span>
-          <small id="count-agua">9</small>
-        </label>
-        <label class="layer">
-          <input type="checkbox" data-layer="arroyos" checked />
-          <span class="switch"></span>
-          <span class="layer__dot" style="background: #3d8f96"></span>
-          <span class="layer__name">Arroyos</span>
-          <small id="count-arroyos">91</small>
-        </label>
-        <label class="layer">
-          <input type="checkbox" data-layer="barrio" checked />
-          <span class="switch"></span>
-          <span class="layer__dot" style="background: #2f6b4a"></span>
-          <span class="layer__name">Límite del barrio</span>
-        </label>
-        <label class="layer">
-          <input type="checkbox" data-layer="edificios" checked />
-          <span class="switch"></span>
-          <span class="layer__dot" style="background: #c9bfae"></span>
-          <span class="layer__name">Edificios 3D</span>
-        </label>
+    <aside id="panel" class="panel panel--collapsed" aria-label="Filtros e información">
+      <div class="panel__bar">
+        <p class="kicker">Filtros e información</p>
+        <button
+          id="panel-toggle"
+          class="panel__toggle"
+          type="button"
+          aria-controls="panel-body"
+          aria-expanded="false"
+          aria-label="Mostrar u ocultar filtros e información"
+        >
+          <span id="panel-active-count" class="panel__badge" hidden></span>
+          <svg class="panel__chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
       </div>
 
-      <p class="panel__note">
-        Base: OpenStreetMap vía OpenFreeMap. Zonas verdes, agua y arroyos: capas de la ciudad
-        procesadas en green-bq. Modelos 3D: 12 especies dominantes (Sculta); las demás usan la
-        copa genérica.
-      </p>
+      <div id="panel-body" class="panel__body">
+        <h1>Barrio Abajo</h1>
+        <p class="panel__meta" id="panel-meta">Norte - Centro Histórico · 85,9 ha</p>
+        <p class="panel__lede">
+          Contexto urbano y censo de árboles de Barrio Abajo (2023): 1.256 individuos de 81 especies.
+          Toca un punto para ver su especie.
+        </p>
+        <p class="panel__dev">
+          Proyecto en desarrollo: por ahora la información disponible cubre Barrio Abajo; fuera del
+          barrio los datos aún son limitados y el mapa se muestra atenuado.
+        </p>
+
+        <div class="filters">
+          <p class="kicker">Servicios ecosistémicos</p>
+          <div id="service-chips" class="chips" role="group" aria-label="Filtrar árboles por servicios ecosistémicos"></div>
+          <div id="filter-status" class="filter-status" hidden>
+            <span id="filter-summary"></span>
+            <button id="filter-clear" class="link-btn" type="button">Limpiar</button>
+          </div>
+        </div>
+
+        <div class="layers">
+          <p class="kicker">Capas del mapa</p>
+          <label class="layer">
+            <input type="checkbox" data-layer="arboles" checked />
+            <span class="switch"></span>
+            <span class="layer__dot" style="background: #2f6b4a"></span>
+            <span class="layer__name">Árboles censados</span>
+            <small id="count-trees">1.256</small>
+          </label>
+          <label class="layer">
+            <input type="checkbox" data-layer="arboles3d" checked />
+            <span class="switch"></span>
+            <span class="layer__dot" style="background: #3e8a5d"></span>
+            <span class="layer__name">Árboles 3D</span>
+            <small id="count-3d">945</small>
+          </label>
+          <label class="layer">
+            <input type="checkbox" data-layer="verde" checked />
+            <span class="switch"></span>
+            <span class="layer__dot" style="background: #7fa968"></span>
+            <span class="layer__name">Zonas verdes</span>
+            <small id="count-verde">144</small>
+          </label>
+          <label class="layer">
+            <input type="checkbox" data-layer="agua" checked />
+            <span class="switch"></span>
+            <span class="layer__dot" style="background: #7fb6bb"></span>
+            <span class="layer__name">Cuerpos de agua</span>
+            <small id="count-agua">9</small>
+          </label>
+          <label class="layer">
+            <input type="checkbox" data-layer="barrio" checked />
+            <span class="switch"></span>
+            <span class="layer__dot" style="background: #2f6b4a"></span>
+            <span class="layer__name">Límite del barrio</span>
+          </label>
+          <label class="layer">
+            <input type="checkbox" data-layer="edificios" checked />
+            <span class="switch"></span>
+            <span class="layer__dot" style="background: #c9bfae"></span>
+            <span class="layer__name">Edificios 3D</span>
+          </label>
+        </div>
+
+        <div class="panel__info">
+          <p class="panel__note">Modelos 3D: elaboración propia con Sculta.</p>
+          <p class="panel__credits">
+            Proyecto inspirado en los hallazgos de
+            <a href="https://github.com/genbiodiv/BarrioAbajoTrees_v4" target="_blank" rel="noopener noreferrer">BarrioAbajoTrees_v4</a>.
+            Los datos precisos del arbolado provienen de
+            <a href="https://www.inaturalist.org" target="_blank" rel="noopener noreferrer">iNaturalist.org</a>.
+          </p>
+        </div>
+      </div>
     </aside>
 
     <div class="viewbar" role="group" aria-label="Controles de cámara">

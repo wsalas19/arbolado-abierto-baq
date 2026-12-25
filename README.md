@@ -3,10 +3,10 @@
 Catálogo y visualización 3D de los árboles de Barranquilla. **Piloto: Barrio Abajo**
 (localidad Norte - Centro Histórico, ~85,9 ha).
 
-Incluye el **contexto urbano 3D** (edificios, vías, agua, arroyos y zonas verdes) y el
-censo de árboles de Barrio Abajo (1.256 registros, 2023,
-[`genbiodiv/BarrioAbajoTrees_v4`](https://github.com/genbiodiv/BarrioAbajoTrees_v4)) renderizado
-en 3D sobre el mapa.
+Incluye el **contexto urbano 3D** (edificios, vías, agua y zonas verdes) y el censo de árboles
+de Barrio Abajo (1.256 registros, 2023) renderizado en 3D sobre el mapa. Proyecto inspirado en
+los hallazgos de [`genbiodiv/BarrioAbajoTrees_v4`](https://github.com/genbiodiv/BarrioAbajoTrees_v4);
+los datos precisos del arbolado provienen de iNaturalist.org.
 
 ## Stack
 
@@ -14,7 +14,8 @@ en 3D sobre el mapa.
   la paleta del proyecto). Sin API keys.
 - **Vite + TypeScript**, sin framework de UI.
 - Capas propias de contexto en `public/context/` (GeoJSON): límite de Barrio Abajo, zonas
-  verdes, cuerpos de agua y arroyos, generadas por `scripts/prepare_context.py`.
+  verdes, cuerpos de agua y máscara gris con borde degradado fuera de Barrio Abajo, generadas por
+  `scripts/prepare_context.py`.
 - **Censo de árboles de Barrio Abajo** (1.256 individuos, 81 especies, 2023) georreferenciado en
   `public/trees/barrio_abajo_trees.geojson` + catálogo `species.json` + capa de puntos en el mapa.
 - **Árboles 3D** (`src/trees3d.ts`): capa personalizada de MapLibre con Three.js (`CustomLayerInterface`)
@@ -44,7 +45,7 @@ index.html              UI del piloto (panel de capas, controles de cámara)
 src/main.ts             MapLibre, estilo recoloreado, capas de contexto, popups, toggles
 src/trees3d.ts          capa Three.js de árboles 3D instanciados por especie
 src/styles.css          estilos del panel, capas y popups
-public/context/         barrio, verde, agua, arroyos, meta.json (datos del piloto)
+public/context/         barrio, verde, agua, máscara degradada, meta.json (datos del piloto)
 public/trees/           censo procesado (GeoJSON, species.json, stats.json)
 public/previews/        previews isométricos PNG transparente (13 modelos: 12 especies + genérico)
 models/                 genérico de copa redonda + carpeta para modelos por especie (Sculta)
@@ -62,7 +63,7 @@ archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 
 - [x] Confirmar Barrio Abajo en Norte - Centro Histórico
 - [x] Evaluar MapLibre + OpenFreeMap como base 3D (elegido sobre Three.js propio para contexto)
-- [x] Capas propias: zonas verdes, agua, arroyos, límite del barrio; popups y toggles
+- [x] Capas propias: zonas verdes, agua, límite del barrio; popups y toggles
 - [x] Censo 2023 georreferenciado y sobre el mapa (1.256 puntos, popup con especie, 1.255 dentro del perímetro)
 - [x] Modelo genérico de copa redonda (Sculta) para la nube sin clasificar fuera de Barrio Abajo
 - [x] Catálogo de especies (`species.json` con slug/modelo) y referencias de las 12 dominantes
@@ -71,7 +72,9 @@ archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 - [x] Modelos 3D Lote C: Tabebuia rosea, Terminalia catappa, Ceiba pentandra — **12 especies dominantes completas** (75,2 % del censo)
 - [x] Integración 3D en el mapa de Barrio Abajo: capa Three.js instanciada por especie + toggle “Árboles 3D”
 - [x] Catálogo lateral de especies (drawer) con preview isométrico transparente, conteo y servicios ecosistémicos
-- [x] Máscara gris fuera de Barrio Abajo (la data sensada solo está disponible en el piloto)
+- [x] Máscara gris con transición gradual fuera de Barrio Abajo (la data sensada solo está disponible en el piloto)
+- [x] Filtro por servicios ecosistémicos (frutal, sombra, perenne/caducifolio, nativa, medicinal…) que filtra puntos y árboles 3D
+- [x] Panel de filtros colapsable en móvil (hoja inferior) y atribución del mapa reubicada
 - [x] Investigación de servicios ecosistémicos por especie (frutal, sombra, perenne/caducifolio, nativa, polinizadores, dispersión) en [`docs/ECOSYSTEM_SERVICES.md`](docs/ECOSYSTEM_SERVICES.md)
 - [ ] Modelos de las 69 especies menores
 - [ ] Nube de 78.819 árboles sin clasificar renderizada con el modelo genérico

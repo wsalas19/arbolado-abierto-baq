@@ -23,7 +23,7 @@ un **mapa de contexto 3D** de calidad (edificios, vías, agua, zonas verdes).
    - `verde.geojson` — 144 zonas verdes (espacio público efectivo + corredores verdes) que
      intersectan Norte - Centro Histórico.
    - `agua.geojson` — 9 cuerpos de agua.
-   - `arroyos.geojson` — 91 arroyos.
+   - `mask_fuera_barrio.geojson` — máscara gris en bandas concéntricas (borde degradado) fuera del barrio.
    - `meta.json` — resumen para la UI.
 4. **Capa nueva de manzanas (`Manzanas_del_Distrito_de_Barranquilla_20261225.geojson`)**:
    - 8.176 polígonos (vs. 8.287 de la capa anterior); 8.151 códigos coinciden con
@@ -40,21 +40,20 @@ un **mapa de contexto 3D** de calidad (edificios, vías, agua, zonas verdes).
    dominantes** (Lotes A, B y C) ya tienen modelo Sculta propio; el resto cae a
    `generico_redondo.glb` hasta completar las 69 especies menores.
 
-## Enfoque de despliegue (a decidir)
+## Despliegue
 
-- La app es estática: `dist/` pesa ~1,6 MB (JS 268 KB gz, CSS 12,5 KB gz, fuentes ~85 KB
-  latinas, capas de contexto ~50 KB gz).
+- La app es estática y está publicada en Cloudflare Workers + Static Assets en
+  <https://arboladoabiertobq.wsalas.com> (ver `docs/DEPLOY.md`): `dist/` pesa ~4,4 MB
+  (JS ~420 KB gz, CSS ~14 KB gz, fuentes y modelos GLB aparte).
 - Los datos pesados (teselas, censo, modelos) no deben viajar dentro del bundle principal:
   - corto plazo: OpenFreeMap directo + GeoJSON propios pequeños en `public/context/`.
   - siguiente: generar un `barranquilla.pmtiles` propio (Protomaps CLI) para Barrio Abajo /
     ciudad y servirlo desde Cloudflare R2; el frontend lo lee con `pmtiles`/MapLibre.
   - datos de árboles y atributos: archivo aparte en R2 o en `/data/` con carga diferida.
-- Próximo paso de plataforma: Cloudflare Pages/Workers estático (o R2 + CDN) para el build.
 
 ## Pendiente
 
 - Modelos de las 69 especies menores y nube de 78.819 árboles sin clasificar con el genérico.
-- Filtros por especie y ficha/catálogo en la UI.
+- Catálogo y ficha por especie en la UI (drawer) y filtro por servicios ecosistémicos.
 - Evaluar teselas propias (PMTiles en R2) y estilos por zona.
-- Definir licencia/atribución del censo (revisar README del repo `genbiodiv`).
-- Staging en GitHub y despliegue en Cloudflare.
+- Página "Acerca de" dedicada cuando crezca la información del proyecto.

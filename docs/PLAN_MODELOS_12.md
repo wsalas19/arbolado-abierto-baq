@@ -10,8 +10,9 @@ Cada especie tendrá su archivo `models/species/<slug>.sculta` (el `slug` ya exi
   `z = 0`, sin desplazamiento en X/Y.
 - **Escala canónica:** la altura no necesita ser milimétricamente exacta (±10–15 % respecto a
   la tabla §3): debe leerse acorde al contexto urbano y a las demás especies. En el mapa, cada
-  individuo escala su modelo con `escala = clamp(ESTH / H, 0,45, 1,25)` (si `ESTH` falta, se
-  usa la altura madura de la especie).
+  individuo escala su modelo con `escala = clamp(ESTH / H, 0,05, 1,25)` (si `ESTH` falta, se
+  usa la altura madura de la especie). El mínimo es pequeño a propósito: antes 0,45 inflaba
+  árboles jóvenes (p. ej. una ceiba de 4,7 m se dibujaba de 14,3 m) y se veían gigantes.
 - **Avance:** la columna `status` de `models/manifest.json` registra qué modelos están hechos.
   Lotes A, B y C completos (12 de 12, versión v3 aprobada por el auditor): *Adonidia merrillii* (6,6 m), *Roystonea regia* (16,6 m),
   *Plumeria obtusa* (4,2 m), *Gliricidia sepium* (8,2 m), *Mangifera indica* (13,8 m),

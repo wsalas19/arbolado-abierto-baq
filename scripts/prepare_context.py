@@ -76,11 +76,31 @@ def main():
     feats = to_features(ba, 2.0, lambda r: {"nombre": "Barrio Abajo", "localidad": "Norte - Centro Histórico"})
     write_fc("barrio_abajo.geojson", feats)
 
-    # Gray-out mask: everything around Barrio Abajo except the pilot neighbourhood
-    ba_wgs = ba.to_crs(4326).geometry.union_all()
-    area = box(-75.8, 10.0, -73.8, 12.0).difference(ba_wgs)
-    mask_feature = {"type": "Feature", "properties": {"capa": "fuera_barrio"}, "geometry": round_coords(mapping(area), 6)}
-    write_fc("mask_fuera_barrio.geojson", [mask_feature])
+    # Gray-out mask with a soft edge: concentric bands outside Barrio Abajo get
+    # progressively more opacity with distance from the neighbourhood.
+    world_m = gpd.GeoSeries([box(-75.8, 10.0, -73.8, 12.0)], crs=4326).to_crs(CRS_M).iloc[0]
+    edges = [0, 25, 55, 95, 145, 210, 290, 390, 520, 700, 950]
+    opacities = [0.06, 0.11, 0.17, 0.24, 0.31, 0.38, 0.44, 0.49, 0.52, 0.55]
+    mask_feats = []
+    prev = ba_geom
+    for i, op in enumerate(opacities):
+        outer = ba_geom.buffer(edges[i + 1], quad_segs=8)
+        band = outer.difference(prev).simplify(2.0, preserve_topology=True)
+        band_wgs = gpd.GeoSeries([band], crs=CRS_M).to_crs(4326).iloc[0]
+        mask_feats.append({
+            "type": "Feature",
+            "properties": {"capa": "fuera_barrio", "op": op, "banda": i + 1},
+            "geometry": round_coords(mapping(band_wgs), 6),
+        })
+        prev = outer
+    beyond = world_m.difference(prev).simplify(5.0, preserve_topology=True)
+    beyond_wgs = gpd.GeoSeries([beyond], crs=CRS_M).to_crs(4326).iloc[0]
+    mask_feats.append({
+        "type": "Feature",
+        "properties": {"capa": "fuera_barrio", "op": 0.55, "banda": len(opacities) + 1},
+        "geometry": round_coords(mapping(beyond_wgs), 6),
+    })
+    write_fc("mask_fuera_barrio.geojson", mask_feats)
 
     # Green areas: official EPE registry + green corridors intersecting localidad 02
     verde = []
@@ -113,16 +133,6 @@ def main():
     })
     write_fc("agua.geojson", feats)
 
-    # Arroyo / storm-channel centrelines
-    arr = gpd.read_file(RAW / "arroyos.geojson").to_crs(CRS_M)
-    arr = arr[arr.intersects(zone)].copy()
-    feats = to_features(arr, 1.5, lambda r: {
-        "nombre": (str(r.get("nombre")).strip() if r.get("nombre") and str(r.get("nombre")).strip() else "Arroyo"),
-        "estado": str(r.get("estado") or "").replace("_", " "),
-        "cuenca": str(r.get("cuenca") or ""),
-    })
-    write_fc("arroyos.geojson", feats)
-
     # Pilot summary used by the UI
     ba_area_ha = round(float(ba_geom.area) / 10_000.0, 1)
     meta = {
@@ -130,8 +140,7 @@ def main():
         "localidad": "Norte - Centro Histórico",
         "areaHa": ba_area_ha,
         "verde": len(verde),
-        "agua": len(feats) and len(agua),
-        "arroyos": len(arr),
+        "agua": len(agua),
     }
     path = OUT / "meta.json"
     path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -16,7 +16,6 @@ interface ContextMeta {
   areaHa: number;
   verde: number;
   agua: number;
-  arroyos: number;
 }
 
 interface SpeciesEntry {
@@ -140,7 +139,6 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta): Trees3DLayer {
   map.addSource('barrio', { type: 'geojson', data: '/context/barrio_abajo.geojson' });
   map.addSource('verde', { type: 'geojson', data: '/context/verde.geojson' });
   map.addSource('agua', { type: 'geojson', data: '/context/agua.geojson' });
-  map.addSource('arroyos', { type: 'geojson', data: '/context/arroyos.geojson' });
   map.addSource('trees', { type: 'geojson', data: '/trees/barrio_abajo_trees.geojson' });
 
   const layers: LayerSpecification[] = [
@@ -166,18 +164,6 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta): Trees3DLayer {
       source: 'agua',
       paint: { 'fill-color': '#7fb6bb', 'fill-opacity': 0.75, 'fill-outline-color': 'rgba(56, 120, 128, 0.5)' },
     },
-    {
-      id: 'pilot-arroyos-line',
-      type: 'line',
-      source: 'arroyos',
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: {
-        'line-color': '#3d8f96',
-        'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.6, 15, 2.2, 18, 4],
-        'line-opacity': 0.9,
-        'line-dasharray': [2, 1.2],
-      },
-    },
   ];
   for (const layer of layers) map.addLayer(layer, beforeBase);
 
@@ -188,7 +174,11 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta): Trees3DLayer {
       id: 'pilot-mask-fuera',
       type: 'fill',
       source: 'mask-fuera',
-      paint: { 'fill-color': '#767c78', 'fill-opacity': 0.55 },
+      paint: {
+        'fill-color': '#767c78',
+        'fill-opacity': ['get', 'op'] as unknown as ExpressionSpecification,
+        'fill-antialias': false,
+      },
     },
     beforeLabels
   );
@@ -243,7 +233,7 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta): Trees3DLayer {
 }
 
 function bindLayerPopups(map: MapLibreMap) {
-  const interactive = ['pilot-verde-fill', 'pilot-agua-fill', 'pilot-arroyos-line', 'trees-census'];
+  const interactive = ['pilot-verde-fill', 'pilot-agua-fill', 'trees-census'];
   const popup = new Popup({ closeButton: false, offset: 12, maxWidth: '300px' });
 
   for (const id of interactive) {
@@ -263,10 +253,6 @@ function bindLayerPopups(map: MapLibreMap) {
         )}${p.tipo ? ` · ${escapeHtml(String(p.tipo))}` : ''}</span>`;
       } else if (id === 'pilot-agua-fill') {
         html = `<strong>${escapeHtml(String(p.nombre || 'Cuerpo de agua'))}</strong>`;
-      } else if (id === 'pilot-arroyos-line') {
-        html = `<strong>${escapeHtml(String(p.nombre || 'Arroyo'))}</strong>${
-          p.estado ? `<br /><span>${escapeHtml(String(p.estado))}</span>` : ''
-        }`;
       } else if (id === 'trees-census') {
         const formEs: Record<string, string> = { Tree: 'Árbol', Palm: 'Palmera', Shrub: 'Arbusto', Grass: 'Herbácea' };
         const originEs: Record<string, string> = { Native: 'Nativa', Exotic: 'Exótica', Unknown: 'Sin dato' };
@@ -303,8 +289,8 @@ async function boot() {
   $('panel-meta').textContent = `${meta.localidad} · ${String(meta.areaHa).replace('.', ',')} ha`;
   $('count-verde').textContent = String(meta.verde);
   $('count-agua').textContent = String(meta.agua);
-  $('count-arroyos').textContent = String(meta.arroyos);
   setupCatalog(species);
+  setupPanelToggle();
 
   setLoading('Cargando el estilo del mapa…');
   const style = await loadStyle();
@@ -332,8 +318,9 @@ async function boot() {
     trees3d.setVisible(trees3dInput?.checked ?? true);
     trees3d.onReady = ({ withModel }) => {
       const el = document.getElementById('count-3d');
-      if (el) el.textContent = String(withModel);
+      if (el) el.textContent = numberFmt.format(withModel);
     };
+    setupServiceFilters(species, map, () => trees3d);
     const loading = $('loading');
     loading.classList.add('loading--done');
     window.setTimeout(() => loading.remove(), 800);
@@ -353,7 +340,6 @@ async function boot() {
       if (layer === 'arboles3d') trees3d?.setVisible(visible);
       if (layer === 'verde') safeSet(map, 'pilot-verde-fill', 'visibility', vis);
       if (layer === 'agua') safeSet(map, 'pilot-agua-fill', 'visibility', vis);
-      if (layer === 'arroyos') safeSet(map, 'pilot-arroyos-line', 'visibility', vis);
       if (layer === 'barrio') {
         safeSet(map, 'pilot-barrio-fill', 'visibility', vis);
         safeSet(map, 'pilot-barrio-outline', 'visibility', vis);
@@ -386,6 +372,128 @@ async function boot() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) map.stop();
   });
+}
+
+function setupPanelToggle() {
+  const panel = $('panel');
+  const toggle = $<HTMLButtonElement>('panel-toggle');
+  const mq = window.matchMedia('(max-width: 760px)');
+  let collapsed = mq.matches;
+
+  const apply = () => {
+    const isCollapsed = mq.matches && collapsed;
+    panel.classList.toggle('panel--collapsed', isCollapsed);
+    toggle.setAttribute('aria-expanded', String(!isCollapsed));
+  };
+
+  toggle.addEventListener('click', () => {
+    if (!mq.matches) return;
+    collapsed = !collapsed;
+    apply();
+  });
+
+  mq.addEventListener('change', () => {
+    if (mq.matches) {
+      collapsed = true;
+      apply();
+    } else {
+      panel.classList.remove('panel--collapsed');
+      toggle.setAttribute('aria-expanded', 'true');
+    }
+  });
+
+  apply();
+}
+
+interface ServiceTagOption {
+  tag: string;
+  cls: string;
+}
+
+const SERVICE_TAGS: ServiceTagOption[] = [
+  { tag: 'Frutal', cls: 'food' },
+  { tag: 'Sombra alta', cls: 'shade' },
+  { tag: 'Sombra media', cls: 'shade' },
+  { tag: 'Perenne', cls: 'foliage' },
+  { tag: 'Caducifolio', cls: 'foliage' },
+  { tag: 'Semicaducifolio', cls: 'foliage' },
+  { tag: 'Nativa', cls: 'native' },
+  { tag: 'Exótica', cls: 'exotic' },
+  { tag: 'Medicinal', cls: 'medicinal' },
+  { tag: 'Ornamental', cls: 'ornamental' },
+  { tag: 'Maderable', cls: 'neutral' },
+  { tag: 'Invasora', cls: 'warning' },
+];
+
+function setupServiceFilters(species: SpeciesEntry[], map: MapLibreMap, getTrees3d: () => Trees3DLayer | null) {
+  const container = $('service-chips');
+  const statusEl = $('filter-status');
+  const summaryEl = $('filter-summary');
+  const clearBtn = $<HTMLButtonElement>('filter-clear');
+  const badge = $('panel-active-count');
+  const countTrees = $('count-trees');
+  const active = new Set<string>();
+
+  const tagsWithData = SERVICE_TAGS.filter(({ tag }) => species.some((s) => (s.services?.tags ?? []).includes(tag)));
+  container.innerHTML = tagsWithData
+    .map(({ tag, cls }) => {
+      const matches = species.filter((s) => (s.services?.tags ?? []).includes(tag));
+      const individuals = matches.reduce((sum, s) => sum + (s.abundance || 0), 0);
+      const title = `${matches.length} especies · ${numberFmt.format(individuals)} individuos`;
+      return `<button type="button" class="chip chip--${cls}" data-tag="${tag}" aria-pressed="false" title="${title}">${tag}</button>`;
+    })
+    .join('');
+
+  const syncBadge = () => {
+    badge.hidden = active.size === 0;
+    badge.textContent = String(active.size);
+  };
+
+  const apply = () => {
+    const isFiltered = active.size > 0;
+    const matched = isFiltered
+      ? species.filter((s) => [...active].every((tag) => (s.services?.tags ?? []).includes(tag)))
+      : species;
+    const names = matched.map((s) => s.name);
+    const total = matched.reduce((sum, s) => sum + (s.abundance || 0), 0);
+
+    if (map.getLayer('trees-census')) {
+      const expression =
+        isFiltered && names.length
+          ? (['in', ['get', 'sp'], ...names] as unknown as ExpressionSpecification)
+          : (['==', ['get', 'sp'], ''] as unknown as ExpressionSpecification);
+      map.setFilter('trees-census', isFiltered ? expression : null);
+    }
+    getTrees3d()?.setSpeciesFilter(isFiltered ? names : null);
+
+    countTrees.textContent = numberFmt.format(total);
+    statusEl.hidden = !isFiltered;
+    summaryEl.textContent = `${numberFmt.format(total)} árboles · ${matched.length} especies`;
+    syncBadge();
+  };
+
+  container.querySelectorAll<HTMLButtonElement>('.chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const tag = chip.dataset.tag!;
+      const pressed = chip.getAttribute('aria-pressed') === 'true';
+      if (pressed) {
+        active.delete(tag);
+        chip.setAttribute('aria-pressed', 'false');
+      } else {
+        active.add(tag);
+        chip.setAttribute('aria-pressed', 'true');
+      }
+      apply();
+    });
+  });
+
+  clearBtn.addEventListener('click', () => {
+    active.clear();
+    container.querySelectorAll<HTMLButtonElement>('.chip').forEach((chip) => chip.setAttribute('aria-pressed', 'false'));
+    apply();
+  });
+
+  apply();
 }
 
 function setupCatalog(species: SpeciesEntry[]) {
