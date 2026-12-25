@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 import geopandas as gpd
-from shapely.geometry import mapping
+from shapely.geometry import box, mapping
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
@@ -75,6 +75,12 @@ def main():
     # Barrio Abajo boundary
     feats = to_features(ba, 2.0, lambda r: {"nombre": "Barrio Abajo", "localidad": "Norte - Centro Histórico"})
     write_fc("barrio_abajo.geojson", feats)
+
+    # Gray-out mask: everything around Barrio Abajo except the pilot neighbourhood
+    ba_wgs = ba.to_crs(4326).geometry.union_all()
+    area = box(-75.8, 10.0, -73.8, 12.0).difference(ba_wgs)
+    mask_feature = {"type": "Feature", "properties": {"capa": "fuera_barrio"}, "geometry": round_coords(mapping(area), 6)}
+    write_fc("mask_fuera_barrio.geojson", [mask_feature])
 
     # Green areas: official EPE registry + green corridors intersecting localidad 02
     verde = []

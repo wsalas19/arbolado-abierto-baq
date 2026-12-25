@@ -45,13 +45,15 @@ src/main.ts             MapLibre, estilo recoloreado, capas de contexto, popups,
 src/trees3d.ts          capa Three.js de árboles 3D instanciados por especie
 src/styles.css          estilos del panel, capas y popups
 public/context/         barrio, verde, agua, arroyos, meta.json (datos del piloto)
-public/trees/           censo procesado (GeoJSON, species.json, stats.json) — ignorado por git hasta confirmar licencia
+public/trees/           censo procesado (GeoJSON, species.json, stats.json)
+public/previews/        previews isométricos PNG transparente (13 modelos: 12 especies + genérico)
 models/                 genérico de copa redonda + carpeta para modelos por especie (Sculta)
 scripts/prepare_context.py
 scripts/prepare_trees.py
 data/raw/               capas crudas (ignoradas por git)
 docs/PILOT.md           decisiones y próximos pasos
 docs/MODELS.md          catálogo, referencias y plan de modelos 3D por especie
+docs/ECOSYSTEM_SERVICES.md  servicios ecosistémicos por especie y panorama del censo
 archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 ```
 
@@ -67,6 +69,9 @@ archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 - [x] Modelos 3D Lote B: Mangifera indica, Azadirachta indica, Plectrocarpa arborea, Guaiacum officinale, Ficus benjamina
 - [x] Modelos 3D Lote C: Tabebuia rosea, Terminalia catappa, Ceiba pentandra — **12 especies dominantes completas** (75,2 % del censo)
 - [x] Integración 3D en el mapa de Barrio Abajo: capa Three.js instanciada por especie + toggle “Árboles 3D”
+- [x] Catálogo lateral de especies (drawer) con preview isométrico transparente, conteo y servicios ecosistémicos
+- [x] Máscara gris fuera de Barrio Abajo (la data sensada solo está disponible en el piloto)
+- [x] Investigación de servicios ecosistémicos por especie (frutal, sombra, perenne/caducifolio, nativa, polinizadores, dispersión) en [`docs/ECOSYSTEM_SERVICES.md`](docs/ECOSYSTEM_SERVICES.md)
 - [ ] Modelos de las 69 especies menores
 - [ ] Nube de 78.819 árboles sin clasificar renderizada con el modelo genérico
 - [ ] Desplegar en Cloudflare (Pages/Workers o R2 + PMTiles)

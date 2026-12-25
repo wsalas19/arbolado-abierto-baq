@@ -19,6 +19,48 @@ interface ContextMeta {
   arroyos: number;
 }
 
+interface SpeciesEntry {
+  name: string;
+  slug: string;
+  model: string;
+  common?: string | null;
+  family?: string;
+  genus?: string;
+  abundance: number;
+  origin?: string;
+  form?: string;
+  leaf?: string;
+  matHeightM?: number | null;
+  services?: {
+    tags?: string[];
+    food?: string | null;
+    shade?: string;
+    foliage?: string | null;
+    native?: boolean;
+    pollinators?: string[];
+    dispersal?: string[];
+  };
+}
+
+const MODELS_WITH_ISO_PREVIEW = new Set([
+  'adonidia_merrillii',
+  'roystonea_regia',
+  'plumeria_obtusa',
+  'gliricidia_sepium',
+  'mangifera_indica',
+  'azadirachta_indica',
+  'plectrocarpa_arborea',
+  'guaiacum_officinale',
+  'ficus_benjamina',
+  'tabebuia_rosea',
+  'terminalia_catappa',
+  'ceiba_pentandra',
+]);
+const FALLBACK_PREVIEW = 'generico_redondo';
+const numberFmt = new Intl.NumberFormat('es-CO');
+const FORM_ES: Record<string, string> = { Tree: 'Árbol', Palm: 'Palmera', Shrub: 'Arbusto', Grass: 'Herbácea' };
+const ORIGIN_ES: Record<string, string> = { Native: 'Nativa', Exotic: 'Exótica', Unknown: 'Sin dato' };
+
 function setLoading(text: string) {
   const el = document.getElementById('loading-text');
   if (el) el.textContent = text;
@@ -139,6 +181,18 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta): Trees3DLayer {
   ];
   for (const layer of layers) map.addLayer(layer, beforeBase);
 
+  // Gray-out mask: the census only exists inside Barrio Abajo.
+  map.addSource('mask-fuera', { type: 'geojson', data: '/context/mask_fuera_barrio.geojson' });
+  map.addLayer(
+    {
+      id: 'pilot-mask-fuera',
+      type: 'fill',
+      source: 'mask-fuera',
+      paint: { 'fill-color': '#767c78', 'fill-opacity': 0.55 },
+    },
+    beforeLabels
+  );
+
   map.addLayer(
     {
       id: 'pilot-barrio-outline',
@@ -241,11 +295,16 @@ function escapeHtml(s: string) {
 }
 
 async function boot() {
-  const meta: ContextMeta = await fetch('/context/meta.json').then((r) => r.json());
+  const [meta, speciesFile] = await Promise.all([
+    fetch('/context/meta.json').then((r) => r.json()) as Promise<ContextMeta>,
+    fetch('/trees/species.json').then((r) => r.json()) as Promise<{ species?: SpeciesEntry[] }>,
+  ]);
+  const species = speciesFile.species ?? [];
   $('panel-meta').textContent = `${meta.localidad} · ${String(meta.areaHa).replace('.', ',')} ha`;
   $('count-verde').textContent = String(meta.verde);
   $('count-agua').textContent = String(meta.agua);
   $('count-arroyos').textContent = String(meta.arroyos);
+  setupCatalog(species);
 
   setLoading('Cargando el estilo del mapa…');
   const style = await loadStyle();
@@ -327,6 +386,112 @@ async function boot() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) map.stop();
   });
+}
+
+function setupCatalog(species: SpeciesEntry[]) {
+  const drawer = $('catalog-drawer');
+  const backdrop = $('drawer-backdrop');
+  const toggleBtn = $<HTMLButtonElement>('catalog-toggle');
+  const closeBtn = $<HTMLButtonElement>('catalog-close');
+  const filterInput = $<HTMLInputElement>('catalog-filter');
+  const list = $('catalog-list');
+  const countEl = $('catalog-count');
+  const summaryEl = $('catalog-summary');
+
+  const total = species.reduce((sum, s) => sum + (s.abundance || 0), 0);
+  countEl.textContent = String(species.length);
+  summaryEl.textContent = `${species.length} especies · ${numberFmt.format(total)} individuos`;
+
+  const norm = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const tagClass = (tag: string) => {
+    if (tag === 'Frutal' || tag === 'Alimenticia') return 'food';
+    if (tag.startsWith('Sombra')) return 'shade';
+    if (tag === 'Perenne' || tag === 'Caducifolio' || tag === 'Semicaducifolio') return 'foliage';
+    if (tag === 'Nativa') return 'native';
+    if (tag === 'Exótica') return 'exotic';
+    if (tag === 'Medicinal') return 'medicinal';
+    if (tag === 'Ornamental') return 'ornamental';
+    if (tag === 'Invasora') return 'warning';
+    return 'neutral';
+  };
+
+  const render = () => {
+    const q = norm(filterInput.value.trim());
+    const visible = q
+      ? species.filter((s) =>
+          norm(`${s.name} ${s.common ?? ''} ${s.family ?? ''} ${(s.services?.tags ?? []).join(' ')}`).includes(q)
+        )
+      : species;
+
+    if (!visible.length) {
+      list.innerHTML = `<p class="catalog-empty">Sin resultados para «${esc(filterInput.value.trim())}».</p>`;
+      return;
+    }
+    list.innerHTML = visible
+      .map((s) => {
+        const hasModel = MODELS_WITH_ISO_PREVIEW.has(s.model);
+        const preview = hasModel ? s.model : FALLBACK_PREVIEW;
+        const form = FORM_ES[s.form ?? ''] ?? s.form ?? '';
+        const height = typeof s.matHeightM === 'number' ? ` · ${String(s.matHeightM).replace('.', ',')} m` : '';
+        const fallbackTag = hasModel ? '' : ' · silueta genérica';
+        const tags = (s.services?.tags ?? []).slice(0, 6);
+        const tagsHtml = tags.length
+          ? `<div class="species-card__services">${tags
+              .map((t) => `<span class="svc-tag svc-tag--${tagClass(t)}">${esc(t)}</span>`)
+              .join('')}</div>`
+          : '';
+        return `<article class="species-card">
+          <div class="species-card__thumb">
+            <img src="/previews/${esc(preview)}.png" alt="Vista isométrica de ${esc(s.name)}" loading="lazy" />
+          </div>
+          <div class="species-card__body">
+            <h3 class="species-card__name"><em>${esc(s.name)}</em></h3>
+            <p class="species-card__common">${esc(s.common || s.family || 'Sin nombre común')}</p>
+            <p class="species-card__meta">${esc(form)}${height}${fallbackTag}</p>
+            ${tagsHtml}
+          </div>
+          <div class="species-card__count">
+            <strong>${numberFmt.format(s.abundance || 0)}</strong>
+            <span>individuos</span>
+          </div>
+        </article>`;
+      })
+      .join('');
+  };
+
+  let isOpen = false;
+  const setOpen = (open: boolean) => {
+    isOpen = open;
+    drawer.classList.toggle('drawer--open', open);
+    drawer.setAttribute('aria-hidden', String(!open));
+    toggleBtn.setAttribute('aria-expanded', String(open));
+    backdrop.hidden = !open;
+    if (open) {
+      render();
+      filterInput.focus();
+    }
+  };
+
+  toggleBtn.addEventListener('click', () => setOpen(!isOpen));
+  closeBtn.addEventListener('click', () => setOpen(false));
+  backdrop.addEventListener('click', () => setOpen(false));
+  filterInput.addEventListener('input', render);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpen) {
+      setOpen(false);
+      toggleBtn.focus();
+    }
+  });
+
+  render();
 }
 
 function safeSet(map: MapLibreMap, layerId: string, prop: string, value: unknown) {

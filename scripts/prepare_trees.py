@@ -42,9 +42,11 @@ COMMON_FIX = {
     "Plectrocarpa arborea": "Guayacán de bola",
     "Plumeria alba": "Alhelí blanco",
     "Plumeria rubra": "Cacalosúchil",
+    "Plumeria obtusa": "Frangipani blanco",
     "Pseudobombax septenatum": "Ceibo barrigón",
     "Sterculia apetala": "Castaño tropical",
     "Thespesia populnea": "Clemón",
+    "Pithecellobium dulce": "Guamúchil",
     "Eucalyptus globulus": "Eucalipto",
     "Dypsis lutescens": "Palma areca",
     "Wodyetia bifurcata": "Palma cola de zorro",
@@ -64,6 +66,8 @@ GENERIC_COMMONS = {
     "Hibiscos, flor de jamaica, tulipanes chinos y parientes",
     "guxsimo y parientes",
     "Cxtricos",
+    "Alcaparras y parientes",
+    "Cacalosxchil y parientes",
 }
 COMMON_EXTRA = {
     "Cassia fistula": "Lluvia de oro",
@@ -130,10 +134,100 @@ def main():
         s = unicodedata.normalize("NFD", name).encode("ascii", "ignore").decode("ascii")
         return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
 
+    def split_values(v) -> list[str]:
+        if pd.isna(v):
+            return []
+        return [x.strip() for x in str(v).replace(";", ",").split(",") if x.strip()]
+
+    POLLINATORS_ES = {
+        "bat": "Murciélagos",
+        "insect": "Insectos y abejas",
+        "wind": "Viento",
+        "aves": "Aves",
+    }
+    DISPERSAL_ES = {
+        "fauna": "Fauna (aves y mamíferos)",
+        "wind": "Viento",
+        "water": "Agua",
+        "explosive": "Explosión del fruto",
+    }
+    LEAF_ES = {
+        "evergreen": "Perenne",
+        "semideciduous": "Semicaducifolio",
+        "deciduous": "Caducifolio",
+    }
+
+    def derive_services(row, uses: list[str], form: str, origin: str, leaf: str, mat_h_m: float | None) -> dict:
+        shade = "baja"
+        if "shade" in uses:
+            shade = "alta"
+        elif form == "Tree" and mat_h_m is not None:
+            shade = "alta" if mat_h_m >= 15 else ("media" if mat_h_m >= 8 else "baja")
+
+        food = None
+        if "edible-fruit" in uses:
+            food = "Fruto comestible"
+        elif "food" in uses:
+            food = "Alimento"
+
+        foliage = LEAF_ES.get(leaf)
+
+        pollinators = [POLLINATORS_ES.get(x, x) for x in split_values(row.get("Polinator"))]
+        dispersal = [DISPERSAL_ES.get(x, x) for x in split_values(row.get("Dispersion"))]
+
+        tags: list[str] = []
+        if food == "Fruto comestible":
+            tags.append("Frutal")
+        elif food:
+            tags.append("Alimenticia")
+        if shade == "alta":
+            tags.append("Sombra alta")
+        elif shade == "media":
+            tags.append("Sombra media")
+        if foliage:
+            tags.append(foliage)
+        if origin == "Native":
+            tags.append("Nativa")
+        elif origin == "Exotic":
+            tags.append("Exótica")
+        if "medicinal" in uses:
+            tags.append("Medicinal")
+        if "ornamental" in uses:
+            tags.append("Ornamental")
+        if "timber" in uses:
+            tags.append("Maderable")
+        if "dye" in uses:
+            tags.append("Tinte")
+        if "invasive" in uses:
+            tags.append("Invasora")
+
+        char = row.get("Charismatic")
+        return {
+            "food": food,
+            "shade": shade,
+            "foliage": foliage,
+            "native": origin == "Native",
+            "medicinal": "medicinal" in uses,
+            "ornamental": "ornamental" in uses,
+            "timber": "timber" in uses,
+            "dye": "dye" in uses,
+            "invasive": "invasive" in uses,
+            "pollinators": pollinators,
+            "dispersal": dispersal,
+            "charismatic": bool(char == 1 or char is True),
+            "longevity": None if pd.isna(row.get("Longevity_cat")) else str(row.get("Longevity_cat")),
+            "tags": tags,
+        }
+
     species = []
     for _, row in sp_df.iterrows():
         name = row["Species_name"]
         mat_h = row.get("MatHeight_cm")
+        mat_h_m = None if pd.isna(mat_h) else round(float(mat_h) / 100.0, 1)
+        origin = str(row.get("Origin") or "")
+        form = str(row.get("Form") or "")
+        leaf = str(row.get("Leaf") or "")
+        uses = split_values(row.get("Usos"))
         species.append({
             "name": name,
             "slug": slugify(name),
@@ -142,13 +236,14 @@ def main():
             "family": family_by_sp.get(name, ""),
             "genus": genus_by_sp.get(name, ""),
             "abundance": int(row.get("Abundance") or 0),
-            "origin": str(row.get("Origin") or ""),
-            "form": str(row.get("Form") or ""),
-            "leaf": str(row.get("Leaf") or ""),
+            "origin": origin,
+            "form": form,
+            "leaf": leaf,
             "growth": str(row.get("GrowthRate") or ""),
-            "matHeightM": None if pd.isna(mat_h) else round(float(mat_h) / 100.0, 1),
-            "uses": [] if pd.isna(row.get("Usos")) else [u.strip() for u in str(row.get("Usos")).split(",") if u.strip()],
+            "matHeightM": mat_h_m,
+            "uses": uses,
             "uicn": None if pd.isna(row.get("UICN_short")) else str(row.get("UICN_short")),
+            "services": derive_services(row, uses, form, origin, leaf, mat_h_m),
         })
     species.sort(key=lambda s: (-s["abundance"], s["name"]))
     abundance_by_sp = {s["name"]: s["abundance"] for s in species}
