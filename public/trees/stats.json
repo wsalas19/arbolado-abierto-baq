@@ -1,0 +1,91 @@
+{
+  "individuals": 1256,
+  "species": 81,
+  "genera": 68,
+  "families": 30,
+  "native": 37,
+  "exotic": 42,
+  "forms": {
+    "Tree": 1037,
+    "Palm": 193,
+    "Shrub": 23,
+    "Grass": 3
+  },
+  "insidePerimeter": 1255,
+  "outsidePerimeter": 1,
+  "maxOutsideMeters": 0.51,
+  "topSpecies": [
+    {
+      "name": "Mangifera indica",
+      "common": "Mango",
+      "count": 207,
+      "form": "Tree"
+    },
+    {
+      "name": "Tabebuia rosea",
+      "common": "Apamate rosa",
+      "count": 174,
+      "form": "Tree"
+    },
+    {
+      "name": "Adonidia merrillii",
+      "common": "Palma de Manila",
+      "count": 120,
+      "form": "Palm"
+    },
+    {
+      "name": "Terminalia catappa",
+      "common": "Almendro malabar",
+      "count": 110,
+      "form": "Tree"
+    },
+    {
+      "name": "Azadirachta indica",
+      "common": "Neem de la India",
+      "count": 83,
+      "form": "Tree"
+    },
+    {
+      "name": "Plumeria obtusa",
+      "common": "Cacalosxchil y parientes",
+      "count": 52,
+      "form": "Tree"
+    },
+    {
+      "name": "Plectrocarpa arborea",
+      "common": "Guayacán de bola",
+      "count": 46,
+      "form": "Tree"
+    },
+    {
+      "name": "Ficus benjamina",
+      "common": "Laurel de la India",
+      "count": 41,
+      "form": "Tree"
+    },
+    {
+      "name": "Roystonea regia",
+      "common": "Palmera real",
+      "count": 40,
+      "form": "Palm"
+    },
+    {
+      "name": "Guaiacum officinale",
+      "common": "Guayacán negro",
+      "count": 30,
+      "form": "Tree"
+    },
+    {
+      "name": "Ceiba pentandra",
+      "common": "Ceiba",
+      "count": 23,
+      "form": "Tree"
+    },
+    {
+      "name": "Gliricidia sepium",
+      "common": "Cacahuananche",
+      "count": 19,
+      "form": "Tree"
+    }
+  ]
+}

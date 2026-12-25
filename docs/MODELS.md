@@ -66,9 +66,10 @@ espacial punto ↔ especie.
    cae al genérico por forma si el modelo específico aún no existe.
 4. Vista previa 4 ángulos por especie para revisión antes de subirla al mapa.
 
-## Licencia de los datos del censo
+## Licencia y procedencia de los datos del censo
 
-El repo `genbiodiv/BarrioAbajoTrees_v4` libera código y documentación con MIT, pero advierte que
-el inventario biológico (Data S1) conserva los términos de sus autores y no debe relicenciarse
-sin confirmación. Mientras se confirma, `public/trees/` (GeoJSON derivado) queda fuera de git;
-para publicarlo hay que pedir autorización explícita a los autores del censo.
+El censo proviene de `genbiodiv/BarrioAbajoTrees_v4` (Data S1, 2023). Se cuenta con autorización
+de uno de los investigadores que recolectó los datos; además, el mismo inventario está publicado
+en iNaturalist, por lo que no hay brecha de licencia al publicarlo. `public/trees/` (GeoJSON
+derivado, `species.json` y `stats.json`) se versiona en el repo junto con la atribución al
+estudio original.

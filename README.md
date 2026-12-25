@@ -67,6 +67,7 @@ Ver [`docs/PILOT.md`](docs/PILOT.md) y [`docs/MODELS.md`](docs/MODELS.md).
 
 ## Licencia del censo
 
-El código de `genbiodiv/BarrioAbajoTrees_v4` es MIT, pero el inventario biológico (Data S1) no
-tiene una licencia abierta explícita. Por eso `public/trees/` se genera localmente con
-`scripts/prepare_trees.py` y no se versiona hasta tener autorización de los autores.
+El censo viene de `genbiodiv/BarrioAbajoTrees_v4` (censo 2023, Barrio Abajo). Se usa con
+autorización de uno de los investigadores del estudio y el mismo inventario está publicado en
+iNaturalist. `public/trees/` se versiona con atribución al estudio original. La capa de contexto
+urbano usa datos de MiCiudad / Alcaldía de Barranquilla y `green-bq`.
