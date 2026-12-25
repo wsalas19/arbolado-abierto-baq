@@ -13,8 +13,8 @@ Cada especie tendrá su archivo `models/species/<slug>.sculta` (el `slug` ya exi
   individuo escala su modelo con `escala = clamp(ESTH / H, 0,45, 1,25)` (si `ESTH` falta, se
   usa la altura madura de la especie).
 - **Avance:** la columna `status` de `models/manifest.json` registra qué modelos están hechos.
-  Lote A completo (v2, con frondas/hojas curvas): *Adonidia merrillii* (6,6 m), *Roystonea regia*
-  (16,6 m), *Plumeria obtusa* (4,4 m), *Gliricidia sepium* (8,2 m) + `generico_redondo` (9,4 m).
+  Lote A completo: *Adonidia merrillii* (6,6 m), *Roystonea regia* (16,6 m), *Plumeria obtusa*
+  (4,2 m, ramas con `sweep` afinado y bifurcado), *Gliricidia sepium* (8,2 m) + `generico_redondo` (9,4 m).
 - **Escena multiparte (`--scene`):** partes separadas `tronco`, `copa` y `flor` (si aplica),
   cada una watertight con `--strict`. Sin booleanas entre tronco y copa.
 - **Presupuesto:** ~250–1300 triángulos por modelo (GLB ≤ 50 KB), máximo 3 materiales (corteza,

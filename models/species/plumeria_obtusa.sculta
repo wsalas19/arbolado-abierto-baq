@@ -1,20 +1,39 @@
 # Plumeria obtusa — Frangipani blanco (~4,8 m)
-# Tronco corto y grueso, ramas carnosas curvas, rosetas de hojas obovadas en las puntas y flores blancas.
+# Tronco corto y grueso; ramas carnosas que se curvan y bifurcan (sweep con afinado),
+# rosetas de hojas obovadas en cada punta y flores blancas entre las hojas.
 tronco = cone(0.27, 0.22, 1.15, segs=7, z0=0)
   | mat("bark", color=(0.47, 0.42, 0.35), roughness=0.9)
 
-# Ramas principales (madera verde-grisácea clara, carnosas)
-rama0 = tube([(0, 0, 1.0), (0.65, 0.25, 2.05), (1.45, 0.55, 3.3)], r=0.115)
+# Ramas principales: secciones de 6 lados, base gruesa y afinado hacia la punta
+rama0 = sweep(circle2d(0.165, segs=6),
+    [(0.03, 0.02, 0.95), (0.55, 0.18, 1.7), (1.05, 0.38, 2.45), (1.5, 0.58, 3.2)],
+    scales=[1.0, 0.9, 0.74, 0.48], cap="round")
   | mat("bark", color=(0.45, 0.46, 0.37), roughness=0.88)
-rama1 = tube([(0, 0, 1.0), (-0.4, 0.55, 2.1), (-1.0, 1.15, 3.6)], r=0.12)
+rama1 = sweep(circle2d(0.165, segs=6),
+    [(0, 0.03, 0.95), (-0.35, 0.45, 1.75), (-0.8, 0.9, 2.6), (-1.15, 1.2, 3.5)],
+    scales=[1.0, 0.9, 0.74, 0.48], cap="round")
   | mat("bark", color=(0.45, 0.46, 0.37), roughness=0.88)
-rama2 = tube([(0, 0, 1.0), (-0.55, -0.35, 2.15), (-1.15, -0.75, 3.75)], r=0.12)
+rama2 = sweep(circle2d(0.165, segs=6),
+    [(-0.02, 0, 0.95), (-0.45, -0.25, 1.75), (-0.9, -0.55, 2.65), (-1.2, -0.78, 3.65)],
+    scales=[1.0, 0.9, 0.74, 0.48], cap="round")
   | mat("bark", color=(0.45, 0.46, 0.37), roughness=0.88)
-rama3 = tube([(0, 0, 1.0), (0.5, -0.55, 2.0), (1.0, -1.1, 3.15)], r=0.11)
+rama3 = sweep(circle2d(0.16, segs=6),
+    [(0.03, -0.02, 0.95), (0.45, -0.5, 1.7), (0.85, -0.95, 2.5), (1.05, -1.15, 3.1)],
+    scales=[1.0, 0.9, 0.74, 0.46], cap="round")
   | mat("bark", color=(0.45, 0.46, 0.37), roughness=0.88)
-rama4 = tube([(0, 0, 1.05), (0.1, 0.15, 2.5), (0.22, 0.32, 3.95)], r=0.11)
+rama4 = sweep(circle2d(0.155, segs=6),
+    [(0, 0.02, 1.0), (0.12, 0.14, 2.2), (0.22, 0.3, 3.25), (0.25, 0.35, 3.9)],
+    scales=[1.0, 0.86, 0.66, 0.44], cap="round")
   | mat("bark", color=(0.45, 0.46, 0.37), roughness=0.88)
-rama5 = tube([(0.65, 0.25, 2.05), (1.15, 0.65, 2.65), (1.55, 0.9, 3.15)], r=0.085)
+
+# Bifurcaciones (ramas secundarias más delgadas que salen de las principales)
+rama5 = sweep(circle2d(0.10, segs=6),
+    [(1.05, 0.38, 2.45), (1.5, 0.9, 2.9), (1.85, 1.25, 3.4)],
+    scales=[1.0, 0.78, 0.45], cap="round")
+  | mat("bark", color=(0.45, 0.46, 0.37), roughness=0.88)
+rama6 = sweep(circle2d(0.10, segs=6),
+    [(-0.9, -0.55, 2.65), (-1.5, -0.25, 3.1), (-1.95, -0.1, 3.55)],
+    scales=[1.0, 0.78, 0.45], cap="round")
   | mat("bark", color=(0.45, 0.46, 0.37), roughness=0.88)
 
 # Hoja obovada (ancha cerca de la punta) con caída leve
@@ -23,43 +42,42 @@ _hoja = sheet([
     [(0.00,  0.03, 0.00), (0.35,  0.20, 0.10), (0.72,  0.24, 0.02), (0.98,  0.03, -0.14)]
   ], t=0.04, closed=false)
 
-# Roseta 0 (punta de rama0), 3 hojas abiertas
-h0a = _hoja | rot(0, -10, 0) | rot(0, 0, -30) | move(1.45, 0.55, 3.3) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
-h0b = _hoja | rot(0, -14, 0) | rot(0, 0, 21) | move(1.45, 0.55, 3.3) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
-h0c = _hoja | rot(0, -10, 0) | rot(0, 0, 72) | move(1.45, 0.55, 3.3) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
+# Roseta en la punta de rama0
+h0a = _hoja | rot(0, -10, 0) | rot(0, 0, -32) | move(1.5, 0.58, 3.2) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
+h0b = _hoja | rot(0, -16, 0) | rot(0, 0, 22) | move(1.5, 0.58, 3.2) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
+h0c = _hoja | rot(0, -10, 0) | rot(0, 0, 74) | move(1.5, 0.58, 3.2) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
+# Roseta en la bifuración rama5
+h1a = _hoja | rot(0, -8, 0) | rot(0, 0, -28) | move(1.85, 1.25, 3.4) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
+h1b = _hoja | rot(0, -14, 0) | rot(0, 0, 34) | move(1.85, 1.25, 3.4) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
+# Roseta en la punta de rama1
+h2a = _hoja | rot(0, -10, 0) | rot(0, 0, 78) | move(-1.15, 1.2, 3.5) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
+h2b = _hoja | rot(0, -16, 0) | rot(0, 0, 122) | move(-1.15, 1.2, 3.5) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
+h2c = _hoja | rot(0, -10, 0) | rot(0, 0, 168) | move(-1.15, 1.2, 3.5) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
+# Roseta en la punta de rama2
+h3a = _hoja | rot(0, -10, 0) | rot(0, 0, 158) | move(-1.2, -0.78, 3.65) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
+h3b = _hoja | rot(0, -16, 0) | rot(0, 0, 205) | move(-1.2, -0.78, 3.65) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
+h3c = _hoja | rot(0, -10, 0) | rot(0, 0, 250) | move(-1.2, -0.78, 3.65) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
+# Roseta en la bifuración rama6
+h4a = _hoja | rot(0, -6, 0) | rot(0, 0, 140) | move(-1.95, -0.1, 3.55) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
+h4b = _hoja | rot(0, -14, 0) | rot(0, 0, 200) | move(-1.95, -0.1, 3.55) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
+# Roseta en la punta de rama3
+h5a = _hoja | rot(0, -10, 0) | rot(0, 0, 268) | move(1.05, -1.15, 3.1) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
+h5b = _hoja | rot(0, -16, 0) | rot(0, 0, 312) | move(1.05, -1.15, 3.1) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
+h5c = _hoja | rot(0, -10, 0) | rot(0, 0, 356) | move(1.05, -1.15, 3.1) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
+# Roseta superior (punta de rama4)
+h6a = _hoja | rot(0, -20, 0) | rot(0, 0, -20) | move(0.25, 0.35, 3.9) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
+h6b = _hoja | rot(0, -24, 0) | rot(0, 0, 55) | move(0.25, 0.35, 3.9) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
+h6c = _hoja | rot(0, -20, 0) | rot(0, 0, 130) | move(0.25, 0.35, 3.9) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
 
-# Roseta 1 (punta de rama5)
-h1a = _hoja | rot(0, -8, 0) | rot(0, 0, -20) | move(1.55, 0.9, 3.15) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
-h1b = _hoja | rot(0, -14, 0) | rot(0, 0, 30) | move(1.55, 0.9, 3.15) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
-h1c = _hoja | rot(0, -10, 0) | rot(0, 0, 80) | move(1.55, 0.9, 3.15) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
-
-# Roseta 2 (punta de rama1)
-h2a = _hoja | rot(0, -10, 0) | rot(0, 0, 81) | move(-1.0, 1.15, 3.6) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
-h2b = _hoja | rot(0, -14, 0) | rot(0, 0, 131) | move(-1.0, 1.15, 3.6) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
-h2c = _hoja | rot(0, -10, 0) | rot(0, 0, 181) | move(-1.0, 1.15, 3.6) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
-
-# Roseta 3 (punta de rama2)
-h3a = _hoja | rot(0, -10, 0) | rot(0, 0, 163) | move(-1.15, -0.75, 3.75) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
-h3b = _hoja | rot(0, -14, 0) | rot(0, 0, 213) | move(-1.15, -0.75, 3.75) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
-h3c = _hoja | rot(0, -10, 0) | rot(0, 0, 263) | move(-1.15, -0.75, 3.75) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
-
-# Roseta 4 (punta de rama3)
-h4a = _hoja | rot(0, -10, 0) | rot(0, 0, 262) | move(1.0, -1.1, 3.15) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
-h4b = _hoja | rot(0, -14, 0) | rot(0, 0, 312) | move(1.0, -1.1, 3.15) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
-h4c = _hoja | rot(0, -10, 0) | rot(0, 0, 2) | move(1.0, -1.1, 3.15) | mat("leaf", color=(0.15, 0.37, 0.20), roughness=0.78)
-
-# Roseta 5 (punta de rama4, copa superior)
-h5a = _hoja | rot(0, -18, 0) | rot(0, 0, 5) | move(0.22, 0.32, 3.95) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
-h5b = _hoja | rot(0, -22, 0) | rot(0, 0, 60) | move(0.22, 0.32, 3.95) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
-h5c = _hoja | rot(0, -18, 0) | rot(0, 0, 115) | move(0.22, 0.32, 3.95) | mat("leaf", color=(0.17, 0.40, 0.22), roughness=0.78)
-
-# Flores blancas con centro amarillo (grupos en las puntas)
-_flor = icosphere(0.16, subdiv=0)
-flor0 = _flor | move(1.72, 0.78, 3.55) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
-flor1 = _flor | move(1.25, 0.28, 3.62) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
-flor2 = _flor | move(-1.2, 1.42, 3.88) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
-flor3 = _flor | move(-0.78, 0.88, 3.8) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
-flor4 = _flor | move(-1.38, -0.95, 4.02) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
-flor5 = _flor | move(1.2, -1.3, 3.42) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
-flor6 = _flor | move(0.18, 0.25, 4.22) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
-flor7 = _flor | move(1.75, 0.95, 3.35) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
+# Flores blancas: pequeños racimos en el centro de cada roseta
+_flor = icosphere(0.14, subdiv=0)
+flor0 = _flor | move(1.55, 0.68, 3.38) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
+flor1 = _flor | move(1.42, 0.5, 3.36) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
+flor2 = _flor | move(1.88, 1.35, 3.58) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
+flor3 = _flor | move(-1.14, 1.3, 3.66) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
+flor4 = _flor | move(-1.22, -0.68, 3.8) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
+flor5 = _flor | move(-1.97, -0.02, 3.72) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
+flor6 = _flor | move(1.1, -1.05, 3.26) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
+flor7 = _flor | move(1.0, -1.22, 3.26) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
+flor8 = _flor | move(0.34, 0.46, 4.12) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)
+flor9 = _flor | move(0.16, 0.28, 4.1) | mat("flower", color=(0.96, 0.93, 0.85), roughness=0.7)

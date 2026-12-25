@@ -67,19 +67,19 @@
       "form": "Tree",
       "file": "models/out/plumeria_obtusa.glb",
       "preview": "models/previews/plumeria_obtusa.png",
-      "heightM": 4.4,
-      "widthM": 4.6,
-      "depthM": 4.2,
-      "tris": 1096,
-      "bytes": 40080,
-      "parts": 33,
+      "heightM": 4.2,
+      "widthM": 5.6,
+      "depthM": 4.3,
+      "tris": 1572,
+      "bytes": 52632,
+      "parts": 37,
       "materials": [
         "bark",
         "leaf",
         "flower"
       ],
       "status": "done",
-      "version": 2
+      "version": 3
     },
     {
       "slug": "gliricidia_sepium",
