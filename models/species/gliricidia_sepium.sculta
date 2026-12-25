@@ -37,6 +37,6 @@ flor1 = _flor | move(2.6, 1.42, 6.0) | mat("flower", color=(0.88, 0.56, 0.67), r
 flor2 = _flor | move(-2.55, 2.38, 6.5) | mat("flower", color=(0.88, 0.56, 0.67), roughness=0.72)
 flor3 = _flor | scale(1.2, 1.0, 1.0) | move(-2.7, -1.8, 6.2) | mat("flower", color=(0.88, 0.56, 0.67), roughness=0.72)
 flor4 = _flor | move(2.2, -2.42, 5.95) | mat("flower", color=(0.88, 0.56, 0.67), roughness=0.72)
-flor5 = _flor | scale(1.15, 1.15, 0.95) | move(1.55, 1.08, 7.75) | mat("flower", color=(0.88, 0.56, 0.67), roughness=0.72)
+flor5 = _flor | move(1.38, 0.88, 7.61) | mat("flower", color=(0.88, 0.56, 0.67), roughness=0.72)
 flor6 = _flor | move(3.05, -0.55, 6.55) | mat("flower", color=(0.88, 0.56, 0.67), roughness=0.72)
 flor7 = _flor | move(-2.9, 0.15, 6.55) | mat("flower", color=(0.88, 0.56, 0.67), roughness=0.72)

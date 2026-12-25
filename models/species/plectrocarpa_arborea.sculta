@@ -6,7 +6,7 @@ tronco = sweep(circle2d(0.33, segs=7),
   | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
 
 tallo0 = sweep(circle2d(0.19, segs=6),
-    [(0.02, 0, 1.5), (0.7, 0.3, 3.2), (1.5, 0.6, 5.2)],
+    [(0.02, 0, 1.5), (0.8, 0.28, 3.5), (1.6, 0.5, 5.9)],
     scales=[1.0, 0.84, 0.5], cap="round")
   | mat("bark", color=(0.42, 0.37, 0.29), roughness=0.92)
 tallo1 = sweep(circle2d(0.19, segs=6),
@@ -28,26 +28,24 @@ copa2 = icosphere(1.0, subdiv=1) | scale(2.2, 2.0, 1.7) | move(2.7, -0.3, 6.4) |
 copa3 = icosphere(1.0, subdiv=1) | scale(2.0, 1.9, 1.6) | move(0.4, -2.5, 6.2) | mat("leaf", color=(0.18, 0.40, 0.21), roughness=0.82)
 copa4 = icosphere(1.0, subdiv=1) | scale(2.0, 1.9, 1.6) | move(-0.2, 2.6, 6.6) | mat("leaf", color=(0.18, 0.40, 0.21), roughness=0.82)
 
-# Hojas compuestas en el borde
+# Hojas compuestas que nacen dentro de la copa y flores amarillo-naranja apoyadas en la superficie
 _hoja = sheet([
     [(0.00, -0.025, 0.00), (0.26, -0.11, 0.05), (0.55, -0.10, 0.02), (0.78, -0.02, -0.10)],
     [(0.00,  0.025, 0.00), (0.26,  0.11, 0.05), (0.55,  0.10, 0.02), (0.78,  0.02, -0.10)]
   ], t=0.035, closed=false)
 
-hoja0 = _hoja | rot(0, 10, 0) | rot(0, 0, 20) | move(3.6, 0.8, 6.6) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja1 = _hoja | rot(0, 6, 0) | rot(0, 0, 70) | move(2.9, 2.5, 7.0) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja2 = _hoja | rot(0, 10, 0) | rot(0, 0, 120) | move(0.4, 3.9, 6.8) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja3 = _hoja | rot(0, 6, 0) | rot(0, 0, 170) | move(-2.9, 3.0, 6.8) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja4 = _hoja | rot(0, 10, 0) | rot(0, 0, 215) | move(-4.0, 0.2, 6.5) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja5 = _hoja | rot(0, 8, 0) | rot(0, 0, 260) | move(-1.8, -3.3, 6.2) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja6 = _hoja | rot(0, 8, 0) | rot(0, 0, 305) | move(1.6, -3.6, 6.1) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
-hoja7 = _hoja | rot(0, 8, 0) | rot(0, 0, 345) | move(3.5, -1.2, 6.3) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja0 = _hoja | rot(0, 10, 0) | rot(0, 0, 8) | move(4.42, -0.02, 6.21) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja1 = _hoja | rot(0, 8, 0) | rot(0, 0, 52) | move(3.71, 1.01, 6.28) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja2 = _hoja | rot(0, 8, 0) | rot(0, 0, 85) | move(-0.06, 4.11, 6.47) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja3 = _hoja | rot(0, 8, 0) | rot(0, 0, 128) | move(-1.22, 3.76, 6.49) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja4 = _hoja | rot(0, 10, 0) | rot(0, 0, 172) | move(-4.54, 0.74, 6.31) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja5 = _hoja | rot(0, 8, 0) | rot(0, 0, 220) | move(-4.14, -0.42, 6.38) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja6 = _hoja | rot(0, 10, 0) | rot(0, 0, 262) | move(0.26, -4, 6.02) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
+hoja7 = _hoja | rot(0, 8, 0) | rot(0, 0, 315) | move(1.53, -3.57, 6.07) | mat("leaf2", color=(0.24, 0.45, 0.22), roughness=0.8)
 
-# Flores amarillo-naranja (racimos exteriores)
-_flor = icosphere(0.24, subdiv=0)
-flor0 = _flor | move(2.9, 1.0, 8.4) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
-flor1 = _flor | move(-2.4, 2.0, 8.2) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
-flor2 = _flor | move(-1.8, -2.2, 7.9) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
-flor3 = _flor | move(2.0, -1.9, 7.8) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
-flor4 = _flor | move(0.4, 0.5, 9.75) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
-flor5 = _flor | move(-0.8, 0.2, 9.4) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
+flor0 = icosphere(0.24, subdiv=0) | move(2.36, 0.78, 8.78) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
+flor1 = icosphere(0.24, subdiv=0) | move(-0.46, 2.38, 8.62) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
+flor2 = icosphere(0.24, subdiv=0) | move(4.62, 0.33, 6.54) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
+flor3 = icosphere(0.24, subdiv=0) | move(-4.35, 1.78, 6.72) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
+flor4 = icosphere(0.24, subdiv=0) | move(0.72, -4.24, 6.2) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)
+flor5 = icosphere(0.24, subdiv=0) | move(0.12, 4.33, 6.73) | mat("flower", color=(0.93, 0.65, 0.20), roughness=0.7)

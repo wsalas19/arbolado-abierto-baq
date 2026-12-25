@@ -92,7 +92,7 @@
       "widthM": 6.6,
       "depthM": 5.4,
       "tris": 1280,
-      "bytes": 44140,
+      "bytes": 44076,
       "parts": 26,
       "materials": [
         "bark",
@@ -110,17 +110,18 @@
       "file": "models/out/mangifera_indica.glb",
       "preview": "models/previews/mangifera_indica.png",
       "heightM": 13.8,
-      "widthM": 10.9,
-      "depthM": 10.1,
+      "widthM": 11.9,
+      "depthM": 11.3,
       "tris": 1310,
-      "bytes": 36152,
+      "bytes": 34384,
       "parts": 22,
       "materials": [
         "bark",
         "leaf",
         "leaf2"
       ],
-      "status": "done"
+      "status": "done",
+      "version": 2
     },
     {
       "slug": "azadirachta_indica",
@@ -130,10 +131,10 @@
       "file": "models/out/azadirachta_indica.glb",
       "preview": "models/previews/azadirachta_indica.png",
       "heightM": 14,
-      "widthM": 10.3,
-      "depthM": 9.5,
+      "widthM": 11,
+      "depthM": 10.2,
       "tris": 1406,
-      "bytes": 38968,
+      "bytes": 38936,
       "parts": 29,
       "materials": [
         "bark",
@@ -141,7 +142,8 @@
         "leaf2",
         "flower"
       ],
-      "status": "done"
+      "status": "done",
+      "version": 2
     },
     {
       "slug": "plectrocarpa_arborea",
@@ -150,11 +152,11 @@
       "form": "Tree",
       "file": "models/out/plectrocarpa_arborea.glb",
       "preview": "models/previews/plectrocarpa_arborea.png",
-      "heightM": 10,
-      "widthM": 9.9,
-      "depthM": 9,
+      "heightM": 9.9,
+      "widthM": 10.5,
+      "depthM": 9.6,
       "tris": 1214,
-      "bytes": 36596,
+      "bytes": 36644,
       "parts": 24,
       "materials": [
         "bark",
@@ -162,7 +164,8 @@
         "leaf2",
         "flower"
       ],
-      "status": "done"
+      "status": "done",
+      "version": 2
     },
     {
       "slug": "guaiacum_officinale",
@@ -171,9 +174,9 @@
       "form": "Tree",
       "file": "models/out/guaiacum_officinale.glb",
       "preview": "models/previews/guaiacum_officinale.png",
-      "heightM": 8.1,
-      "widthM": 7.4,
-      "depthM": 7,
+      "heightM": 8,
+      "widthM": 8,
+      "depthM": 7.6,
       "tris": 1104,
       "bytes": 32720,
       "parts": 23,
@@ -183,7 +186,8 @@
         "leaf2",
         "flower"
       ],
-      "status": "done"
+      "status": "done",
+      "version": 2
     },
     {
       "slug": "ficus_benjamina",
@@ -194,16 +198,17 @@
       "preview": "models/previews/ficus_benjamina.png",
       "heightM": 11.9,
       "widthM": 10.4,
-      "depthM": 10.1,
+      "depthM": 9.7,
       "tris": 1490,
-      "bytes": 48308,
+      "bytes": 46828,
       "parts": 26,
       "materials": [
         "bark",
         "leaf",
         "leaf2"
       ],
-      "status": "done"
+      "status": "done",
+      "version": 2
     }
   ]
 }
