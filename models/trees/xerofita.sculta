@@ -1,0 +1,10 @@
+# Copa xerófita baja (~5,5 m) — silueta ilustrativa
+tronco = cone(0.38, 0.24, 2.4, segs=7, z0=0)
+  | mat("bark", color=(0.38, 0.29, 0.20), roughness=0.94)
+copa = union([
+    icosphere(2.1, subdiv=1) | scale(1.25, 1.05, 0.62) | move(0.3, 0.1, 3.5),
+    icosphere(1.65, subdiv=1) | scale(1.15, 1.05, 0.62) | move(-2.0, -0.4, 3.05),
+    icosphere(1.55, subdiv=1) | scale(1.05, 1.15, 0.62) | move(2.1, 0.7, 3.0),
+    icosphere(1.35, subdiv=1) | scale(1.05, 1.05, 0.65) | move(0.6, -1.7, 2.85)
+  ])
+  | mat("leaf", color=(0.40, 0.47, 0.24), roughness=0.88)

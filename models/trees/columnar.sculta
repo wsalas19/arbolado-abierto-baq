@@ -1,0 +1,9 @@
+# Copa columnar (~11,5 m) — silueta ilustrativa
+tronco = cone(0.30, 0.18, 4.4, segs=8, z0=0)
+  | mat("bark", color=(0.32, 0.22, 0.16), roughness=0.92)
+copa = union([
+    icosphere(1.85, subdiv=1) | scale(0.62, 0.62, 1.30) | move(0, 0, 5.7),
+    icosphere(1.70, subdiv=1) | scale(0.58, 0.58, 1.35) | move(0, 0, 8.1),
+    icosphere(1.35, subdiv=1) | scale(0.55, 0.55, 1.25) | move(0, 0, 10.25)
+  ])
+  | mat("leaf", color=(0.13, 0.36, 0.22), roughness=0.84)

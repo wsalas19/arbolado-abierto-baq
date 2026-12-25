@@ -1,0 +1,10 @@
+# Copa globosa densa (~9 m) — silueta ilustrativa
+tronco = cone(0.34, 0.20, 5.2, segs=8, z0=0)
+  | mat("bark", color=(0.33, 0.23, 0.16), roughness=0.92)
+copa = union([
+    icosphere(2.55, subdiv=1) | scale(1.05, 1.0, 0.92) | move(0, 0, 6.3),
+    icosphere(1.85, subdiv=1) | scale(1.0, 0.95, 0.9) | move(1.75, 0.35, 5.6),
+    icosphere(1.75, subdiv=1) | scale(1.0, 0.95, 0.9) | move(-1.65, -0.45, 5.7),
+    icosphere(1.6, subdiv=1) | move(0.35, -0.25, 7.8)
+  ])
+  | mat("leaf", color=(0.16, 0.40, 0.23), roughness=0.82)

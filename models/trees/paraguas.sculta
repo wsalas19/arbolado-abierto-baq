@@ -1,0 +1,10 @@
+# Copa paraguas extendida (~8,5 m) — silueta ilustrativa
+tronco = cone(0.45, 0.26, 6.0, segs=8, z0=0)
+  | mat("bark", color=(0.31, 0.22, 0.16), roughness=0.92)
+copa = union([
+    icosphere(3.0, subdiv=1) | scale(1.15, 1.15, 0.40) | move(0, 0, 6.85),
+    icosphere(2.1, subdiv=1) | scale(1.1, 1.1, 0.42) | move(2.55, 0.7, 6.25),
+    icosphere(2.0, subdiv=1) | scale(1.1, 1.1, 0.42) | move(-2.45, -0.6, 6.3),
+    icosphere(1.7, subdiv=1) | scale(1.1, 1.1, 0.45) | move(0.4, -1.9, 6.15)
+  ])
+  | mat("leaf", color=(0.20, 0.44, 0.25), roughness=0.84)

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Arbolado BQ 3D — Árboles de Barranquilla</title>
+    <meta
+      name="description"
+      content="Explora en 3D los 78.819 árboles del inventario de arbolado urbano de Barranquilla (2017), calle por calle y barrio por barrio."
+    />
+    <meta name="theme-color" content="#ede6d6" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <div id="stage" aria-hidden="true"></div>
+    <div id="labels" aria-hidden="true"></div>
+
+    <div id="loading" class="loading" role="status">
+      <div class="loading__mark">Arbolado BQ <span>3D</span></div>
+      <div class="loading__bar"><i></i></div>
+      <p id="loading-text">Cargando el arbolado…</p>
+    </div>
+
+    <header class="topbar" id="topbar">
+      <button class="brand" id="home-link" type="button" aria-label="Arbolado BQ 3D — reiniciar vista">
+        <span class="brand__dot"></span> Arbolado BQ <em>3D</em>
+      </button>
+      <div class="search" id="search" role="search">
+        <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          id="search-input"
+          class="search__input"
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="search-results"
+          placeholder="Buscar barrio…"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Buscar barrio"
+        />
+        <button id="search-clear" class="search__clear" type="button" aria-label="Limpiar búsqueda" hidden>×</button>
+        <ul id="search-results" class="search__results" role="listbox" aria-label="Barrios" hidden></ul>
+      </div>
+      <div class="topbar__actions">
+        <button id="about-btn" class="btn btn--ghost" type="button">Acerca de los datos</button>
+      </div>
+    </header>
+
+    <aside class="panel" id="panel" aria-label="Filtros y resumen">
+      <div class="panel__head">
+        <div>
+          <p class="kicker">Filtros</p>
+          <h2>Arbolado urbano</h2>
+        </div>
+        <div class="panel__head-right">
+          <span class="panel__tag">2017</span>
+          <button id="panel-toggle" class="panel__toggle" type="button" aria-expanded="true" aria-controls="panel-body" aria-label="Mostrar u ocultar filtros">−</button>
+        </div>
+      </div>
+      <div class="panel__body" id="panel-body">
+        <div class="filters">
+          <p class="kicker">Localidad</p>
+          <div id="loc-chips" class="chips"></div>
+        </div>
+
+        <div id="barrio-chip" class="active-filter" hidden>
+          <span>Barrio: <strong id="barrio-chip-name"></strong></span>
+          <button id="barrio-chip-clear" type="button" aria-label="Quitar filtro de barrio">×</button>
+        </div>
+
+        <div class="summary">
+          <div class="summary__top">
+            <div class="count-wrap">
+              <span id="count-main" class="count">78.819</span>
+              <span class="count__label">árboles</span>
+            </div>
+            <p id="summary-note" class="summary__note">en el inventario</p>
+          </div>
+          <p class="kicker">Por localidad</p>
+          <div id="bars" class="bars"></div>
+        </div>
+      </div>
+      <div class="panel__foot">Inventario 2017 · Sin registro de especie</div>
+    </aside>
+
+    <aside id="detail" class="detail" hidden aria-live="polite">
+      <button id="detail-close" class="detail__close" type="button" aria-label="Cerrar ficha">×</button>
+      <p class="kicker">Ficha del árbol</p>
+      <h2 id="detail-title">Árbol #—</h2>
+      <dl class="detail__grid">
+        <div>
+          <dt>Barrio</dt>
+          <dd id="detail-barrio">—</dd>
+        </div>
+        <div>
+          <dt>Localidad</dt>
+          <dd id="detail-localidad">—</dd>
+        </div>
+        <div>
+          <dt>Inventario</dt>
+          <dd id="detail-fecha">31 de marzo de 2017</dd>
+        </div>
+        <div>
+          <dt>Silueta</dt>
+          <dd id="detail-silueta">—</dd>
+        </div>
+        <div class="detail__wide">
+          <dt>Coordenadas</dt>
+          <dd id="detail-coords">—</dd>
+        </div>
+      </dl>
+      <p class="detail__note">El inventario de 2017 no incluye la especie; la silueta es ilustrativa.</p>
+    </aside>
+
+    <div class="viewbar" role="group" aria-label="Controles de cámara">
+      <button id="btn-zoom-in" class="iconbtn" type="button" aria-label="Acercar">+</button>
+      <button id="btn-zoom-out" class="iconbtn" type="button" aria-label="Alejar">−</button>
+      <span class="viewbar__sep"></span>
+      <button id="btn-top" class="btn btn--pill" type="button">Vista cenital</button>
+      <button id="btn-reset" class="btn btn--pill" type="button">Restablecer</button>
+    </div>
+
+    <div class="legend" id="legend" aria-label="Leyenda">
+      <p class="kicker">Siluetas ilustrativas</p>
+      <div id="legend-items" class="legend__items"></div>
+    </div>
+
+    <div id="tooltip" class="tooltip" role="status" hidden></div>
+
+    <section class="intro" id="intro" aria-labelledby="intro-title">
+      <div class="intro__inner">
+        <p class="kicker">Arbolado BQ <span>3D</span></p>
+        <h1 id="intro-title">Árboles de <em>Barranquilla</em></h1>
+        <p class="intro__lede">
+          Los 78.819 árboles del inventario urbano de Barranquilla, ubicados en el mapa. Filtra por
+          localidad, busca un barrio o haz clic en cualquier árbol para ver su ficha.
+        </p>
+        <dl class="intro__stats">
+          <div><dt>Árboles</dt><dd id="intro-total">78.819</dd></div>
+          <div><dt>Barrios</dt><dd id="intro-barrios">183</dd></div>
+          <div><dt>Localidades</dt><dd id="intro-locs">5</dd></div>
+          <div><dt>Inventario</dt><dd id="intro-year">2017</dd></div>
+        </dl>
+        <div class="intro__actions">
+          <button id="start-btn" class="btn btn--primary" type="button">Explorar el mapa</button>
+          <button id="intro-about" class="btn btn--text" type="button">Acerca de los datos</button>
+        </div>
+        <p class="intro__foot">Inventario de 2017. No incluye especie: las siluetas son ilustrativas.</p>
+      </div>
+    </section>
+
+    <dialog id="about-dialog" class="about">
+      <div class="about__body">
+        <button id="about-close" class="detail__close" type="button" aria-label="Cerrar">×</button>
+        <p class="kicker">Acerca de los datos</p>
+        <h2>Sobre los datos</h2>
+        <p>
+          Este mapa muestra los <strong>78.819 árboles</strong> del inventario de arbolado urbano de
+          Barranquilla (Alcaldía de Barranquilla / Barranquilla Verde), con fecha de corte
+          <strong>2017</strong>. Cada punto es un árbol con el barrio y la localidad anotados en el
+          inventario.
+        </p>
+        <h3>Lo que el inventario no registra</h3>
+        <ul>
+          <li>
+            <strong>No incluye especie, familia, altura ni diámetro.</strong> Las siluetas del mapa son
+            ilustrativas: se asignan de forma determinista a cada árbol y no representan su especie real.
+          </li>
+          <li>
+            <strong>5.588 árboles</strong> no tienen barrio registrado y <strong>5.842</strong> no tienen
+            localidad. Se conservan en el mapa y aparecen como «Sin dato».
+          </li>
+          <li>
+            Las 6 siluetas se modelaron con
+            <a href="https://github.com/wrong-nebula/sculta" target="_blank" rel="noopener">Sculta</a>.
+            Las calles y las manzanas del fondo son contexto de la ciudad; la altura de cada manzana se
+            estima con las construcciones del catastro.
+          </li>
+        </ul>
+        <h3>Fuentes</h3>
+        <ul>
+          <li>Inventario de arbolado urbano 2017 — Alcaldía de Barranquilla / Barranquilla Verde.</li>
+          <li>
+            Localidades, barrios, nomenclatura vial y construcciones — MiCiudad, Alcaldía de Barranquilla
+            (Secretaría de Planeación).
+          </li>
+          <li>Manzanas y estratificación — capa ciudad de Barranquilla, 2018.</li>
+        </ul>
+        <p class="about__foot">
+          Los datos de árboles corresponden a 2017. Mapa complementario al análisis <em>green-bq</em>.
+        </p>
+      </div>
+    </dialog>
+
+    <noscript>Este mapa necesita JavaScript para mostrar la escena 3D.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
