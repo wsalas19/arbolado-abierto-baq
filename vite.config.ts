@@ -25,8 +25,20 @@ function maplibreWorkerPlugin(): Plugin {
 }
 
 export default defineConfig({
+  appType: 'mpa',
   server: { host: '127.0.0.1', port: 5173 },
   optimizeDeps: { exclude: ['maplibre-gl'] },
   plugins: [maplibreWorkerPlugin()],
-  build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      input: {
+        landing: fileURLToPath(new URL('./index.html', import.meta.url)),
+        visor: fileURLToPath(new URL('./visor/index.html', import.meta.url)),
+        privacidad: fileURLToPath(new URL('./privacidad/index.html', import.meta.url)),
+        terminos: fileURLToPath(new URL('./terminos/index.html', import.meta.url)),
+      },
+    },
+  },
 });

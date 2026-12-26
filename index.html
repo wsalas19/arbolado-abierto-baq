@@ -3,155 +3,363 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Arbolado Abierto BAQ — Censo total</title>
+    <title>Arbolado Abierto BAQ — Censo abierto del arbolado urbano de Barranquilla</title>
     <meta
       name="description"
-      content="Censo total y mapa 3D del arbolado urbano de Barranquilla: 39.412 árboles, 180 especies, servicios ecosistémicos y contexto urbano."
+      content="39.412 árboles y 180 especies identificadas en Barranquilla: censo abierto de Barrio Abajo (2023) y Barranquilla Verde (2026), con mapa, modelos 3D, estado y servicios ecosistémicos."
     />
     <meta name="theme-color" content="#ede6d6" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="256x256" href="/logo-verde-aabq.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://arboladoabiertobq.wsalas.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Arbolado Abierto BAQ — Censo abierto del arbolado urbano de Barranquilla" />
+    <meta
+      property="og:description"
+      content="39.412 árboles y 180 especies identificadas. Un mapa y catálogo abierto del arbolado urbano de Barranquilla."
+    />
+    <meta property="og:url" content="https://arboladoabiertobq.wsalas.com/" />
+    <meta property="og:image" content="https://arboladoabiertobq.wsalas.com/landing/visor-preview.webp" />
+    <script type="module" src="/src/landing.ts"></script>
   </head>
-  <body>
-    <div id="map" role="application" aria-label="Mapa 3D del arbolado urbano de Barranquilla"></div>
+  <body class="landing-body">
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
-    <div id="loading" class="loading" role="status">
-      <img class="loading__logo" src="/logo-verde-aabq.png" alt="" width="76" height="76" />
-      <div class="loading__mark">Arbolado Abierto <span>BAQ</span></div>
-      <div class="loading__bar"><i></i></div>
-      <p id="loading-text">Cargando el censo de arbolado…</p>
-    </div>
-
-    <header class="topbar">
-      <div class="pilot-tag">Piloto</div>
-      <button id="catalog-toggle" class="btn btn--pill catalog-btn" type="button" aria-controls="catalog-drawer" aria-expanded="false">
-        Catálogo de especies <span id="catalog-count">180</span>
-      </button>
+    <header class="site-header">
+      <a class="site-brand" href="/">
+        <img src="/logo-aabq.png" alt="" width="34" height="34" />
+        <span>Arbolado Abierto <em>BAQ</em></span>
+      </a>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a href="#censo">El censo</a>
+        <a href="#herramientas">El visor</a>
+        <a href="#datos">Cómo leer los datos</a>
+        <a href="#fuentes">Fuentes</a>
+        <a class="btn btn--primary" href="/visor/">Abrir el visor</a>
+      </nav>
     </header>
 
-    <aside id="panel" class="panel panel--collapsed" aria-label="Filtros e información">
-      <div class="panel__bar">
-        <p class="kicker">Filtros e información</p>
-        <button
-          id="panel-toggle"
-          class="panel__toggle"
-          type="button"
-          aria-controls="panel-body"
-          aria-expanded="false"
-          aria-label="Mostrar u ocultar filtros e información"
-        >
-          <span id="panel-active-count" class="panel__badge" hidden></span>
-          <svg class="panel__chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-      </div>
-
-      <div id="panel-body" class="panel__body">
-        <div class="panel__brand">
-          <img class="panel__logo" src="/logo-aabq.png" alt="" width="46" height="46" />
-          <h1>Arbolado Abierto <em>BAQ</em></h1>
-        </div>
-        <p class="panel__lede">
-          Un mapa y catálogo abierto del arbolado urbano de Barranquilla para explorar su diversidad,
-          estado y servicios ecosistémicos, y apoyar decisiones de conservación y manejo. Toca un
-          punto para ver su especie, estado y riesgo.
-        </p>
-        <p class="panel__dev" id="panel-coverage">
-          Censo total: 39.412 árboles y 180 especies identificadas en cerca de 3.353 ha con datos de
-          fuentes confiables para la clasificación taxonómica y el registro georreferenciado; el
-          resto del territorio se muestra atenuado en gris.
-        </p>
-
-        <div class="filters">
-          <p class="kicker">Servicios ecosistémicos</p>
-          <div id="service-chips" class="chips" role="group" aria-label="Filtrar árboles por servicios ecosistémicos"></div>
-          <div id="filter-status" class="filter-status" hidden>
-            <span id="filter-summary"></span>
-            <button id="filter-clear" class="link-btn" type="button">Limpiar</button>
+    <main id="contenido">
+      <section class="hero">
+        <div class="hero__copy">
+          <p class="eyebrow">Censo abierto de arbolado urbano · Barranquilla</p>
+          <h1>El arbolado urbano de Barranquilla, árbol por árbol.</h1>
+          <p class="hero__lede">
+            Reunimos en un solo registro el censo de Barrio Abajo (2023) y el censo de
+            Barranquilla Verde (2026): <strong>39.412 árboles</strong> y
+            <strong>180 especies identificadas</strong> en cerca de 3.353 ha con registro
+            georreferenciado.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary btn--lg" href="/visor/">Explorar el mapa 3D</a>
+            <a class="btn btn--ghost btn--lg" href="#censo">Ver el censo en cifras</a>
           </div>
         </div>
 
-        <div class="layers">
-          <p class="kicker">Capas del mapa</p>
-          <label class="layer">
-            <input type="checkbox" data-layer="arboles" checked />
-            <span class="switch"></span>
-            <span class="layer__dot" style="background: #2f6b4a"></span>
-            <span class="layer__name">Árboles censados</span>
-            <small id="count-trees">39.412</small>
-          </label>
-          <label class="layer">
-            <input type="checkbox" data-layer="arboles3d" checked />
-            <span class="switch"></span>
-            <span class="layer__dot" style="background: #3e8a5d"></span>
-            <span class="layer__name">Árboles 3D</span>
-            <small id="count-3d">—</small>
-          </label>
-          <label class="layer">
-            <input type="checkbox" data-layer="verde" checked />
-            <span class="switch"></span>
-            <span class="layer__dot" style="background: #7fa968"></span>
-            <span class="layer__name">Zonas verdes</span>
-            <small id="count-verde">144</small>
-          </label>
-          <label class="layer">
-            <input type="checkbox" data-layer="agua" checked />
-            <span class="switch"></span>
-            <span class="layer__dot" style="background: #7fb6bb"></span>
-            <span class="layer__name">Cuerpos de agua</span>
-            <small id="count-agua">9</small>
-          </label>
-          <label class="layer">
-            <input type="checkbox" data-layer="barrio" checked />
-            <span class="switch"></span>
-            <span class="layer__dot" style="background: #2f6b4a"></span>
-            <span class="layer__name">Límite del barrio</span>
-          </label>
-          <label class="layer">
-            <input type="checkbox" data-layer="edificios" checked />
-            <span class="switch"></span>
-            <span class="layer__dot" style="background: #c9bfae"></span>
-            <span class="layer__name">Edificios 3D</span>
-          </label>
+        <div class="hero__visual" aria-label="Captura del visor de Arbolado Abierto BAQ">
+          <div class="hero__frame">
+            <img
+              src="/landing/visor-preview.webp"
+              alt="Mapa 3D del arbolado de Barranquilla con puntos verdes, árboles modelados y el panel de filtros"
+              width="1280"
+              height="800"
+              fetchpriority="high"
+            />
+          </div>
+          <img
+            class="hero__spot"
+            src="/landing/spot-01-atlas.png"
+            alt="Ilustración a tinta de un árbol tropical con raíces sobre un mapa urbano"
+            width="278"
+            height="278"
+            fetchpriority="high"
+          />
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Cifras principales del censo">
+        <div class="stat">
+          <span class="stat__value">39.412</span>
+          <span class="stat__label">árboles registrados</span>
+        </div>
+        <div class="stat">
+          <span class="stat__value">180</span>
+          <span class="stat__label">especies identificadas</span>
+        </div>
+        <div class="stat">
+          <span class="stat__value">3.353 ha</span>
+          <span class="stat__label">cobertura estimada con datos</span>
+        </div>
+        <div class="stat">
+          <span class="stat__value">2</span>
+          <span class="stat__label">censos: 2023 y 2026</span>
+        </div>
+      </section>
+
+      <section class="section" id="herramientas">
+        <div class="section__head">
+          <p class="eyebrow">Qué puedes hacer</p>
+          <h2>Un mapa para explorar, no solo para mirar.</h2>
+        </div>
+        <div class="tools">
+          <article class="tool-card">
+            <img
+              src="/landing/spot-02-visor.png"
+              alt="Ilustración a tinta de un mapa desplegado con un marcador de ubicación y un árbol"
+              width="308"
+              height="308"
+              loading="lazy"
+            />
+            <div>
+              <h3>Mapa interactivo</h3>
+              <p>
+                Explora los puntos por forma de vida (árbol, palmera, arbusto, herbácea) y abre
+                cada árbol para ver especie, altura, estado, riesgo, barrio y emplazamiento.
+              </p>
+            </div>
+          </article>
+
+          <article class="tool-card">
+            <img
+              src="/landing/spot-03-catalogo.png"
+              alt="Ilustración a tinta de un cuaderno botánico abierto con hojas y una lupa"
+              width="289"
+              height="289"
+              loading="lazy"
+            />
+            <div>
+              <h3>Catálogo de especies</h3>
+              <p>
+                180 especies identificadas con nombre científico y común, conteo total, silueta
+                isométrica y servicios ecosistémicos cuando el censo los registra.
+              </p>
+            </div>
+          </article>
+
+          <article class="tool-card">
+            <img
+              src="/landing/spot-04-servicios.png"
+              alt="Ilustración a tinta de una rama con hojas, fruto, abeja y una nube de lluvia"
+              width="274"
+              height="274"
+              loading="lazy"
+            />
+            <div>
+              <h3>Filtros por servicios ecosistémicos</h3>
+              <p>
+                Acota el mapa y el catálogo por frutal, sombra alta o media, perenne,
+                caducifolio, semicaducifolio, nativa, exótica, medicinal, ornamental, maderable o
+                invasora.
+              </p>
+            </div>
+          </article>
+
+          <article class="tool-card">
+            <img
+              src="/landing/spot-06-modelos3d.png"
+              alt="Ilustración a tinta de un árbol isométrico con líneas de construcción y ejes"
+              width="291"
+              height="291"
+              loading="lazy"
+            />
+            <div>
+              <h3>Modelos 3D propios</h3>
+              <p>
+                Doce especies dominantes modeladas en 3D con Sculta, con tronco, copa, flores y
+                escala según la altura del censo; las demás usan una copa genérica.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section section--paper" id="censo">
+        <div class="censo">
+          <div class="censo__lead">
+            <p class="eyebrow">El censo en cifras</p>
+            <h2>39.412 árboles registrados. Uno por uno.</h2>
+            <p>
+              El registro cruza dos censos con fechas y métodos distintos: 1.256 árboles de
+              Barrio Abajo (2023) y 38.156 de Barranquilla Verde (Fases 1 y 2, corte 2026-10).
+              Se conservan como registros separados para no perder detalle de cada campaña.
+            </p>
+          </div>
+
+          <div class="species-panel">
+            <h3>Especies con más registros</h3>
+            <ol class="species-bars">
+              <li>
+                <span class="species-bars__name"><em>Mangifera indica</em><small>Mango</small></span>
+                <span class="species-bars__track"><i style="width: 100%"></i></span>
+                <span class="species-bars__count">11.809</span>
+              </li>
+              <li>
+                <span class="species-bars__name"><em>Hyophorbe lagenicaulis</em><small>Palma botella</small></span>
+                <span class="species-bars__track"><i style="width: 35.3%"></i></span>
+                <span class="species-bars__count">4.169</span>
+              </li>
+              <li>
+                <span class="species-bars__name"><em>Tabebuia rosea</em><small>Apamate rosa</small></span>
+                <span class="species-bars__track"><i style="width: 34.3%"></i></span>
+                <span class="species-bars__count">4.051</span>
+              </li>
+              <li>
+                <span class="species-bars__name"><em>Azadirachta indica</em><small>Neem de la India</small></span>
+                <span class="species-bars__track"><i style="width: 21.7%"></i></span>
+                <span class="species-bars__count">2.560</span>
+              </li>
+              <li>
+                <span class="species-bars__name"><em>Terminalia catappa</em><small>Almendro malabar</small></span>
+                <span class="species-bars__track"><i style="width: 19.6%"></i></span>
+                <span class="species-bars__count">2.315</span>
+              </li>
+            </ol>
+          </div>
         </div>
 
-        <div class="panel__info">
-          <p class="panel__note">Modelos 3D: elaboración propia con Sculta.</p>
-          <p class="panel__credits">
-            Fuentes del censo: <a href="https://github.com/genbiodiv/BarrioAbajoTrees_v4" target="_blank" rel="noopener noreferrer">BarrioAbajoTrees_v4</a>
-            (2023) y <a href="https://observatorio.barranquillaverde.gov.co/maps" target="_blank" rel="noopener noreferrer">EPA Barranquilla Verde — Observatorio Ambiental</a> (Fases 1 y 2, 2026).
-            Los datos precisos del arbolado provienen de <a href="https://www.inaturalist.org" target="_blank" rel="noopener noreferrer">iNaturalist.org</a>.
+        <dl class="mini-facts">
+          <div>
+            <dt>Especies identificadas</dt>
+            <dd>180</dd>
+          </div>
+          <div>
+            <dt>Sin identificación taxonómica</dt>
+            <dd>36</dd>
+          </div>
+          <div>
+            <dt>Familias</dt>
+            <dd>55</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="section" id="datos">
+        <div class="datos">
+          <img
+            class="datos__spot"
+            src="/landing/spot-05-cobertura.png"
+            alt="Ilustración a tinta de una lupa sobre un mapa costero con árboles"
+            width="269"
+            height="269"
+            loading="lazy"
+          />
+          <div>
+            <p class="eyebrow">Cómo leer los datos</p>
+            <h2>Lo que el censo cubre —y lo que todavía no.</h2>
+            <ul class="limits">
+              <li>
+                <strong>Cobertura parcial.</strong> El área estimada con datos de fuentes
+                confiables es de 3.353 ha: Barrio Abajo y las zonas censadas por Barranquilla
+                Verde (Norte - Centro Histórico, Suroriente y Riomar). El resto del territorio se
+                muestra atenuado en gris.
+              </li>
+              <li>
+                <strong>Dos fechas en un mismo registro.</strong> Los censos de 2023 y 2026
+                conviven como registros distintos, sin deduplicación espacial.
+              </li>
+              <li>
+                <strong>Datos faltantes.</strong> 36 árboles no tienen identificación taxonómica y
+                no todos los registros tienen estado o riesgo. Los valores de estado y riesgo se
+                muestran solo cuando existen.
+              </li>
+              <li>
+                <strong>No es un dictamen técnico.</strong> El estado y el riesgo provienen de la
+                valoración de campo de Barranquilla Verde (2026-10); no sustituyen un concepto
+                oficial para poda, tala o manejo.
+              </li>
+              <li>
+                <strong>Proyecto en desarrollo.</strong> El catálogo, la normalización de nombres y
+                los modelos 3D siguen mejorando.
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="risk">
+          <div class="risk__head">
+            <h3>Riesgo registrado en el censo</h3>
+            <p>39.412 registros; 1.258 sin valoración de riesgo (incluye el censo 2023).</p>
+          </div>
+          <div class="risk__bar" role="img" aria-label="Distribución de riesgo: 556 severo, 17.865 moderado, 19.733 ninguno, 1.258 sin dato">
+            <span class="risk__seg risk__seg--severe" style="width: 1.41%"></span>
+            <span class="risk__seg risk__seg--moderate" style="width: 45.33%"></span>
+            <span class="risk__seg risk__seg--none" style="width: 50.07%"></span>
+            <span class="risk__seg risk__seg--unknown" style="width: 3.19%"></span>
+          </div>
+          <ul class="risk__legend">
+            <li><i class="risk__dot risk__dot--severe"></i><strong>556</strong> severo</li>
+            <li><i class="risk__dot risk__dot--moderate"></i><strong>17.865</strong> moderado</li>
+            <li><i class="risk__dot risk__dot--none"></i><strong>19.733</strong> ninguno</li>
+            <li><i class="risk__dot risk__dot--unknown"></i><strong>1.258</strong> sin dato</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section section--paper" id="fuentes">
+        <div class="section__head">
+          <p class="eyebrow">Fuentes y apertura</p>
+          <h2>Datos públicos, atribución clara.</h2>
+        </div>
+        <div class="sources">
+          <article class="source">
+            <h3>Censo Barrio Abajo 2023</h3>
+            <p>
+              1.256 árboles de Barrio Abajo con especie, altura, DAP y rasgos ecológicos.
+            </p>
+            <a href="https://github.com/genbiodiv/BarrioAbajoTrees_v4" target="_blank" rel="noopener noreferrer">genbiodiv/BarrioAbajoTrees_v4 ↗</a>
+          </article>
+          <article class="source">
+            <h3>Censo Barranquilla Verde 2026</h3>
+            <p>
+              38.156 árboles de las Fases 1 y 2 (corte 2026-10) con estado, riesgo y concepto
+              técnico.
+            </p>
+            <a href="https://observatorio.barranquillaverde.gov.co/maps" target="_blank" rel="noopener noreferrer">EPA Barranquilla Verde — Observatorio Ambiental ↗</a>
+          </article>
+          <article class="source">
+            <h3>Modelos 3D</h3>
+            <p>
+              Doce especies dominantes modeladas con Sculta; el resto usa una copa genérica.
+              Elaboración propia.
+            </p>
+            <a href="https://github.com/wsalas19/arbolado-abierto-baq" target="_blank" rel="noopener noreferrer">Código y documentación en GitHub ↗</a>
+          </article>
+          <article class="source">
+            <h3>Mapa base</h3>
+            <p>
+              MapLibre GL JS con teselas de OpenFreeMap y datos de OpenStreetMap. Sin claves de
+              API.
+            </p>
+            <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap ↗</a>
+          </article>
+        </div>
+        <div class="closing">
+          <p>
+            Los datos precisos del arbolado provienen de iNaturalist y de las fuentes citadas.
+            Los árboles no son propiedades privadas del proyecto: son información pública para
+            consulta, investigación y cuidado de la ciudad.
           </p>
+          <a class="btn btn--primary btn--lg" href="/visor/">Entrar al visor</a>
         </div>
-      </div>
-    </aside>
+      </section>
+    </main>
 
-    <div class="viewbar" role="group" aria-label="Controles de cámara">
-      <button id="btn-3d" class="btn btn--pill" type="button">Vista 3D</button>
-      <button id="btn-top" class="btn btn--pill" type="button">Cenital</button>
-      <button id="btn-reset" class="btn btn--pill" type="button">Restablecer</button>
-    </div>
-
-    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
-    <aside id="catalog-drawer" class="drawer" aria-label="Catálogo de especies censadas" aria-hidden="true">
-      <div class="drawer__head">
-        <div>
-          <p class="kicker">Censo total · Barranquilla</p>
-          <h2>Catálogo de especies</h2>
-          <p id="catalog-summary" class="drawer__summary">180 especies · 39.376 individuos identificados</p>
-        </div>
-        <button id="catalog-close" class="drawer__close" type="button" aria-label="Cerrar catálogo">×</button>
+    <footer class="site-footer">
+      <div class="site-footer__brand">
+        <img src="/logo-aabq.png" alt="" width="30" height="30" />
+        <span>Arbolado Abierto <em>BAQ</em></span>
       </div>
-      <div class="drawer__search">
-        <input id="catalog-filter" type="search" placeholder="Filtrar por nombre o servicio (frutal, sombra, nativa…)" aria-label="Filtrar especies" autocomplete="off" />
+      <div class="site-footer__credits">
+        <p class="site-footer__note">Proyecto en desarrollo. Datos abiertos con atribución.</p>
+        <p class="site-footer__author">Idea y desarrollo: <a href="https://wsalas.com" target="_blank" rel="noopener noreferrer">William Salas</a> · <a href="https://github.com/wsalas19" target="_blank" rel="noopener noreferrer">GitHub @wsalas19</a></p>
       </div>
-      <div id="catalog-list" class="catalog-list"></div>
-      <p class="drawer__note">Vista isométrica del modelo 3D. Las especies sin modelo propio usan la copa genérica. 36 árboles del censo no tienen identificación taxonómica.</p>
-    </aside>
-
-    <noscript>Este mapa necesita JavaScript para mostrar la escena 3D.</noscript>
-    <script type="module" src="/src/main.ts"></script>
+      <nav class="site-footer__nav" aria-label="Enlaces del pie">
+        <a href="/visor/">Visor</a>
+        <a href="/privacidad/">Privacidad</a>
+        <a href="/terminos/">Términos</a>
+        <a href="https://github.com/wsalas19/arbolado-abierto-baq" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </footer>
   </body>
 </html>

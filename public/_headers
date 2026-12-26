@@ -6,6 +6,9 @@
 /previews/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 
+/landing/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
 /context/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
@@ -17,6 +20,24 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/visor/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/visor/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/privacidad/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/privacidad/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/terminos/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/terminos/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
 # Baseline hardening for every response.

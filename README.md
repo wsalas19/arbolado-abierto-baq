@@ -42,10 +42,16 @@ Regenerar capas de contexto (requiere geopandas; se puede usar el `.venv` de `..
 ## Estructura
 
 ```
-index.html              UI del piloto (panel de capas, controles de cámara)
+index.html              landing pública (/) en HTML/CSS ligero
+visor/index.html        visor del mapa y catálogo (/visor/)
+privacidad/index.html   política de privacidad (/privacidad/)
+terminos/index.html     términos y condiciones (/terminos/)
+src/landing.ts|css      estilos y fuentes de la landing (sin MapLibre)
+src/legal.ts|css        estilos de páginas legales
 src/main.ts             MapLibre, estilo recoloreado, capas de contexto, popups, toggles
 src/trees3d.ts          capa Three.js de árboles 3D instanciados por especie
-src/styles.css          estilos del panel, capas y popups
+src/styles.css          estilos del panel, capas y popups del visor
+public/landing/         spots ilustrados (PNG transparente) y captura del visor
 public/context/         barrio, verde, agua, máscara degradada, meta.json (contexto)
 public/censo/           censo total unificado (trees.json, species.json, stats.json, meta.json)
 public/previews/        previews isométricos PNG transparente (13 modelos: 12 especies + genérico)
@@ -80,6 +86,7 @@ archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 - [x] Filtro por servicios ecosistémicos (frutal, sombra, perenne/caducifolio, nativa, medicinal…) que filtra puntos y árboles 3D
 - [x] Panel de filtros colapsable en móvil (hoja inferior) y atribución del mapa reubicada
 - [x] Filtros y capas persistentes en la URL (`capas`, `servicios`) con respaldo en `localStorage`; logo integrado en el panel
+- [x] MPA en Vite: landing en `/`, visor en `/visor/`, privacidad en `/privacidad/` y términos en `/terminos/` con spots ilustrados propios
 - [x] Unificación del censo total (39.412 árboles, 180 especies identificadas): catálogo único, cuentas por especie, capa de puntos única y 3D con índice espacial
 - [x] Enclosure de cobertura arbórea (3.353 ha) y máscara gris degradada fuera de él
 - [x] Investigación de servicios ecosistémicos por especie (frutal, sombra, perenne/caducifolio, nativa, polinizadores, dispersión) en [`docs/ECOSYSTEM_SERVICES.md`](docs/ECOSYSTEM_SERVICES.md)

@@ -263,6 +263,12 @@ a:focus-visible {
   gap: 10px;
 }
 
+.panel__home {
+  flex: none;
+  display: flex;
+  border-radius: 10px;
+}
+
 .panel__logo {
   flex: none;
   width: 46px;
