@@ -21,10 +21,8 @@ const MODEL_URLS = new Map<string, string>(
 const FALLBACK_SLUG = 'generico_redondo';
 // Local metric frame anchored at Barrio Abajo (same as the map HOME centre) to keep float32 precision.
 const ANCHOR_LNGLAT: [number, number] = [-74.7828, 10.9905];
-const TREES_URL = '/trees/barrio_abajo_trees.geojson';
-const SPECIES_URL = '/trees/species.json';
-const BV_TREES_URL = '/bv/ciudad_trees.json';
-const BV_SPECIES_URL = '/bv/species_total.json';
+const TREES_URL = '/censo/trees.json';
+const SPECIES_URL = '/censo/species.json';
 const GRID_CELL_M = 150;
 
 // Scale relative to the model's own height (see docs/PLAN_MODELOS_12.md §1).
@@ -51,22 +49,7 @@ interface SpeciesInfo {
   matHeightM?: number | null;
 }
 
-interface TreeProperties {
-  id?: string;
-  sp?: string | null;
-  h?: number | null;
-}
-
-interface TreeFeature {
-  geometry?: { coordinates?: number[] };
-  properties?: TreeProperties;
-}
-
-interface TreeCollection {
-  features?: TreeFeature[];
-}
-
-interface BvCompact {
+interface CensusCompact {
   count: number;
   dict: { sp: string[] };
   lat: number[];
@@ -314,75 +297,50 @@ export class Trees3DLayer implements CustomLayerInterface {
 
   private async loadTrees() {
     try {
-      const [treesRes, speciesRes, bvRes, bvSpeciesRes] = await Promise.all([
-        fetch(TREES_URL),
-        fetch(SPECIES_URL),
-        fetch(BV_TREES_URL).catch(() => null),
-        fetch(BV_SPECIES_URL).catch(() => null),
-      ]);
+      const [treesRes, speciesRes] = await Promise.all([fetch(TREES_URL), fetch(SPECIES_URL)]);
       if (!treesRes.ok || !speciesRes.ok) {
         throw new Error(`HTTP ${treesRes.status} / ${speciesRes.status}`);
       }
-      const treesJson = (await treesRes.json()) as TreeCollection;
+      const census = (await treesRes.json()) as CensusCompact;
       const speciesJson = (await speciesRes.json()) as { species?: SpeciesInfo[] };
-      const bvJson = bvRes && bvRes.ok ? ((await bvRes.json()) as BvCompact) : null;
-      const bvSpeciesJson = bvSpeciesRes && bvSpeciesRes.ok ? ((await bvSpeciesRes.json()) as { species?: SpeciesInfo[] }) : null;
       if (this.disposed || !this.map || !this.scene) return;
 
       const speciesByName = new Map<string, SpeciesInfo>();
       for (const entry of speciesJson.species ?? []) {
         if (entry.name) speciesByName.set(entry.name.trim().toLowerCase(), entry);
       }
-      for (const entry of bvSpeciesJson?.species ?? []) {
-        if (entry.name) {
-          const key = entry.name.trim().toLowerCase();
-          if (!speciesByName.has(key)) speciesByName.set(key, entry);
-        }
-      }
 
       if (!this.anchor) return;
       const unit = this.anchor.unitsPerMeter;
       const planted: PlantedTree[] = [];
 
-      const addTree = (lon: number, lat: number, spRaw: string | null | undefined, hRaw: number | null | undefined, seed: string) => {
-        const speciesKey = (spRaw ?? '').trim().toLowerCase();
+      for (let i = 0; i < census.count; i++) {
+        const spRaw = census.dict.sp[census.sp[i]] ?? '';
+        const speciesKey = spRaw.trim().toLowerCase();
         const species = speciesKey ? speciesByName.get(speciesKey) : undefined;
         const specific = Boolean(species?.model && MODEL_URLS.has(species.model));
         const slug = specific ? species!.model! : FALLBACK_SLUG;
-        if (!MODEL_URLS.has(slug)) return;
+        if (!MODEL_URLS.has(slug)) continue;
 
+        const hRaw = census.h[i];
         const recordedH = typeof hRaw === 'number' && Number.isFinite(hRaw) && hRaw > 0 ? hRaw : null;
         const speciesH = typeof species?.matHeightM === 'number' && species.matHeightM > 0 ? species.matHeightM : 9;
         const height = Math.max(recordedH ?? speciesH, MIN_TREE_HEIGHT_M);
-        const mc = MercatorCoordinate.fromLngLat([lon, lat], 0);
-        const angle = hashAngle(seed);
+        const mc = MercatorCoordinate.fromLngLat([census.lon[i], census.lat[i]], 0);
+        const angle = hashAngle(`tree-${i}`);
         const quaternion = new THREE.Quaternion().setFromAxisAngle(UP, angle).multiply(UPRIGHT);
 
         planted.push({
           slug,
           speciesKey,
           specific,
-          x: (mc.x - this.anchor!.x) / unit,
-          y: (mc.y - this.anchor!.y) / unit,
+          x: (mc.x - this.anchor.x) / unit,
+          y: (mc.y - this.anchor.y) / unit,
           height,
           scale: 0,
           quaternion,
           dist2: 0,
         });
-      };
-
-      for (const feature of treesJson.features ?? []) {
-        const coords = feature.geometry?.coordinates;
-        if (!coords || coords.length < 2) continue;
-        const props = feature.properties ?? {};
-        addTree(coords[0], coords[1], props.sp, props.h, props.id ?? `${coords[0]},${coords[1]}`);
-      }
-
-      if (bvJson) {
-        for (let i = 0; i < bvJson.count; i++) {
-          const sp = bvJson.dict.sp[bvJson.sp[i]] ?? '';
-          addTree(bvJson.lon[i], bvJson.lat[i], sp, bvJson.h[i], `bv-${i}`);
-        }
       }
 
       const loader = new GLTFLoader();

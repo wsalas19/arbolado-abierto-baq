@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Arbolado Abierto BAQ — Barrio Abajo</title>
+    <title>Arbolado Abierto BAQ — Censo total</title>
     <meta
       name="description"
-      content="Catálogo y mapa 3D del arbolado de Barrio Abajo, Barranquilla: censo de árboles, especies, servicios ecosistémicos y contexto urbano."
+      content="Censo total y mapa 3D del arbolado urbano de Barranquilla: 39.412 árboles, 180 especies, servicios ecosistémicos y contexto urbano."
     />
     <meta name="theme-color" content="#ede6d6" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -14,20 +14,19 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
-    <div id="map" role="application" aria-label="Mapa 3D de Barrio Abajo, Barranquilla"></div>
+    <div id="map" role="application" aria-label="Mapa 3D del arbolado urbano de Barranquilla"></div>
 
     <div id="loading" class="loading" role="status">
       <img class="loading__logo" src="/logo-verde-aabq.png" alt="" width="76" height="76" />
       <div class="loading__mark">Arbolado Abierto <span>BAQ</span></div>
       <div class="loading__bar"><i></i></div>
-      <p id="loading-text">Cargando el mapa de Barrio Abajo…</p>
+      <p id="loading-text">Cargando el censo de arbolado…</p>
     </div>
 
     <header class="topbar">
-      <div class="brand"><img class="brand__logo" src="/logo-aabq.png" alt="" width="28" height="28" /> Arbolado Abierto <em>BAQ</em></div>
-      <div class="pilot-tag">Piloto · Barrio Abajo</div>
+      <div class="pilot-tag">Piloto</div>
       <button id="catalog-toggle" class="btn btn--pill catalog-btn" type="button" aria-controls="catalog-drawer" aria-expanded="false">
-        Catálogo de especies <span id="catalog-count">81</span>
+        Catálogo de especies <span id="catalog-count">180</span>
       </button>
     </header>
 
@@ -50,17 +49,19 @@
       </div>
 
       <div id="panel-body" class="panel__body">
-        <h1>Barrio Abajo</h1>
-        <p class="panel__meta" id="panel-meta">Norte - Centro Histórico · 85,9 ha</p>
+        <div class="panel__brand">
+          <img class="panel__logo" src="/logo-aabq.png" alt="" width="46" height="46" />
+          <h1>Arbolado Abierto <em>BAQ</em></h1>
+        </div>
         <p class="panel__lede">
-          Contexto urbano y censo de árboles: Barrio Abajo (2023, 1.256 individuos de 81 especies) y
-          el Censo Barranquilla Verde (2026, 38.156 árboles en las zonas censadas). Toca un punto
-          para ver su especie.
+          Un mapa y catálogo abierto del arbolado urbano de Barranquilla para explorar su diversidad,
+          estado y servicios ecosistémicos, y apoyar decisiones de conservación y manejo. Toca un
+          punto para ver su especie, estado y riesgo.
         </p>
-        <p class="panel__dev">
-          Proyecto en desarrollo: hay datos en Barrio Abajo y en las zonas censadas por Barranquilla
-          Verde (Norte - Centro Histórico, Suroriente y Riomar); el resto del territorio se muestra
-          atenuado en gris.
+        <p class="panel__dev" id="panel-coverage">
+          Censo total: 39.412 árboles y 180 especies identificadas en cerca de 3.353 ha con datos de
+          fuentes confiables para la clasificación taxonómica y el registro georreferenciado; el
+          resto del territorio se muestra atenuado en gris.
         </p>
 
         <div class="filters">
@@ -79,21 +80,14 @@
             <span class="switch"></span>
             <span class="layer__dot" style="background: #2f6b4a"></span>
             <span class="layer__name">Árboles censados</span>
-            <small id="count-trees">1.256</small>
-          </label>
-          <label class="layer">
-            <input type="checkbox" data-layer="bv" checked />
-            <span class="switch"></span>
-            <span class="layer__dot" style="background: #1f7a6e"></span>
-            <span class="layer__name">Censo BV 2026</span>
-            <small id="count-bv">37.263</small>
+            <small id="count-trees">39.412</small>
           </label>
           <label class="layer">
             <input type="checkbox" data-layer="arboles3d" checked />
             <span class="switch"></span>
             <span class="layer__dot" style="background: #3e8a5d"></span>
             <span class="layer__name">Árboles 3D</span>
-            <small id="count-3d">945</small>
+            <small id="count-3d">—</small>
           </label>
           <label class="layer">
             <input type="checkbox" data-layer="verde" checked />
@@ -126,14 +120,9 @@
         <div class="panel__info">
           <p class="panel__note">Modelos 3D: elaboración propia con Sculta.</p>
           <p class="panel__credits">
-            Censo Barranquilla Verde 2026:
-            <a href="https://observatorio.barranquillaverde.gov.co/maps" target="_blank" rel="noopener noreferrer">EPA Barranquilla Verde — Observatorio Ambiental</a>.
-          </p>
-          <p class="panel__credits">
-            Proyecto inspirado en los hallazgos de
-            <a href="https://github.com/genbiodiv/BarrioAbajoTrees_v4" target="_blank" rel="noopener noreferrer">BarrioAbajoTrees_v4</a>.
-            Los datos precisos del arbolado provienen de
-            <a href="https://www.inaturalist.org" target="_blank" rel="noopener noreferrer">iNaturalist.org</a>.
+            Fuentes del censo: <a href="https://github.com/genbiodiv/BarrioAbajoTrees_v4" target="_blank" rel="noopener noreferrer">BarrioAbajoTrees_v4</a>
+            (2023) y <a href="https://observatorio.barranquillaverde.gov.co/maps" target="_blank" rel="noopener noreferrer">EPA Barranquilla Verde — Observatorio Ambiental</a> (Fases 1 y 2, 2026).
+            Los datos precisos del arbolado provienen de <a href="https://www.inaturalist.org" target="_blank" rel="noopener noreferrer">iNaturalist.org</a>.
           </p>
         </div>
       </div>
@@ -149,9 +138,9 @@
     <aside id="catalog-drawer" class="drawer" aria-label="Catálogo de especies censadas" aria-hidden="true">
       <div class="drawer__head">
         <div>
-          <p class="kicker">Censo 2023 · Barrio Abajo</p>
+          <p class="kicker">Censo total · Barranquilla</p>
           <h2>Catálogo de especies</h2>
-          <p id="catalog-summary" class="drawer__summary">81 especies · 1.256 individuos</p>
+          <p id="catalog-summary" class="drawer__summary">180 especies · 39.376 individuos identificados</p>
         </div>
         <button id="catalog-close" class="drawer__close" type="button" aria-label="Cerrar catálogo">×</button>
       </div>
@@ -159,7 +148,7 @@
         <input id="catalog-filter" type="search" placeholder="Filtrar por nombre o servicio (frutal, sombra, nativa…)" aria-label="Filtrar especies" autocomplete="off" />
       </div>
       <div id="catalog-list" class="catalog-list"></div>
-      <p class="drawer__note">Vista isométrica del modelo 3D. Las especies sin modelo propio usan la copa genérica.</p>
+      <p class="drawer__note">Vista isométrica del modelo 3D. Las especies sin modelo propio usan la copa genérica. 36 árboles del censo no tienen identificación taxonómica.</p>
     </aside>
 
     <noscript>Este mapa necesita JavaScript para mostrar la escena 3D.</noscript>
