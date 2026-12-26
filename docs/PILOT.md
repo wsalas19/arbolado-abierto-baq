@@ -23,7 +23,7 @@ un **mapa de contexto 3D** de calidad (edificios, vías, agua, zonas verdes).
    - `verde.geojson` — 144 zonas verdes (espacio público efectivo + corredores verdes) que
      intersectan Norte - Centro Histórico.
    - `agua.geojson` — 9 cuerpos de agua.
-   - `mask_fuera_barrio.geojson` — máscara gris en bandas concéntricas (borde degradado) fuera del barrio.
+   - `mask_fuera_cobertura.geojson` — máscara gris en bandas concéntricas fuera del enclosure de cobertura arbórea (generada por `scripts/prepare_bv_trees.py`).
    - `meta.json` — resumen para la UI.
 4. **Capa nueva de manzanas (`Manzanas_del_Distrito_de_Barranquilla_20261225.geojson`)**:
    - 8.176 polígonos (vs. 8.287 de la capa anterior); 8.151 códigos coinciden con

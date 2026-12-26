@@ -44,6 +44,32 @@ interface SpeciesEntry {
   };
 }
 
+interface BvSpeciesEntry extends SpeciesEntry {
+  abundanceBarrioAbajo?: number;
+}
+
+interface BvCompact {
+  count: number;
+  fecha: string;
+  dict: {
+    sp: string[];
+    estado: string[];
+    riesgo: string[];
+    empl: string[];
+    barrio: string[];
+  };
+  lat: number[];
+  lon: number[];
+  sp: number[];
+  h: (number | null)[];
+  estado: number[];
+  riesgo: number[];
+  empl: number[];
+  barrio: number[];
+}
+
+const RISK_ES: Record<string, string> = { ninguno: 'Ninguno', moderado: 'Moderado', severo: 'Severo', sin_dato: 'Sin dato' };
+
 const MODELS_WITH_ISO_PREVIEW = new Set([
   'adonidia_merrillii',
   'roystonea_regia',
@@ -135,7 +161,34 @@ function retint(style: StyleSpecification) {
   }
 }
 
-function addContextLayers(map: MapLibreMap, meta: ContextMeta, mask: MaskCollection): Trees3DLayer {
+function buildBvFeatures(bv: BvCompact, commonBySpecies: Map<string, string>): FeatureCollection {
+  const features = new Array(bv.count);
+  for (let i = 0; i < bv.count; i++) {
+    const sp = bv.dict.sp[bv.sp[i]] ?? '';
+    features[i] = {
+      type: 'Feature',
+      properties: {
+        sp,
+        cn: commonBySpecies.get(sp) ?? '',
+        estado: bv.dict.estado[bv.estado[i]] ?? '',
+        riesgo: bv.dict.riesgo[bv.riesgo[i]] ?? 'sin_dato',
+        empl: bv.dict.empl[bv.empl[i]] ?? '',
+        barrio: bv.dict.barrio[bv.barrio[i]] ?? '',
+        h: bv.h[i],
+      },
+      geometry: { type: 'Point', coordinates: [bv.lon[i], bv.lat[i]] },
+    };
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+function addContextLayers(
+  map: MapLibreMap,
+  meta: ContextMeta,
+  mask: MaskCollection,
+  bvCompact: BvCompact,
+  bvSpecies: BvSpeciesEntry[]
+): Trees3DLayer {
   const beforeBase = map.getLayer('tunnel_motorway_link_casing') ? 'tunnel_motorway_link_casing' : undefined;
   const beforeLabels = map.getLayer('waterway_line_label') ? 'waterway_line_label' : undefined;
 
@@ -170,7 +223,7 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta, mask: MaskCollect
   ];
   for (const layer of layers) map.addLayer(layer, beforeBase);
 
-  // Gray-out mask: the census only exists inside Barrio Abajo.
+  // Gray-out mask: territory outside the enclosure of areas with tree records.
   // One constant-opacity fill layer per concentric band keeps the soft edge on the
   // plain fill path (no data-driven fill-opacity or disabled antialiasing), so it
   // renders consistently in Chromium and Firefox/Zen.
@@ -210,9 +263,38 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta, mask: MaskCollect
     beforeLabels
   );
 
-  // 3D trees first, census dots on top so every tree stays visible and clickable.
+  // 3D trees first, tree dots on top so every tree stays visible and clickable.
   const trees3d = new Trees3DLayer();
   map.addLayer(trees3d, beforeLabels);
+
+  // City-wide Barranquilla Verde 2026 census (outside Barrio Abajo; 2023 census stays untouched inside).
+  const bvCommon = new Map(bvSpecies.map((entry) => [entry.name, entry.common ?? '']));
+  map.addSource('bv-trees', { type: 'geojson', data: buildBvFeatures(bvCompact, bvCommon) });
+  map.addLayer(
+    {
+      id: 'bv-trees-layer',
+      type: 'circle',
+      source: 'bv-trees',
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 0.9, 13, 1.5, 15, 2.4, 17, 4.2, 19, 6.5],
+        'circle-color': [
+          'match',
+          ['get', 'riesgo'],
+          'severo',
+          '#cf5f3c',
+          'moderado',
+          '#d9a441',
+          'ninguno',
+          '#1f7a6e',
+          '#8a9a8c',
+        ],
+        'circle-stroke-color': '#fbf7ee',
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 12, 0, 15, 0.5, 17, 1.0],
+        'circle-opacity': 0.88,
+      },
+    },
+    beforeLabels
+  );
 
   map.addLayer(
     {
@@ -246,7 +328,7 @@ function addContextLayers(map: MapLibreMap, meta: ContextMeta, mask: MaskCollect
 }
 
 function bindLayerPopups(map: MapLibreMap) {
-  const interactive = ['pilot-verde-fill', 'pilot-agua-fill', 'trees-census'];
+  const interactive = ['pilot-verde-fill', 'pilot-agua-fill', 'bv-trees-layer', 'trees-census'];
   const popup = new Popup({ closeButton: false, offset: 12, maxWidth: '300px' });
 
   for (const id of interactive) {
@@ -266,6 +348,17 @@ function bindLayerPopups(map: MapLibreMap) {
         )}${p.tipo ? ` · ${escapeHtml(String(p.tipo))}` : ''}</span>`;
       } else if (id === 'pilot-agua-fill') {
         html = `<strong>${escapeHtml(String(p.nombre || 'Cuerpo de agua'))}</strong>`;
+      } else if (id === 'bv-trees-layer') {
+        const lines: string[] = [`<strong><em>${escapeHtml(String(p.sp || 'Sin especie'))}</em></strong>`];
+        if (p.cn) lines.push(`<span>${escapeHtml(String(p.cn))}</span>`);
+        const metaBits: string[] = [];
+        if (p.estado) metaBits.push(`Estado: ${escapeHtml(String(p.estado))}`);
+        if (p.riesgo) metaBits.push(`Riesgo: ${escapeHtml(RISK_ES[String(p.riesgo)] || String(p.riesgo))}`);
+        if (metaBits.length) lines.push(`<span>${metaBits.join(' · ')}</span>`);
+        if (p.h != null) lines.push(`<span>Altura ~${p.h} m</span>`);
+        const place = [p.barrio, p.empl].filter(Boolean).map(String).join(' · ');
+        if (place) lines.push(`<span>${escapeHtml(place)}</span>`);
+        html = lines.join('<br />');
       } else if (id === 'trees-census') {
         const formEs: Record<string, string> = { Tree: 'Árbol', Palm: 'Palmera', Shrub: 'Arbusto', Grass: 'Herbácea' };
         const originEs: Record<string, string> = { Native: 'Nativa', Exotic: 'Exótica', Unknown: 'Sin dato' };
@@ -294,12 +387,16 @@ function escapeHtml(s: string) {
 }
 
 async function boot() {
-  const [meta, speciesFile, mask] = await Promise.all([
+  const [meta, speciesFile, mask, bvCompact, bvSpeciesFile] = await Promise.all([
     fetch('/context/meta.json').then((r) => r.json()) as Promise<ContextMeta>,
     fetch('/trees/species.json').then((r) => r.json()) as Promise<{ species?: SpeciesEntry[] }>,
-    fetch('/context/mask_fuera_barrio.geojson').then((r) => r.json()) as Promise<MaskCollection>,
+    fetch('/context/mask_fuera_cobertura.geojson').then((r) => r.json()) as Promise<MaskCollection>,
+    fetch('/bv/ciudad_trees.json').then((r) => r.json()) as Promise<BvCompact>,
+    fetch('/bv/species_total.json').then((r) => r.json()) as Promise<{ species?: BvSpeciesEntry[] }>,
   ]);
   const species = speciesFile.species ?? [];
+  const bvSpecies = bvSpeciesFile.species ?? [];
+  $('count-bv').textContent = numberFmt.format(bvCompact.count);
   $('panel-meta').textContent = `${meta.localidad} · ${String(meta.areaHa).replace('.', ',')} ha`;
   $('count-verde').textContent = String(meta.verde);
   $('count-agua').textContent = String(meta.agua);
@@ -328,13 +425,13 @@ async function boot() {
   const trees3dInput = document.querySelector<HTMLInputElement>('input[data-layer="arboles3d"]');
 
   map.on('load', () => {
-    trees3d = addContextLayers(map, meta, mask);
+    trees3d = addContextLayers(map, meta, mask, bvCompact, bvSpecies);
     trees3d.setVisible(trees3dInput?.checked ?? true);
     trees3d.onReady = ({ withModel }) => {
       const el = document.getElementById('count-3d');
       if (el) el.textContent = numberFmt.format(withModel);
     };
-    setupServiceFilters(species, map, () => trees3d);
+    setupServiceFilters(species, bvSpecies, bvCompact, map, () => trees3d);
     const loading = $('loading');
     loading.classList.add('loading--done');
     window.setTimeout(() => loading.remove(), 800);
@@ -351,6 +448,7 @@ async function boot() {
       const visible = input.checked;
       const vis = visible ? 'visible' : 'none';
       if (layer === 'arboles') safeSet(map, 'trees-census', 'visibility', vis);
+      if (layer === 'bv') safeSet(map, 'bv-trees-layer', 'visibility', vis);
       if (layer === 'arboles3d') trees3d?.setVisible(visible);
       if (layer === 'verde') safeSet(map, 'pilot-verde-fill', 'visibility', vis);
       if (layer === 'agua') safeSet(map, 'pilot-agua-fill', 'visibility', vis);
@@ -439,14 +537,30 @@ const SERVICE_TAGS: ServiceTagOption[] = [
   { tag: 'Invasora', cls: 'warning' },
 ];
 
-function setupServiceFilters(species: SpeciesEntry[], map: MapLibreMap, getTrees3d: () => Trees3DLayer | null) {
+function setupServiceFilters(
+  species: SpeciesEntry[],
+  bvSpecies: BvSpeciesEntry[],
+  bvCompact: BvCompact,
+  map: MapLibreMap,
+  getTrees3d: () => Trees3DLayer | null
+) {
   const container = $('service-chips');
   const statusEl = $('filter-status');
   const summaryEl = $('filter-summary');
   const clearBtn = $<HTMLButtonElement>('filter-clear');
   const badge = $('panel-active-count');
   const countTrees = $('count-trees');
+  const countBv = $('count-bv');
   const active = new Set<string>();
+
+  const catalogByName = new Map<string, SpeciesEntry>();
+  for (const entry of bvSpecies) catalogByName.set(entry.name, entry);
+  for (const entry of species) catalogByName.set(entry.name, entry);
+  const allSpecies = [...catalogByName.values()];
+  const bvOutsideBySpecies = new Map<string, number>();
+  for (const entry of bvSpecies) {
+    bvOutsideBySpecies.set(entry.name, Math.max(0, (entry.abundance || 0) - (entry.abundanceBarrioAbajo || 0)));
+  }
 
   const tagsWithData = SERVICE_TAGS.filter(({ tag }) => species.some((s) => (s.services?.tags ?? []).includes(tag)));
   container.innerHTML = tagsWithData
@@ -466,23 +580,32 @@ function setupServiceFilters(species: SpeciesEntry[], map: MapLibreMap, getTrees
   const apply = () => {
     const isFiltered = active.size > 0;
     const matched = isFiltered
-      ? species.filter((s) => [...active].every((tag) => (s.services?.tags ?? []).includes(tag)))
-      : species;
+      ? allSpecies.filter((s) => [...active].every((tag) => (s.services?.tags ?? []).includes(tag)))
+      : allSpecies;
     const names = matched.map((s) => s.name);
-    const total = matched.reduce((sum, s) => sum + (s.abundance || 0), 0);
+    const matchedSet = new Set(names);
+    const matched2023 = species.filter((s) => matchedSet.has(s.name));
+    const total2023 = matched2023.reduce((sum, s) => sum + (s.abundance || 0), 0);
+    const totalBv = isFiltered
+      ? names.reduce((sum, name) => sum + (bvOutsideBySpecies.get(name) ?? 0), 0)
+      : bvCompact.count;
 
+    const expression =
+      isFiltered && names.length
+        ? (['in', ['get', 'sp'], ['literal', names]] as unknown as ExpressionSpecification)
+        : (['==', ['get', 'sp'], ''] as unknown as ExpressionSpecification);
     if (map.getLayer('trees-census')) {
-      const expression =
-        isFiltered && names.length
-          ? (['in', ['get', 'sp'], ['literal', names]] as unknown as ExpressionSpecification)
-          : (['==', ['get', 'sp'], ''] as unknown as ExpressionSpecification);
       map.setFilter('trees-census', isFiltered ? expression : null);
+    }
+    if (map.getLayer('bv-trees-layer')) {
+      map.setFilter('bv-trees-layer', isFiltered ? expression : null);
     }
     getTrees3d()?.setSpeciesFilter(isFiltered ? names : null);
 
-    countTrees.textContent = numberFmt.format(total);
+    countTrees.textContent = numberFmt.format(total2023);
+    countBv.textContent = numberFmt.format(totalBv);
     statusEl.hidden = !isFiltered;
-    summaryEl.textContent = `${numberFmt.format(total)} árboles · ${matched.length} especies`;
+    summaryEl.textContent = `${numberFmt.format(total2023 + totalBv)} árboles · ${matched.length} especies`;
     syncBadge();
   };
 

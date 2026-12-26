@@ -75,6 +75,7 @@ archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 - [x] Máscara gris con transición gradual fuera de Barrio Abajo (la data sensada solo está disponible en el piloto)
 - [x] Filtro por servicios ecosistémicos (frutal, sombra, perenne/caducifolio, nativa, medicinal…) que filtra puntos y árboles 3D
 - [x] Panel de filtros colapsable en móvil (hoja inferior) y atribución del mapa reubicada
+- [x] Capa urbana Barranquilla Verde 2026 (37.263 árboles fuera de Barrio Abajo) y nuevo enclosure de cobertura con máscara gris degradada
 - [x] Investigación de servicios ecosistémicos por especie (frutal, sombra, perenne/caducifolio, nativa, polinizadores, dispersión) en [`docs/ECOSYSTEM_SERVICES.md`](docs/ECOSYSTEM_SERVICES.md)
 - [ ] Modelos de las 69 especies menores
 - [ ] Nube de 78.819 árboles sin clasificar renderizada con el modelo genérico

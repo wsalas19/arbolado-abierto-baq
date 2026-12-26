@@ -23,6 +23,9 @@ const FALLBACK_SLUG = 'generico_redondo';
 const ANCHOR_LNGLAT: [number, number] = [-74.7828, 10.9905];
 const TREES_URL = '/trees/barrio_abajo_trees.geojson';
 const SPECIES_URL = '/trees/species.json';
+const BV_TREES_URL = '/bv/ciudad_trees.json';
+const BV_SPECIES_URL = '/bv/species_total.json';
+const GRID_CELL_M = 150;
 
 // Scale relative to the model's own height (see docs/PLAN_MODELOS_12.md §1).
 // Keep the lower bound tiny so young/small trees are not inflated to mature model size;
@@ -61,6 +64,15 @@ interface TreeFeature {
 
 interface TreeCollection {
   features?: TreeFeature[];
+}
+
+interface BvCompact {
+  count: number;
+  dict: { sp: string[] };
+  lat: number[];
+  lon: number[];
+  sp: number[];
+  h: (number | null)[];
 }
 
 interface PlantedTree {
@@ -194,6 +206,7 @@ export class Trees3DLayer implements CustomLayerInterface {
   private camera: THREE.Camera | null = null;
   private batches: SpeciesBatch[] = [];
   private planted: PlantedTree[] = [];
+  private grid = new Map<number, PlantedTree[]>();
   private allowedSpecies: Set<string> | null = null;
   private visible: boolean;
   private disposed = false;
@@ -264,6 +277,7 @@ export class Trees3DLayer implements CustomLayerInterface {
     }
     this.batches = [];
     this.planted = [];
+    this.grid.clear();
     this.renderer?.dispose();
     this.renderer = null;
     this.scene = null;
@@ -300,52 +314,75 @@ export class Trees3DLayer implements CustomLayerInterface {
 
   private async loadTrees() {
     try {
-      const [treesRes, speciesRes] = await Promise.all([fetch(TREES_URL), fetch(SPECIES_URL)]);
+      const [treesRes, speciesRes, bvRes, bvSpeciesRes] = await Promise.all([
+        fetch(TREES_URL),
+        fetch(SPECIES_URL),
+        fetch(BV_TREES_URL).catch(() => null),
+        fetch(BV_SPECIES_URL).catch(() => null),
+      ]);
       if (!treesRes.ok || !speciesRes.ok) {
         throw new Error(`HTTP ${treesRes.status} / ${speciesRes.status}`);
       }
       const treesJson = (await treesRes.json()) as TreeCollection;
       const speciesJson = (await speciesRes.json()) as { species?: SpeciesInfo[] };
+      const bvJson = bvRes && bvRes.ok ? ((await bvRes.json()) as BvCompact) : null;
+      const bvSpeciesJson = bvSpeciesRes && bvSpeciesRes.ok ? ((await bvSpeciesRes.json()) as { species?: SpeciesInfo[] }) : null;
       if (this.disposed || !this.map || !this.scene) return;
 
       const speciesByName = new Map<string, SpeciesInfo>();
       for (const entry of speciesJson.species ?? []) {
         if (entry.name) speciesByName.set(entry.name.trim().toLowerCase(), entry);
       }
+      for (const entry of bvSpeciesJson?.species ?? []) {
+        if (entry.name) {
+          const key = entry.name.trim().toLowerCase();
+          if (!speciesByName.has(key)) speciesByName.set(key, entry);
+        }
+      }
 
       if (!this.anchor) return;
       const unit = this.anchor.unitsPerMeter;
       const planted: PlantedTree[] = [];
 
-      for (const feature of treesJson.features ?? []) {
-        const coords = feature.geometry?.coordinates;
-        if (!coords || coords.length < 2) continue;
-        const props = feature.properties ?? {};
-        const speciesKey = (props.sp ?? '').trim().toLowerCase();
+      const addTree = (lon: number, lat: number, spRaw: string | null | undefined, hRaw: number | null | undefined, seed: string) => {
+        const speciesKey = (spRaw ?? '').trim().toLowerCase();
         const species = speciesKey ? speciesByName.get(speciesKey) : undefined;
         const specific = Boolean(species?.model && MODEL_URLS.has(species.model));
         const slug = specific ? species!.model! : FALLBACK_SLUG;
-        if (!MODEL_URLS.has(slug)) continue;
+        if (!MODEL_URLS.has(slug)) return;
 
-        const recordedH = typeof props.h === 'number' && Number.isFinite(props.h) && props.h > 0 ? props.h : null;
+        const recordedH = typeof hRaw === 'number' && Number.isFinite(hRaw) && hRaw > 0 ? hRaw : null;
         const speciesH = typeof species?.matHeightM === 'number' && species.matHeightM > 0 ? species.matHeightM : 9;
         const height = Math.max(recordedH ?? speciesH, MIN_TREE_HEIGHT_M);
-
-        const mc = MercatorCoordinate.fromLngLat([coords[0], coords[1]], 0);
-        const angle = hashAngle(props.id ?? `${coords[0]},${coords[1]}`);
+        const mc = MercatorCoordinate.fromLngLat([lon, lat], 0);
+        const angle = hashAngle(seed);
         const quaternion = new THREE.Quaternion().setFromAxisAngle(UP, angle).multiply(UPRIGHT);
 
         planted.push({
           slug,
           speciesKey,
           specific,
-          x: (mc.x - this.anchor.x) / unit,
-          y: (mc.y - this.anchor.y) / unit,
+          x: (mc.x - this.anchor!.x) / unit,
+          y: (mc.y - this.anchor!.y) / unit,
           height,
           scale: 0,
           quaternion,
           dist2: 0,
         });
+      };
+
+      for (const feature of treesJson.features ?? []) {
+        const coords = feature.geometry?.coordinates;
+        if (!coords || coords.length < 2) continue;
+        const props = feature.properties ?? {};
+        addTree(coords[0], coords[1], props.sp, props.h, props.id ?? `${coords[0]},${coords[1]}`);
+      }
+
+      if (bvJson) {
+        for (let i = 0; i < bvJson.count; i++) {
+          const sp = bvJson.dict.sp[bvJson.sp[i]] ?? '';
+          addTree(bvJson.lon[i], bvJson.lat[i], sp, bvJson.h[i], `bv-${i}`);
+        }
       }
 
       const loader = new GLTFLoader();
@@ -396,10 +433,24 @@ export class Trees3DLayer implements CustomLayerInterface {
         this.batches.push({ slug, meshes });
       }
 
+      this.buildGrid();
       this.emitStats();
       this.map.triggerRepaint();
     } catch (err) {
       console.warn('No se pudo cargar la capa de árboles 3D.', err);
+    }
+  }
+
+  private buildGrid() {
+    this.grid.clear();
+    for (const tree of this.planted) {
+      const key = Math.floor(tree.x / GRID_CELL_M) * 1000000 + Math.floor(tree.y / GRID_CELL_M);
+      let bucket = this.grid.get(key);
+      if (!bucket) {
+        bucket = [];
+        this.grid.set(key, bucket);
+      }
+      bucket.push(tree);
     }
   }
 
@@ -419,12 +470,25 @@ export class Trees3DLayer implements CustomLayerInterface {
     const radiusSq = radius * radius;
 
     const candidates: PlantedTree[] = [];
-    for (const tree of this.planted) {
-      if (this.allowedSpecies && !this.allowedSpecies.has(tree.speciesKey)) continue;
-      const dx = tree.x - cx;
-      const dy = tree.y - cy;
-      tree.dist2 = dx * dx + dy * dy;
-      if (tree.dist2 <= radiusSq) candidates.push(tree);
+    const minGx = Math.floor((cx - radius) / GRID_CELL_M);
+    const maxGx = Math.floor((cx + radius) / GRID_CELL_M);
+    const minGy = Math.floor((cy - radius) / GRID_CELL_M);
+    const maxGy = Math.floor((cy + radius) / GRID_CELL_M);
+    for (let gx = minGx; gx <= maxGx; gx++) {
+      for (let gy = minGy; gy <= maxGy; gy++) {
+        const bucket = this.grid.get(gx * 1000000 + gy);
+        if (!bucket) continue;
+        for (const tree of bucket) {
+          if (this.allowedSpecies && !this.allowedSpecies.has(tree.speciesKey)) continue;
+          const dx = tree.x - cx;
+          const dy = tree.y - cy;
+          const dist2 = dx * dx + dy * dy;
+          if (dist2 <= radiusSq) {
+            tree.dist2 = dist2;
+            candidates.push(tree);
+          }
+        }
+      }
     }
     if (candidates.length > MAX_INSTANCES) {
       candidates.sort((a, b) => a.dist2 - b.dist2);

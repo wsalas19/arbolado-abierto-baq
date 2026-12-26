@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 import geopandas as gpd
-from shapely.geometry import box, mapping
+from shapely.geometry import mapping
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
@@ -75,32 +75,6 @@ def main():
     # Barrio Abajo boundary
     feats = to_features(ba, 2.0, lambda r: {"nombre": "Barrio Abajo", "localidad": "Norte - Centro Histórico"})
     write_fc("barrio_abajo.geojson", feats)
-
-    # Gray-out mask with a soft edge: concentric bands outside Barrio Abajo get
-    # progressively more opacity with distance from the neighbourhood.
-    world_m = gpd.GeoSeries([box(-75.8, 10.0, -73.8, 12.0)], crs=4326).to_crs(CRS_M).iloc[0]
-    edges = [0, 25, 55, 95, 145, 210, 290, 390, 520, 700, 950]
-    opacities = [0.06, 0.11, 0.17, 0.24, 0.31, 0.38, 0.44, 0.49, 0.52, 0.55]
-    mask_feats = []
-    prev = ba_geom
-    for i, op in enumerate(opacities):
-        outer = ba_geom.buffer(edges[i + 1], quad_segs=8)
-        band = outer.difference(prev).simplify(2.0, preserve_topology=True)
-        band_wgs = gpd.GeoSeries([band], crs=CRS_M).to_crs(4326).iloc[0]
-        mask_feats.append({
-            "type": "Feature",
-            "properties": {"capa": "fuera_barrio", "op": op, "banda": i + 1},
-            "geometry": round_coords(mapping(band_wgs), 6),
-        })
-        prev = outer
-    beyond = world_m.difference(prev).simplify(5.0, preserve_topology=True)
-    beyond_wgs = gpd.GeoSeries([beyond], crs=CRS_M).to_crs(4326).iloc[0]
-    mask_feats.append({
-        "type": "Feature",
-        "properties": {"capa": "fuera_barrio", "op": 0.55, "banda": len(opacities) + 1},
-        "geometry": round_coords(mapping(beyond_wgs), 6),
-    })
-    write_fc("mask_fuera_barrio.geojson", mask_feats)
 
     # Green areas: official EPE registry + green corridors intersecting localidad 02
     verde = []

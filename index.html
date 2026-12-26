@@ -53,12 +53,14 @@
         <h1>Barrio Abajo</h1>
         <p class="panel__meta" id="panel-meta">Norte - Centro Histórico · 85,9 ha</p>
         <p class="panel__lede">
-          Contexto urbano y censo de árboles de Barrio Abajo (2023): 1.256 individuos de 81 especies.
-          Toca un punto para ver su especie.
+          Contexto urbano y censo de árboles: Barrio Abajo (2023, 1.256 individuos de 81 especies) y
+          el Censo Barranquilla Verde (2026, 38.156 árboles en las zonas censadas). Toca un punto
+          para ver su especie.
         </p>
         <p class="panel__dev">
-          Proyecto en desarrollo: por ahora la información disponible cubre Barrio Abajo; fuera del
-          barrio los datos aún son limitados y el mapa se muestra atenuado.
+          Proyecto en desarrollo: hay datos en Barrio Abajo y en las zonas censadas por Barranquilla
+          Verde (Norte - Centro Histórico, Suroriente y Riomar); el resto del territorio se muestra
+          atenuado en gris.
         </p>
 
         <div class="filters">
@@ -78,6 +80,13 @@
             <span class="layer__dot" style="background: #2f6b4a"></span>
             <span class="layer__name">Árboles censados</span>
             <small id="count-trees">1.256</small>
+          </label>
+          <label class="layer">
+            <input type="checkbox" data-layer="bv" checked />
+            <span class="switch"></span>
+            <span class="layer__dot" style="background: #1f7a6e"></span>
+            <span class="layer__name">Censo BV 2026</span>
+            <small id="count-bv">37.263</small>
           </label>
           <label class="layer">
             <input type="checkbox" data-layer="arboles3d" checked />
@@ -116,6 +125,10 @@
 
         <div class="panel__info">
           <p class="panel__note">Modelos 3D: elaboración propia con Sculta.</p>
+          <p class="panel__credits">
+            Censo Barranquilla Verde 2026:
+            <a href="https://observatorio.barranquillaverde.gov.co/maps" target="_blank" rel="noopener noreferrer">EPA Barranquilla Verde — Observatorio Ambiental</a>.
+          </p>
           <p class="panel__credits">
             Proyecto inspirado en los hallazgos de
             <a href="https://github.com/genbiodiv/BarrioAbajoTrees_v4" target="_blank" rel="noopener noreferrer">BarrioAbajoTrees_v4</a>.
