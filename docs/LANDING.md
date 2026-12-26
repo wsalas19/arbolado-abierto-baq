@@ -77,10 +77,10 @@ Puntos importantes:
 1. **Barra superior**: logo + “Arbolado Abierto BAQ”, enlaces a `#censo`, `#datos`, `#fuentes`
    y botón primario “Abrir el visor” → `/visor/`.
 2. **Hero**
-   - H1: “El arbolado urbano de Barranquilla, árbol por árbol.” (o “39.412 árboles para
+   - H1: “El arbolado urbano de Barranquilla, árbol por árbol.” (o “38.519 árboles para
      explorar y entender”).
    - Entrada: “Un mapa y catálogo abierto que reúne el censo de Barrio Abajo (2023) y el censo
-     de Barranquilla Verde (2026): 39.412 árboles y 180 especies identificadas en cerca de
+     de Barranquilla Verde (2026): 38.519 árboles y 178 especies identificadas en cerca de
      3.353 ha con registro georreferenciado.”
    - CTAs: “Explorar el mapa en 3D” (`/visor/`) y “Ver catálogo de especies”.
    - Visual: captura real del visor (Barrio Abajo con puntos, árboles 3D y panel de filtros),
@@ -88,18 +88,18 @@ Puntos importantes:
 3. **Qué puedes hacer** (3–4 bloques con captura o preview real)
    - **Explorar el mapa**: puntos coloreados por forma de vida (árbol, palmera, arbusto,
      herbácea), modelos 3D por especie en Barrio Abajo, popups con estado y riesgo.
-   - **Consultar el catálogo**: 180 especies con nombre científico y común, conteo total,
+   - **Consultar el catálogo**: 178 especies con nombre científico y común, conteo total,
      preview isométrica y fichas nuevas del censo 2026.
    - **Filtrar por servicios ecosistémicos**: frutal, sombra alta/media, perenne, caducifolio,
      semicaducifolio, nativa, exótica, medicinal, ornamental, maderable, invasora.
-   - **Revisar el estado del arbolado**: 556 árboles con riesgo severo, 17.865 moderado y
-     19.733 sin riesgo (en los registros donde hay valoración); aclarar que es lectura del censo,
+   - **Revisar el estado del arbolado**: 546 árboles con riesgo severo, 17.528 moderado y
+     19.220 sin riesgo (en los registros donde hay valoración); aclarar que es lectura del censo,
      no dictamen oficial.
 4. **El censo en cifras** (tabla o tira de datos verificables)
-   - 39.412 árboles · 180 especies identificadas · 36 sin identificación taxonómica · 55
-     familias · 3.353 ha de cobertura estimada · 1.256 registros de 2023 + 38.156 de 2026.
-   - Especies principales: Mango (11.809), Palma botella (4.169), Apamate rosa (4.051), Neem
-     (2.560), Almendro malabar (2.315).
+   - 38.519 árboles · 178 especies identificadas · 36 sin identificación taxonómica · 50
+     familias · 3.353 ha de cobertura estimada · 1.256 registros de 2023 + 37.263 de 2026 fuera de Barrio Abajo.
+   - Especies principales: Mango (11.665), Palma botella (4.077), Apamate rosa (3.943), Neem
+     (2.499), Almendro malabar (2.235).
    - Fecha de corte de los datos: Barrio Abajo 2023 y Barranquilla Verde 2026-10.
 5. **Cómo leer los datos / límites** (sección breve, honesta)
    - Cobertura actual: Barrio Abajo y zonas censadas por Barranquilla Verde (Norte - Centro

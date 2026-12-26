@@ -4,7 +4,7 @@ Catálogo y visualización 3D de los árboles de Barranquilla. **Piloto: Barrio 
 (localidad Norte - Centro Histórico, ~85,9 ha).
 
 Incluye el **contexto urbano 3D** (edificios, vías, agua y zonas verdes) y el **censo total de
-Arbolado Abierto** (39.412 árboles, 180 especies identificadas) que unifica el censo de Barrio
+Arbolado Abierto** (38.519 árboles, 178 especies identificadas) que unifica el censo de Barrio
 Abajo 2023 con el censo de Barranquilla Verde 2026 (Fases 1 y 2). Proyecto inspirado en los
 hallazgos de [`genbiodiv/BarrioAbajoTrees_v4`](https://github.com/genbiodiv/BarrioAbajoTrees_v4);
 los datos precisos del arbolado provienen de iNaturalist.org y de la EPA Barranquilla Verde.
@@ -17,7 +17,7 @@ los datos precisos del arbolado provienen de iNaturalist.org y de la EPA Barranq
 - Capas propias de contexto en `public/context/` (GeoJSON): límite de Barrio Abajo, zonas
   verdes, cuerpos de agua y máscara gris degradada fuera del enclosure de cobertura arbórea.
 - **Censo total de Arbolado Abierto** en `public/censo/`: `trees.json` (registro columnar
-  compacto de 39.412 árboles, 1,7 MB), `species.json` (catálogo unificado de 180 especies),
+  compacto de 38.519 árboles, 2,1 MB), `species.json` (catálogo unificado de 178 especies),
   `stats.json` y `meta.json`; capa de puntos única en el mapa.
 - **Árboles 3D** (`src/trees3d.ts`): capa personalizada de MapLibre con Three.js (`CustomLayerInterface`)
   que instancia los GLB por especie (`sp → species.json → model → slug`) alrededor de la cámara y
@@ -87,7 +87,7 @@ archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 - [x] Panel de filtros colapsable en móvil (hoja inferior) y atribución del mapa reubicada
 - [x] Filtros y capas persistentes en la URL (`capas`, `servicios`) con respaldo en `localStorage`; logo integrado en el panel
 - [x] MPA en Vite: landing en `/`, visor en `/visor/`, privacidad en `/privacidad/` y términos en `/terminos/` con spots ilustrados propios
-- [x] Unificación del censo total (39.412 árboles, 180 especies identificadas): catálogo único, cuentas por especie, capa de puntos única y 3D con índice espacial
+- [x] Unificación del censo total (38.519 árboles, 178 especies identificadas): catálogo único, cuentas por especie, capa de puntos única y 3D con índice espacial
 - [x] Enclosure de cobertura arbórea (3.353 ha) y máscara gris degradada fuera de él
 - [x] Investigación de servicios ecosistémicos por especie (frutal, sombra, perenne/caducifolio, nativa, polinizadores, dispersión) en [`docs/ECOSYSTEM_SERVICES.md`](docs/ECOSYSTEM_SERVICES.md)
 - [ ] Modelos de las 69 especies menores

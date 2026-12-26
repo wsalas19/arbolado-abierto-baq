@@ -54,6 +54,7 @@ interface CensusCompact {
   dict: { sp: string[] };
   lat: number[];
   lon: number[];
+  id: string[];
   sp: number[];
   h: (number | null)[];
 }
@@ -327,7 +328,7 @@ export class Trees3DLayer implements CustomLayerInterface {
         const speciesH = typeof species?.matHeightM === 'number' && species.matHeightM > 0 ? species.matHeightM : 9;
         const height = Math.max(recordedH ?? speciesH, MIN_TREE_HEIGHT_M);
         const mc = MercatorCoordinate.fromLngLat([census.lon[i], census.lat[i]], 0);
-        const angle = hashAngle(`tree-${i}`);
+        const angle = hashAngle(census.id[i] ?? `tree-${i}`);
         const quaternion = new THREE.Quaternion().setFromAxisAngle(UP, angle).multiply(UPRIGHT);
 
         planted.push({

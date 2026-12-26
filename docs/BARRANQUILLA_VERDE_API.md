@@ -190,9 +190,31 @@ Script: `scripts/prepare_bv_trees.py` (`uv run --with shapely --no-project pytho
 ## Unificación final (2026-12-26)
 
 `scripts/prepare_arbolado_abierto.py` deja un solo registro y catálogo en `public/censo/`:
-39.412 árboles (1.256 del censo Barrio Abajo 2023 + 38.156 de Barranquilla Verde 2026),
-180 especies identificadas (+36 árboles sin identificar), `trees.json` columnar compacto de
+38.519 árboles (1.256 del censo Barrio Abajo 2023 + 37.263 de Barranquilla Verde 2026 fuera
+de Barrio Abajo; los 893 BV interiores se usaron solo para enriquecer 33 árboles 2023),
+178 especies identificadas (+36 árboles sin identificar), `trees.json` columnar compacto de
 1,70 MB (262 KB gzip), `species.json`, `stats.json`, `meta.json` y la máscara de cobertura.
 Los antiguos `public/trees/` y `public/bv/` se retiraron; `scripts/prepare_trees.py` y
 `scripts/prepare_bv_trees.py` quedan como etapas intermedias en `data/processed/` (ignorado
 por git). Ver `docs/DATA_STORAGE.md` para la comparación JSON estático vs D1 vs WASM.
+
+
+## Corrección de la unificación (2026-12-26, tras auditoría)
+
+- Se corrigió el doble conteo: los 893 registros de Barranquilla Verde dentro del polígono de
+  Barrio Abajo ya **no** se añaden como árboles independientes. El consolidado tiene
+  **38.519 árboles** = 1.256 de Barrio Abajo 2023 (georreferencia exclusiva) + 37.263 de
+  Barranquilla Verde fuera de Barrio Abajo (se conservan los 132 BV exteriores etiquetados
+  `BARRIO ABAJO`).
+- Los 893 registros interiores se usaron solo para enriquecer metadatos de **33 árboles 2023**
+  con la regla estricta: misma especie normalizada, vecino más cercano mutuo global, uno a uno,
+  d ≤ 10 m y margen frente al segundo candidato `d2 ≥ max(d+2, 1.5·d)`. El detalle de parejas
+  queda en `data/processed/censo/bv_inside_matches.json`.
+- El enriquecimiento adjunta estado, riesgo, emplazamiento, código de barrio, concepto técnico,
+  altura BV y trazabilidad (`legacy_id`, `bv_id`, fase, versión, n, distancia, método) sin
+  modificar id, coordenadas, especie, DAP ni sector del registro 2023.
+- Se unificó una sola familia canónica por especie (50 familias tras corregir erratas como
+  `Combrataceae`, `Malvacear`, `Rutacea` y asignaciones erróneas de `Alstonia`, `Conocarpus`,
+  `Hura`, `Moquilea`, etc.).
+- Nuevos totales: 38.519 árboles, 38.483 identificados, 36 sin identificar, 178 especies.
+  Catálogo y estadísticas regenerados; la máscara de cobertura no cambia materialmente.

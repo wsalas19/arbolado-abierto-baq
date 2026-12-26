@@ -1,20 +1,20 @@
 # Almacenamiento y entrega de datos: JSON estático vs D1 vs SQLite/WASM
 
-Evaluación con el censo total unificado (39.412 árboles, 180 especies identificadas + 36 sin
+Evaluación con el censo total unificado (38.519 árboles, 178 especies identificadas + 36 sin
 identificar), 2026-12-26.
 
 ## Tamaños reales medidos
 
 | Formato | Tamaño sin comprimir | gzip |
 | :--- | --: | --: |
-| `public/censo/trees.json` (columnar compacto, servido a la app) | 1,70 MB | **262 KB** |
-| `public/censo/species.json` (catálogo unificado) | 75 KB | 8,8 KB |
+| `public/censo/trees.json` (columnar compacto, servido a la app) | 2,15 MB | **346 KB** |
+| `public/censo/species.json` (catálogo unificado) | 74 KB | 8,7 KB |
 | `public/censo/stats.json` + `meta.json` | 3 KB | 1,5 KB |
 | `public/context/mask_fuera_cobertura.geojson` | 185 KB | 49 KB |
-| Registro normalizado completo JSONL (`data/processed/censo/`) | 17,1 MB | 748 KB |
+| Registro normalizado completo JSONL (`data/processed/censo/`) | 17,4 MB | 740 KB |
 | SQLite local equivalente (19 columnas + 3 índices) | 12,05 MB | 1,78 MB |
 
-La app hoy solo descarga el JSON compacto + catálogo (~271 KB gzip); Cloudflare sirve los assets
+La app hoy solo descarga el JSON compacto + catálogo (~356 KB gzip); Cloudflare sirve los assets
 con compresión automática y caché de borde.
 
 ## Opciones
@@ -22,13 +22,13 @@ con compresión automática y caché de borde.
 ### 1. JSON estático (actual) — recomendada
 
 - **Ventajas:** cero cómputo en el edge (Workers solo de assets), CDN cachea todo, sin cold
-  starts ni límites de consultas, carga inicial ~270 KB gzip, funciona offline tras cargar,
+  starts ni límites de consultas, carga inicial ~356 KB gzip, funciona offline tras cargar,
   sencillo de versionar y de revisar. El navegador construye las features de MapLibre desde
   columnas (sin repetir strings por árbol) y la capa 3D usa el mismo archivo con índice espacial.
 - **Límites:** si se necesita edición multiusuario, histórico de cambios, consultas SQL
   arbitrarias del cliente o el censo crece a millones de puntos, conviene pasar a una base o a
   streaming geoespacial (PMTiles/FlatGeobuf).
-- **Escalabilidad razonable:** 39.412 puntos es ~270 KB gzip; incluso sumar los ~78.819 árboles
+- **Escalabilidad razonable:** 38.519 puntos es ~270 KB gzip; incluso sumar los ~78.819 árboles
   sin clasificar de la nube de la ciudad sigue siendo un archivo de pocos MB, manejable con
   carga diferida o PMTiles si crece mucho.
 
