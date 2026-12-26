@@ -2,10 +2,10 @@
 
 Input: data/raw/barrio_abajo/Data_S1_Barrio_Abajo_tree_inventory.xlsx
        (genbiodiv/BarrioAbajoTrees_v4, census 2023)
-Outputs in public/trees/:
+Outputs in data/processed/barrio_abajo_2023/ (insumo intermedio del ETL unificado):
   barrio_abajo_trees.geojson   1.256 points (WGS84) with species + traits
   species.json                 81-species catalogue (abundance, form, origin, ...)
-  stats.json                   summary used by the UI
+  stats.json                   summary
 
 Run with: uv run --with openpyxl --with pandas --with geopandas python scripts/prepare_trees.py
 """
@@ -24,7 +24,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw" / "barrio_abajo"
-OUT = ROOT / "public" / "trees"
+OUT = ROOT / "data" / "processed" / "barrio_abajo_2023"
 OUT.mkdir(parents=True, exist_ok=True)
 XLSX = RAW / "Data_S1_Barrio_Abajo_tree_inventory.xlsx"
 

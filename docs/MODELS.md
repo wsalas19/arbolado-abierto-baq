@@ -4,7 +4,7 @@
 
 | Zona | Fuente | Modelo 3D |
 | :--- | :--- | :--- |
-| **Barrio Abajo** (dentro del polígono) | Censo 2023, 1.256 individuos (`public/trees/barrio_abajo_trees.geojson`) | Modelo de la **especie** del punto: `sp` → `species.json` → `model` (slug) → `models/out/<slug>.glb` |
+| **Barrio Abajo** (dentro del polígono) | Registro unificado (`public/censo/trees.json`, `public/censo/species.json`) | Modelo de la **especie** del punto: `sp` → `species.json` → `model` (slug) → `models/out/<slug>.glb` |
 | **Resto de Barranquilla** (fuera del polígono) | Inventario ciudad 2017, 78.819 puntos sin especie (`green-bq/data/raw/arboles.geojson`) | **1 solo modelo genérico de copa redonda**: `models/out/generico_redondo.glb` |
 
 Los puntos del censo están georreferenciados y visibles en el mapa (círculos por forma de vida).
@@ -73,6 +73,6 @@ Las **12 especies dominantes** (Lotes A, B y C) están completas y aprobadas (ve
 
 El censo proviene de `genbiodiv/BarrioAbajoTrees_v4` (Data S1, 2023). Se cuenta con autorización
 de uno de los investigadores que recolectó los datos; además, el mismo inventario está publicado
-en iNaturalist, por lo que no hay brecha de licencia al publicarlo. `public/trees/` (GeoJSON
+en iNaturalist, por lo que no hay brecha de licencia al publicarlo. `public/censo/` (registro unificado
 derivado, `species.json` y `stats.json`) se versiona en el repo junto con la atribución al
 estudio original.

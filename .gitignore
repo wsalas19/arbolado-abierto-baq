@@ -9,3 +9,6 @@ data/*.pdf
 
 
 .cloudflare/
+
+data/processed/
+scripts/__pycache__/

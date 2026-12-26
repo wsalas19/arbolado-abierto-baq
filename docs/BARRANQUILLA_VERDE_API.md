@@ -186,3 +186,13 @@ Script: `scripts/prepare_bv_trees.py` (`uv run --with shapely --no-project pytho
     usa un índice espacial en rejilla de 150 m para consultar solo los candidatos cercanos a la
     cámara (sin recorrer los ~38,5k árboles en cada frame); se mantiene el tope de 520
     instancias cercanas y la carga de modelos por especie.
+
+## Unificación final (2026-12-26)
+
+`scripts/prepare_arbolado_abierto.py` deja un solo registro y catálogo en `public/censo/`:
+39.412 árboles (1.256 del censo Barrio Abajo 2023 + 38.156 de Barranquilla Verde 2026),
+180 especies identificadas (+36 árboles sin identificar), `trees.json` columnar compacto de
+1,70 MB (262 KB gzip), `species.json`, `stats.json`, `meta.json` y la máscara de cobertura.
+Los antiguos `public/trees/` y `public/bv/` se retiraron; `scripts/prepare_trees.py` y
+`scripts/prepare_bv_trees.py` quedan como etapas intermedias en `data/processed/` (ignorado
+por git). Ver `docs/DATA_STORAGE.md` para la comparación JSON estático vs D1 vs WASM.

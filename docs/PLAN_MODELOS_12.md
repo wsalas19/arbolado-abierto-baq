@@ -2,7 +2,7 @@
 
 Especies que concentran el **75,2 %** del censo de Barrio Abajo (945 de 1.256 individuos).
 Cada especie tendrá su archivo `models/species/<slug>.sculta` (el `slug` ya existe en
-`public/trees/species.json`) y su GLB en `models/out/<slug>.glb`.
+`public/censo/species.json`) y su GLB en `models/out/<slug>.glb`.
 
 ## 1. Criterios comunes
 

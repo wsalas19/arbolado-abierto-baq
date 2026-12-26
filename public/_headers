@@ -9,7 +9,7 @@
 /context/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
-/trees/*
+/censo/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 # HTML entry point always revalidates.

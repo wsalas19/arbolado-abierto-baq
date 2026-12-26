@@ -3,10 +3,11 @@
 Catálogo y visualización 3D de los árboles de Barranquilla. **Piloto: Barrio Abajo**
 (localidad Norte - Centro Histórico, ~85,9 ha).
 
-Incluye el **contexto urbano 3D** (edificios, vías, agua y zonas verdes) y el censo de árboles
-de Barrio Abajo (1.256 registros, 2023) renderizado en 3D sobre el mapa. Proyecto inspirado en
-los hallazgos de [`genbiodiv/BarrioAbajoTrees_v4`](https://github.com/genbiodiv/BarrioAbajoTrees_v4);
-los datos precisos del arbolado provienen de iNaturalist.org.
+Incluye el **contexto urbano 3D** (edificios, vías, agua y zonas verdes) y el **censo total de
+Arbolado Abierto** (39.412 árboles, 180 especies identificadas) que unifica el censo de Barrio
+Abajo 2023 con el censo de Barranquilla Verde 2026 (Fases 1 y 2). Proyecto inspirado en los
+hallazgos de [`genbiodiv/BarrioAbajoTrees_v4`](https://github.com/genbiodiv/BarrioAbajoTrees_v4);
+los datos precisos del arbolado provienen de iNaturalist.org y de la EPA Barranquilla Verde.
 
 ## Stack
 
@@ -14,10 +15,10 @@ los datos precisos del arbolado provienen de iNaturalist.org.
   la paleta del proyecto). Sin API keys.
 - **Vite + TypeScript**, sin framework de UI.
 - Capas propias de contexto en `public/context/` (GeoJSON): límite de Barrio Abajo, zonas
-  verdes, cuerpos de agua y máscara gris con borde degradado fuera de Barrio Abajo, generadas por
-  `scripts/prepare_context.py`.
-- **Censo de árboles de Barrio Abajo** (1.256 individuos, 81 especies, 2023) georreferenciado en
-  `public/trees/barrio_abajo_trees.geojson` + catálogo `species.json` + capa de puntos en el mapa.
+  verdes, cuerpos de agua y máscara gris degradada fuera del enclosure de cobertura arbórea.
+- **Censo total de Arbolado Abierto** en `public/censo/`: `trees.json` (registro columnar
+  compacto de 39.412 árboles, 1,7 MB), `species.json` (catálogo unificado de 180 especies),
+  `stats.json` y `meta.json`; capa de puntos única en el mapa.
 - **Árboles 3D** (`src/trees3d.ts`): capa personalizada de MapLibre con Three.js (`CustomLayerInterface`)
   que instancia los GLB por especie (`sp → species.json → model → slug`) alrededor de la cámara y
   usa `generico_redondo.glb` como respaldo. Se activa/desactiva con el toggle **“Árboles 3D”**.
@@ -45,13 +46,17 @@ index.html              UI del piloto (panel de capas, controles de cámara)
 src/main.ts             MapLibre, estilo recoloreado, capas de contexto, popups, toggles
 src/trees3d.ts          capa Three.js de árboles 3D instanciados por especie
 src/styles.css          estilos del panel, capas y popups
-public/context/         barrio, verde, agua, máscara degradada, meta.json (datos del piloto)
-public/trees/           censo procesado (GeoJSON, species.json, stats.json)
+public/context/         barrio, verde, agua, máscara degradada, meta.json (contexto)
+public/censo/           censo total unificado (trees.json, species.json, stats.json, meta.json)
 public/previews/        previews isométricos PNG transparente (13 modelos: 12 especies + genérico)
 models/                 genérico de copa redonda + carpeta para modelos por especie (Sculta)
 scripts/prepare_context.py
-scripts/prepare_trees.py
+scripts/prepare_trees.py              censo Barrio Abajo 2023 -> data/processed/barrio_abajo_2023/
+scripts/fetch_bv_arbolado.py          descarga Barranquilla Verde 2026 -> data/raw/barranquilla_verde/
+scripts/prepare_bv_trees.py           normalización intermedia -> data/processed/bv_2026/
+scripts/prepare_arbolado_abierto.py   ETL del censo total unificado -> public/censo/
 data/raw/               capas crudas (ignoradas por git)
+data/processed/         insumos intermedios del ETL (ignorados por git)
 docs/PILOT.md           decisiones y próximos pasos
 docs/MODELS.md          catálogo, referencias y plan de modelos 3D por especie
 docs/ECOSYSTEM_SERVICES.md  servicios ecosistémicos por especie y panorama del censo
@@ -72,10 +77,11 @@ archive/threejs-v0/     prototipo Three.js anterior (contexto/árboles ciudad)
 - [x] Modelos 3D Lote C: Tabebuia rosea, Terminalia catappa, Ceiba pentandra — **12 especies dominantes completas** (75,2 % del censo)
 - [x] Integración 3D en el mapa de Barrio Abajo: capa Three.js instanciada por especie + toggle “Árboles 3D”
 - [x] Catálogo lateral de especies (drawer) con preview isométrico transparente, conteo y servicios ecosistémicos
-- [x] Máscara gris con transición gradual fuera de Barrio Abajo (la data sensada solo está disponible en el piloto)
 - [x] Filtro por servicios ecosistémicos (frutal, sombra, perenne/caducifolio, nativa, medicinal…) que filtra puntos y árboles 3D
 - [x] Panel de filtros colapsable en móvil (hoja inferior) y atribución del mapa reubicada
-- [x] Capa urbana Barranquilla Verde 2026 (37.263 árboles fuera de Barrio Abajo) y nuevo enclosure de cobertura con máscara gris degradada
+- [x] Filtros y capas persistentes en la URL (`capas`, `servicios`) con respaldo en `localStorage`; logo integrado en el panel
+- [x] Unificación del censo total (39.412 árboles, 180 especies identificadas): catálogo único, cuentas por especie, capa de puntos única y 3D con índice espacial
+- [x] Enclosure de cobertura arbórea (3.353 ha) y máscara gris degradada fuera de él
 - [x] Investigación de servicios ecosistémicos por especie (frutal, sombra, perenne/caducifolio, nativa, polinizadores, dispersión) en [`docs/ECOSYSTEM_SERVICES.md`](docs/ECOSYSTEM_SERVICES.md)
 - [ ] Modelos de las 69 especies menores
 - [ ] Nube de 78.819 árboles sin clasificar renderizada con el modelo genérico
@@ -87,7 +93,8 @@ Ver [`docs/PILOT.md`](docs/PILOT.md) y [`docs/MODELS.md`](docs/MODELS.md).
 
 ## Licencia del censo
 
-El censo viene de `genbiodiv/BarrioAbajoTrees_v4` (censo 2023, Barrio Abajo). Se usa con
-autorización de uno de los investigadores del estudio y el mismo inventario está publicado en
-iNaturalist. `public/trees/` se versiona con atribución al estudio original. La capa de contexto
-urbano usa datos de MiCiudad / Alcaldía de Barranquilla y `green-bq`.
+El censo total integra `genbiodiv/BarrioAbajoTrees_v4` (censo 2023, Barrio Abajo; usado con
+autorización de uno de los investigadores y publicado en iNaturalist) y el censo arbóreo
+2026 de la EPA Barranquilla Verde (Observatorio Ambiental, Fases 1 y 2). `public/censo/` se
+versiona con atribución a ambas fuentes. La capa de contexto urbano usa datos de MiCiudad /
+Alcaldía de Barranquilla y `green-bq`.

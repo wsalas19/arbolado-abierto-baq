@@ -1,6 +1,6 @@
 # Servicios ecosistémicos por especie — Barrio Abajo (piloto)
 
-Investigación derivada del censo de árboles de Barrio Abajo (2023, 1.256 individuos, 81 especies)
+Investigación derivada del censo de árboles de Barrio Abajo (2023, 1.256 individuos, 81 especies). El catálogo unificado actual tiene 180 especies identificadas; los rasgos y servicios de esta hoja se conservan para las 81 especies del censo 2023
 y de la hoja de rasgos `CaracteristicasEspecies` de Data S1
 (`genbiodiv/BarrioAbajoTrees_v4`), complementada con referencias externas para las especies dominantes.
 
@@ -104,7 +104,7 @@ traduce en sombra densa.
 
 ## Uso en el catálogo
 
-`public/trees/species.json` incluye por especie `services` (food, shade, foliage, native,
+`public/censo/species.json` incluye por especie `services` (food, shade, foliage, native,
 medicinal, ornamental, timber, dye, invasive, pollinators, dispersal, charismatic, longevity,
 tags). El drawer **Catálogo de especies** muestra las etiquetas principales (frutal, sombra,
 perenne/caducifolio, nativa/exótica, usos) y permite filtrar escribiendo, por ejemplo,

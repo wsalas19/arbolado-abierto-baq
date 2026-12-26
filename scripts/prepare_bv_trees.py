@@ -1,7 +1,7 @@
 """ETL del censo arbóreo de Barranquilla Verde (Fases 1 y 2, 2026-10) -> capa estática.
 
 Fuente cruda: data/raw/barranquilla_verde/ (descargada por scripts/fetch_bv_arbolado.py).
-Salida en public/bv/ (separada de public/trees/, que es el censo de Barrio Abajo 2023):
+Salida intermedia en data/processed/bv_2026/ (normalización usada por el ETL unificado).
   barrio_abajo_trees.geojson   árboles BV dentro del polígono de Barrio Abajo
   species.json                 catálogo normalizado del subconjunto de Barrio Abajo
   species_total.json           tabla total de especies normalizadas de toda la ciudad
@@ -29,11 +29,11 @@ from shapely.prepared import prep
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw" / "barranquilla_verde"
-OUT = ROOT / "public" / "bv"
+OUT = ROOT / "data" / "processed" / "bv_2026"
 CONTEXT = ROOT / "public" / "context"
 BARRIO_GEOJSON = CONTEXT / "barrio_abajo.geojson"
-EXISTING_SPECIES = ROOT / "public" / "trees" / "species.json"
-EXISTING_TREES = ROOT / "public" / "trees" / "barrio_abajo_trees.geojson"
+EXISTING_SPECIES = ROOT / "data" / "processed" / "barrio_abajo_2023" / "species.json"
+EXISTING_TREES = ROOT / "data" / "processed" / "barrio_abajo_2023" / "barrio_abajo_trees.geojson"
 MASK_OUT = CONTEXT / "mask_fuera_cobertura.geojson"
 
 LON0 = -74.7828
@@ -246,6 +246,29 @@ COMMON_NAMES: dict[str, str] = {
     "Erythroxylum coca": "Coca",
     "Erythroxylum novogranatense": "Coca colombiana",
     "Ficus microcarpa": "Ficus de la India",
+    "Allamanda cathartica": "Copa de oro",
+    "Bixa orellana": "Achiote",
+    "Bougainvillea glabra": "Bugambilia",
+    "Bursera graveolens": "Aceitilla",
+    "Bursera tomentosa": "Copal",
+    "Carica papaya": "Papaya",
+    "Citrus x latifolia": "Limonero",
+    "Citrus x limon": "Limonero",
+    "Cnidoscolus aconitifolius": "Mala mujer",
+    "Copernicia tectorum": "Palma de cera",
+    "Elaeis oleifera": "Palma oleífera",
+    "Eucalyptus globulus": "Eucalipto",
+    "Ficus aurea": "Higuerón",
+    "Hibiscus x archeri": "Hibisco",
+    "Jatropha gossypiifolia": "Tua-tua",
+    "Jatropha multifida": "Planta de coral",
+    "Leucophyllum frutescens": "Cenizo",
+    "Platycladus orientalis": "Árbol de la vida",
+    "Plectrocarpa arborea": "Guayacán de bola",
+    "Plumeria alba": "Alhelí blanco",
+    "Plumeria obtusa": "Frangipani blanco",
+    "Pseuderanthemum carruthersii": "Pseuderantemo",
+    "Roystonea oleracea": "Palmera real",
     "Gardenia jasminoides": "Gardenia asiática",
     "Hymenaea courbaril": "Algarrobo",
     "Inga edulis": "Guamo",
@@ -742,7 +765,7 @@ def main():
             "speciesTotal": "species_total.json",
             "stats": "stats.json",
         },
-        "nota": "Dataset independiente del censo 2023 en public/trees/; no lo sobrescribe ni se mezcla con él.",
+        "nota": "Insumo intermedio de normalización; el registro público unificado se genera con scripts/prepare_arbolado_abierto.py.",
     }
 
     def write(name: str, obj):
