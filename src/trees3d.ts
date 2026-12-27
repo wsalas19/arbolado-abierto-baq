@@ -6,6 +6,7 @@ import {
   type CustomRenderMethodInput,
   type Map as MapLibreMap,
 } from 'maplibre-gl';
+import type { Theme } from './theme';
 
 // Each `<slug>.glb` in models/out/ is emitted as a hashed asset by Vite.
 const MODEL_FILES = import.meta.glob('../models/out/*.glb', {
@@ -188,6 +189,9 @@ export class Trees3DLayer implements CustomLayerInterface {
   private renderer: THREE.WebGLRenderer | null = null;
   private scene: THREE.Scene | null = null;
   private camera: THREE.Camera | null = null;
+  private hemisphere: THREE.HemisphereLight | null = null;
+  private sun: THREE.DirectionalLight | null = null;
+  private theme: Theme = 'light';
   private batches: SpeciesBatch[] = [];
   private planted: PlantedTree[] = [];
   private grid = new Map<number, PlantedTree[]>();
@@ -218,6 +222,22 @@ export class Trees3DLayer implements CustomLayerInterface {
     this.map?.triggerRepaint();
   }
 
+  setTheme(theme: Theme) {
+    this.theme = theme;
+    this.applyLighting();
+    this.map?.triggerRepaint();
+  }
+
+  private applyLighting() {
+    if (!this.hemisphere || !this.sun) return;
+    const dark = this.theme === 'dark';
+    this.hemisphere.color.setHex(dark ? 0xbcd8c6 : 0xfff8ea);
+    this.hemisphere.groundColor.setHex(dark ? 0x24332c : 0x77836a);
+    this.hemisphere.intensity = dark ? 2.25 : 2.4;
+    this.sun.color.setHex(dark ? 0xd7e6dc : 0xfff1d8);
+    this.sun.intensity = dark ? 2.0 : 2.2;
+  }
+
   private emitStats() {
     if (!this.planted.length) return;
     let withModel = 0;
@@ -236,10 +256,11 @@ export class Trees3DLayer implements CustomLayerInterface {
     this.anchor = { x: anchor.x, y: anchor.y, unitsPerMeter: anchor.meterInMercatorCoordinateUnits() };
     this.camera = new THREE.Camera();
     this.scene = new THREE.Scene();
-    this.scene.add(new THREE.HemisphereLight(0xfff8ea, 0x77836a, 2.4));
-    const sun = new THREE.DirectionalLight(0xfff1d8, 2.2);
-    sun.position.set(-0.45, 0.55, 1);
-    this.scene.add(sun);
+    this.hemisphere = new THREE.HemisphereLight(0xfff8ea, 0x77836a, 2.4);
+    this.sun = new THREE.DirectionalLight(0xfff1d8, 2.2);
+    this.sun.position.set(-0.45, 0.55, 1);
+    this.scene.add(this.hemisphere, this.sun);
+    this.applyLighting();
 
     this.renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
     this.renderer.autoClear = false;
@@ -267,6 +288,8 @@ export class Trees3DLayer implements CustomLayerInterface {
     this.scene = null;
     this.camera = null;
     this.map = null;
+    this.hemisphere = null;
+    this.sun = null;
   }
 
   render(_gl: WebGL2RenderingContext, args: CustomRenderMethodInput) {

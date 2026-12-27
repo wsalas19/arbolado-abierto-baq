@@ -883,6 +883,271 @@ a:focus-visible {
   color: var(--ink-3);
 }
 
+/* ---------------------------------------------------------- theme toggle */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: var(--card);
+  backdrop-filter: blur(16px) saturate(1.2);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--green);
+}
+
+.theme-toggle svg {
+  display: block;
+}
+
+.theme-toggle .icon-sun {
+  display: none;
+}
+
+html[data-theme='dark'] .theme-toggle .icon-moon {
+  display: none;
+}
+
+html[data-theme='dark'] .theme-toggle .icon-sun {
+  display: block;
+}
+
+/* ------------------------------------------------------------ dark theme */
+html[data-theme='dark'] {
+  --sand: #101713;
+  --sand-light: #17211b;
+  --ink: #f1eadc;
+  --ink-2: #c2ccc1;
+  --ink-3: #8e9c91;
+  --line: rgba(241, 234, 220, 0.14);
+  --line-strong: rgba(241, 234, 220, 0.28);
+  --green: #84c99d;
+  --green-bright: #9ad7b0;
+  --coral: #f08a67;
+  --gold: #e4b75c;
+  --card: rgba(24, 34, 28, 0.9);
+  --card-solid: #18221c;
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+html[data-theme='dark'] .loading__bar {
+  background: rgba(241, 234, 220, 0.14);
+}
+
+html[data-theme='dark'] .loading__logo {
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme='dark'] .pilot-tag {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #1f3a2c;
+  color: #d6eadc;
+}
+
+html[data-theme='dark'] .panel,
+html[data-theme='dark'] .viewbar,
+html[data-theme='dark'] .catalog-btn,
+html[data-theme='dark'] .theme-toggle {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme='dark'] .panel__logo {
+  filter: brightness(0) invert(1);
+  opacity: 0.94;
+}
+
+html[data-theme='dark'] .panel__toggle,
+html[data-theme='dark'] .drawer__close {
+  background: rgba(241, 234, 220, 0.08);
+  color: var(--ink-2);
+}
+
+html[data-theme='dark'] .panel__toggle:hover,
+html[data-theme='dark'] .drawer__close:hover {
+  background: rgba(241, 234, 220, 0.15);
+}
+
+html[data-theme='dark'] .panel__badge {
+  color: #101713;
+}
+
+html[data-theme='dark'] .catalog-btn span {
+  background: rgba(132, 201, 157, 0.16);
+  color: var(--green);
+}
+
+html[data-theme='dark'] .layer__dot {
+  filter: brightness(1.35) saturate(1.1);
+}
+
+html[data-theme='dark'] .layer .switch {
+  background: rgba(241, 234, 220, 0.2);
+}
+
+html[data-theme='dark'] .layer input:checked + .switch {
+  background: var(--green);
+}
+
+html[data-theme='dark'] .layer input:checked + .switch::after {
+  background: #101713;
+}
+
+html[data-theme='dark'] .btn:hover {
+  background: rgba(241, 234, 220, 0.08);
+}
+
+html[data-theme='dark'] .filter-status {
+  background: rgba(132, 201, 157, 0.12);
+}
+
+html[data-theme='dark'] .drawer-backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme='dark'] .drawer {
+  border-left-color: rgba(255, 255, 255, 0.1);
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme='dark'] .drawer__search input {
+  background: #111a15;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html[data-theme='dark'] .drawer__search input::placeholder {
+  color: var(--ink-3);
+}
+
+html[data-theme='dark'] .drawer__search input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(132, 201, 157, 0.16);
+}
+
+html[data-theme='dark'] .species-card {
+  background: #1d2821;
+  border-color: var(--line);
+}
+
+html[data-theme='dark'] .species-card__thumb {
+  background: #111a15;
+}
+
+html[data-theme='dark'] .species-card__thumb img {
+  mix-blend-mode: normal;
+  filter: brightness(1.85) saturate(1.1);
+}
+
+html[data-theme='dark'] .chip[aria-pressed='true'] {
+  background: var(--green);
+  border-color: var(--green);
+  color: #101713;
+}
+
+html[data-theme='dark'] .chip--food {
+  --chip-bg: rgba(228, 183, 92, 0.2);
+  --chip-ink: #f0cf8a;
+}
+
+html[data-theme='dark'] .chip--shade,
+html[data-theme='dark'] .chip--native {
+  --chip-bg: rgba(132, 201, 157, 0.16);
+  --chip-ink: #a6dcb9;
+}
+
+html[data-theme='dark'] .chip--foliage {
+  --chip-bg: rgba(160, 178, 166, 0.16);
+  --chip-ink: #bfd0c4;
+}
+
+html[data-theme='dark'] .chip--exotic {
+  --chip-bg: rgba(190, 176, 150, 0.16);
+  --chip-ink: #d3c7b1;
+}
+
+html[data-theme='dark'] .chip--medicinal {
+  --chip-bg: rgba(240, 138, 103, 0.18);
+  --chip-ink: #f3aa8c;
+}
+
+html[data-theme='dark'] .chip--ornamental {
+  --chip-bg: rgba(186, 155, 214, 0.18);
+  --chip-ink: #cfb4e6;
+}
+
+html[data-theme='dark'] .chip--warning {
+  --chip-bg: rgba(236, 110, 95, 0.2);
+  --chip-ink: #f5a59a;
+}
+
+html[data-theme='dark'] .svc-tag {
+  background: rgba(241, 234, 220, 0.1);
+  color: var(--ink-2);
+}
+
+html[data-theme='dark'] .svc-tag--food {
+  background: rgba(228, 183, 92, 0.2);
+  color: #f0cf8a;
+}
+
+html[data-theme='dark'] .svc-tag--shade,
+html[data-theme='dark'] .svc-tag--native {
+  background: rgba(132, 201, 157, 0.16);
+  color: #a6dcb9;
+}
+
+html[data-theme='dark'] .svc-tag--foliage {
+  background: rgba(160, 178, 166, 0.16);
+  color: #bfd0c4;
+}
+
+html[data-theme='dark'] .svc-tag--exotic {
+  background: rgba(190, 176, 150, 0.16);
+  color: #d3c7b1;
+}
+
+html[data-theme='dark'] .svc-tag--medicinal {
+  background: rgba(240, 138, 103, 0.18);
+  color: #f3aa8c;
+}
+
+html[data-theme='dark'] .svc-tag--ornamental {
+  background: rgba(186, 155, 214, 0.18);
+  color: #cfb4e6;
+}
+
+html[data-theme='dark'] .svc-tag--warning {
+  background: rgba(236, 110, 95, 0.2);
+  color: #f5a59a;
+}
+
+html[data-theme='dark'] .maplibregl-popup-content {
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme='dark'] .maplibregl-ctrl-attrib {
+  background: rgba(24, 34, 28, 0.86) !important;
+  color: var(--ink-2);
+}
+
+html[data-theme='dark'] .maplibregl-ctrl-attrib a {
+  color: var(--ink-2);
+}
+
+html[data-theme='dark'] .maplibregl-ctrl-attrib-button {
+  filter: invert(0.85);
+}
+
 /* ------------------------------------------------------------- responsive */
 
 
@@ -911,6 +1176,11 @@ a:focus-visible {
     padding: 7px 10px;
     gap: 6px;
     font-size: 11px;
+  }
+
+  .theme-toggle {
+    width: 34px;
+    height: 34px;
   }
 
   /* Compact bottom sheet: collapsed by default so the map stays navigable. */

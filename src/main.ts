@@ -5,8 +5,11 @@ import './styles.css';
 import { Map as MapLibreMap, Popup, type ExpressionSpecification, type LayerSpecification, type StyleSpecification } from 'maplibre-gl';
 import type { FeatureCollection, Geometry } from 'geojson';
 import { Trees3DLayer } from './trees3d';
+import { currentTheme, initTheme, onThemeChange, type Theme } from './theme';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+initTheme();
 
 const HOME = { center: [-74.7828, 10.9905] as [number, number], zoom: 15.5, pitch: 58, bearing: -24 };
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
@@ -171,21 +174,25 @@ function setLoading(text: string) {
   if (el) el.textContent = text;
 }
 
-async function loadStyle(): Promise<StyleSpecification | string> {
+type StylePaint = Record<string, unknown>;
+type PaintProperty = Parameters<MapLibreMap['setPaintProperty']>[1];
+type PaintValue = Parameters<MapLibreMap['setPaintProperty']>[2];
+
+async function loadStyle(): Promise<StyleSpecification | null> {
   try {
     const res = await fetch(STYLE_URL);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const style = (await res.json()) as StyleSpecification;
-    retint(style);
+    retintLight(style);
     return style;
   } catch (err) {
     console.warn('Estilo base sin personalizar; se usa Liberty directo.', err);
-    return STYLE_URL;
+    return null;
   }
 }
 
-/** Warm-paper palette so OpenFreeMap matches the Arbolado Abierto BAQ UI. */
-function retint(style: StyleSpecification) {
+/** Warm-paper palette so OpenFreeMap matches the Arbolado Abierto BAQ light theme. */
+function retintLight(style: StyleSpecification) {
   const find = (id: string) => style.layers.find((l) => l.id === id);
   const paint = (id: string, patch: Record<string, unknown>) => {
     const layer = find(id);
@@ -236,6 +243,229 @@ function retint(style: StyleSpecification) {
       if (typeof p['fill-extrusion-color'] === 'string') p['fill-extrusion-color'] = '#e9e1d2';
     }
   }
+}
+
+/** Night palette for the Liberty style: same layer roles, forest-ink tones and legible labels. */
+function darkPaintForLayer(layer: LayerSpecification): StylePaint {
+  const paint = ('paint' in layer && layer.paint ? layer.paint : {}) as StylePaint;
+  const patch: StylePaint = {};
+  const set = (prop: string, value: unknown) => {
+    if (prop in paint) patch[prop] = value;
+  };
+  const id = layer.id;
+
+  switch (id) {
+    case 'background':
+      set('background-color', '#101713');
+      break;
+    case 'park':
+      set('fill-color', '#1c372a');
+      set('fill-opacity', 0.72);
+      break;
+    case 'park_outline':
+      set('line-color', 'rgba(56, 96, 72, 0.55)');
+      break;
+    case 'landcover_wood':
+      set('fill-color', '#1d3a2a');
+      set('fill-opacity', 0.55);
+      break;
+    case 'landcover_grass':
+      set('fill-color', '#234330');
+      set('fill-opacity', 0.36);
+      break;
+    case 'landcover_sand':
+      set('fill-color', '#3a3524');
+      break;
+    case 'landuse_residential':
+      set('fill-color', [
+        'interpolate',
+        ['linear'],
+        ['zoom'],
+        9,
+        'hsla(150, 18%, 11%, 0.72)',
+        12,
+        'hsla(150, 20%, 12%, 0.5)',
+      ]);
+      break;
+    case 'landuse_pitch':
+    case 'landuse_track':
+      set('fill-color', '#1c3428');
+      break;
+    case 'landuse_cemetery':
+      set('fill-color', '#213b2c');
+      break;
+    case 'landuse_hospital':
+      set('fill-color', '#24302b');
+      break;
+    case 'landuse_school':
+      set('fill-color', '#253a2d');
+      break;
+    case 'water':
+    case 'waterway_river':
+      set('fill-color', '#1a4b56');
+      set('line-color', '#1a4b56');
+      break;
+    case 'waterway_other':
+    case 'waterway_tunnel':
+      set('line-color', '#245b66');
+      break;
+    case 'aeroway_fill':
+      set('fill-color', '#1c2923');
+      break;
+    case 'aeroway_runway':
+    case 'aeroway_taxiway':
+      set('line-color', '#2e4037');
+      break;
+    case 'building':
+      set('fill-color', '#24342c');
+      set('fill-outline-color', [
+        'interpolate',
+        ['linear'],
+        ['zoom'],
+        13,
+        'hsla(150, 12%, 55%, 0.28)',
+        14,
+        'hsl(150, 12%, 38%)',
+      ]);
+      break;
+    case 'building-3d':
+      set('fill-extrusion-color', '#24342c');
+      set('fill-extrusion-opacity', 0.9);
+      break;
+    case 'road_area_pattern':
+      set('fill-color', '#1c2923');
+      break;
+    case 'boundary_3':
+      set('line-color', '#34463c');
+      break;
+    case 'boundary_2':
+    case 'boundary_disputed':
+      set('line-color', '#5a6c61');
+      break;
+    case 'waterway_line_label':
+      set('text-color', '#79b8cc');
+      set('text-halo-color', 'rgba(8, 18, 20, 0.8)');
+      break;
+    case 'water_name_point_label':
+    case 'water_name_line_label':
+      set('text-color', '#8fc7d6');
+      set('text-halo-color', 'rgba(8, 18, 20, 0.8)');
+      break;
+    case 'poi_transit':
+      set('text-color', '#9dc2dd');
+      set('text-halo-color', '#101713');
+      break;
+    case 'highway-name-path':
+      set('text-color', '#8e9e92');
+      set('text-halo-color', '#101713');
+      break;
+    case 'highway-name-minor':
+    case 'highway-name-major':
+      set('text-color', '#9eada2');
+      break;
+    case 'label_other':
+    case 'label_state':
+      set('text-color', '#c2ccc1');
+      set('text-halo-color', '#101713');
+      break;
+    case 'label_village':
+    case 'label_town':
+    case 'label_city':
+    case 'label_city_capital':
+    case 'label_country_1':
+    case 'label_country_2':
+    case 'label_country_3':
+      set('text-color', '#f1eadc');
+      set('text-halo-color', '#0c120f');
+      break;
+  }
+
+  if (id.endsWith('_casing')) {
+    set('line-color', '#0a100d');
+  } else if (/^(tunnel|road|bridge)_/.test(id)) {
+    const tunnel = id.startsWith('tunnel_');
+    if (id.includes('rail')) set('line-color', tunnel ? '#26352e' : '#2c3d34');
+    else if (id.endsWith('_motorway') || id.endsWith('_motorway_link')) set('line-color', tunnel ? '#4a3d2a' : '#6a5335');
+    else if (id.endsWith('_trunk_primary')) set('line-color', tunnel ? '#3d3627' : '#574a33');
+    else if (id.endsWith('_secondary_tertiary') || id.endsWith('_link')) set('line-color', tunnel ? '#34342a' : '#46402f');
+    else if (id.endsWith('_minor') || id.endsWith('_street')) set('line-color', tunnel ? '#22322a' : '#2c3d34');
+    else set('line-color', tunnel ? '#1d2b24' : '#22312a');
+  }
+
+  if (layer.type === 'fill-extrusion' && id !== 'building-3d' && typeof paint['fill-extrusion-color'] === 'string') {
+    patch['fill-extrusion-color'] = '#24342c';
+  }
+  if (id === 'airport' || (layer.type === 'symbol' && id.startsWith('poi_'))) {
+    set('text-color', '#a9b8ad');
+    set('text-halo-color', '#101713');
+  }
+
+  return patch;
+}
+
+function applyDarkToStyle(style: StyleSpecification, theme: Theme): StyleSpecification {
+  if (theme !== 'dark') return style;
+  for (const layer of style.layers) {
+    if (!('paint' in layer) || !layer.paint) continue;
+    Object.assign(layer.paint, darkPaintForLayer(layer));
+  }
+  return style;
+}
+
+/** Switches base style layers live, restoring the light values stored in `baseStyle`. */
+function applyBaseTheme(map: MapLibreMap, baseStyle: StyleSpecification, theme: Theme) {
+  for (const layer of baseStyle.layers) {
+    if (!('paint' in layer) || !layer.paint || !map.getLayer(layer.id)) continue;
+    const light = layer.paint as StylePaint;
+    const dark = darkPaintForLayer(layer);
+    for (const prop of Object.keys(dark)) {
+      map.setPaintProperty(
+        layer.id,
+        prop as PaintProperty,
+        (theme === 'dark' ? dark[prop] : light[prop]) as PaintValue
+      );
+    }
+  }
+}
+
+/** Census, context and mask layers that sit on top of the base style. */
+function applyPilotTheme(map: MapLibreMap, theme: Theme) {
+  const dark = theme === 'dark';
+  const set = (id: string, prop: PaintProperty, value: unknown) => {
+    if (map.getLayer(id)) map.setPaintProperty(id, prop, value as PaintValue);
+  };
+
+  set('pilot-barrio-fill', 'fill-color', dark ? '#84c99d' : '#2f6b4a');
+  set('pilot-barrio-fill', 'fill-opacity', dark ? 0.1 : 0.07);
+  set(
+    'pilot-verde-fill',
+    'fill-color',
+    dark
+      ? ['match', ['get', 'capa'], 'Corredor verde', '#4c8f63', '#3c7c5c']
+      : ['match', ['get', 'capa'], 'Corredor verde', '#7fb069', '#5f9a66']
+  );
+  set('pilot-verde-fill', 'fill-opacity', dark ? 0.6 : 0.55);
+  set('pilot-verde-fill', 'fill-outline-color', dark ? 'rgba(132, 201, 157, 0.55)' : 'rgba(47, 107, 74, 0.45)');
+  set('pilot-agua-fill', 'fill-color', dark ? '#2b6d79' : '#7fb6bb');
+  set('pilot-agua-fill', 'fill-opacity', dark ? 0.82 : 0.75);
+  set('pilot-agua-fill', 'fill-outline-color', dark ? 'rgba(130, 205, 215, 0.5)' : 'rgba(56, 120, 128, 0.5)');
+  set('pilot-barrio-outline', 'line-color', dark ? '#93d6ac' : '#1f5138');
+
+  for (const layer of map.getStyle()?.layers ?? []) {
+    if (layer.id.startsWith('pilot-mask-fuera-')) {
+      map.setPaintProperty(layer.id, 'fill-color', dark ? '#070b09' : '#767c78');
+    }
+  }
+
+  set('trees-census', 'circle-stroke-color', dark ? '#0e1612' : '#fbf7ee');
+  set(
+    'trees-census',
+    'circle-color',
+    dark
+      ? ['match', ['get', 'form'], 'Palm', '#3aa99b', 'Shrub', '#d7a34c', 'Grass', '#a8bb63', '#63b586']
+      : ['match', ['get', 'form'], 'Palm', '#1f7a6e', 'Shrub', '#c08a34', 'Grass', '#8a9a4c', '#2f6b4a']
+  );
+  set('trees-census', 'circle-opacity', dark ? 0.95 : 0.92);
 }
 
 function buildTreeFeatures(census: CensusCompact, speciesByName: Map<string, SpeciesEntry>): FeatureCollection {
@@ -468,7 +698,8 @@ async function boot() {
   setupPanelToggle();
 
   setLoading('Cargando el estilo del mapa…');
-  const style = await loadStyle();
+  const baseStyle = await loadStyle();
+  const style = baseStyle ? applyDarkToStyle(structuredClone(baseStyle), currentTheme()) : STYLE_URL;
 
   const map = new MapLibreMap({
     container: 'map',
@@ -486,7 +717,15 @@ async function boot() {
   map.on('error', (e) => console.warn('Mapa:', e?.error?.message ?? String(e)));
 
   let trees3d: Trees3DLayer | null = null;
+  let mapReady = false;
   const trees3dInput = document.querySelector<HTMLInputElement>('input[data-layer="arboles3d"]');
+
+  onThemeChange((theme) => {
+    if (!mapReady) return;
+    if (baseStyle) applyBaseTheme(map, baseStyle, theme);
+    applyPilotTheme(map, theme);
+    trees3d?.setTheme(theme);
+  });
 
   const setLayerVisibility = (layer: string, visible: boolean) => {
     const vis = visible ? 'visible' : 'none';
@@ -509,7 +748,12 @@ async function boot() {
   };
 
   map.on('load', () => {
+    mapReady = true;
+    const theme = currentTheme();
+    if (baseStyle) applyBaseTheme(map, baseStyle, theme);
     trees3d = addContextLayers(map, meta, mask, census, species);
+    applyPilotTheme(map, theme);
+    trees3d.setTheme(theme);
     for (const input of layerInputs) {
       setLayerVisibility(input.dataset.layer!, input.checked);
     }
