@@ -18,12 +18,8 @@
   line-height: 1;
 }
 
-.legal-head .eyebrow {
-  margin-bottom: 10px;
-}
-
 .legal-head__meta {
-  margin-top: 14px;
+  margin-top: 12px;
   font-size: 12px;
   color: var(--ink-3);
 }
@@ -84,7 +80,7 @@
 
 .legal-content strong {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .legal-content a:not(.btn) {

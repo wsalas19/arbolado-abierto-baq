@@ -630,7 +630,7 @@ function bindLayerPopups(map: MapLibreMap) {
       if (id === 'pilot-verde-fill') {
         html = `<strong>${escapeHtml(String(p.nombre || 'Zona verde'))}</strong><br /><span>${escapeHtml(
           String(p.capa || '')
-        )}${p.tipo ? ` · ${escapeHtml(String(p.tipo))}` : ''}</span>`;
+        )}${p.tipo ? `, ${escapeHtml(String(p.tipo))}` : ''}</span>`;
       } else if (id === 'pilot-agua-fill') {
         html = `<strong>${escapeHtml(String(p.nombre || 'Cuerpo de agua'))}</strong>`;
       } else if (id === 'trees-census') {
@@ -640,19 +640,21 @@ function bindLayerPopups(map: MapLibreMap) {
         if (p.form) metaBits.push(FORM_ES[String(p.form)] || String(p.form));
         if (p.origin && p.origin !== 'Unknown') metaBits.push(ORIGIN_ES[String(p.origin)] || String(p.origin));
         if (p.family) metaBits.push(escapeHtml(String(p.family)));
-        if (metaBits.length) lines.push(`<span>${metaBits.join(' · ')}</span>`);
+        if (metaBits.length) lines.push(`<span>${metaBits.join(', ')}</span>`);
         const sizeBits: string[] = [];
         if (p.h != null) sizeBits.push(`Altura ~${p.h} m`);
         if (p.dbh != null) sizeBits.push(`DAP ${p.dbh} cm`);
-        if (sizeBits.length) lines.push(`<span>${sizeBits.join(' · ')}</span>`);
+        if (sizeBits.length) lines.push(`<span>${sizeBits.join(', ')}</span>`);
         const healthBits: string[] = [];
         if (p.estado) healthBits.push(`Estado: ${escapeHtml(String(p.estado))}`);
         if (p.riesgo && p.riesgo !== 'sin_dato') {
           healthBits.push(`Riesgo: ${escapeHtml(RISK_ES[String(p.riesgo)] || String(p.riesgo))}`);
         }
-        if (healthBits.length) lines.push(`<span>${healthBits.join(' · ')}</span>`);
-        const place = [p.barrio, p.empl].filter(Boolean).map(String).join(' · ');
-        if (place) lines.push(`<span>${escapeHtml(place)}</span>`);
+        if (healthBits.length) lines.push(`<span>${healthBits.join(', ')}</span>`);
+        const placeBits: string[] = [];
+        if (p.barrio) placeBits.push(displayBarrio(String(p.barrio)));
+        if (p.empl) placeBits.push(displayEmpl(String(p.empl)));
+        if (placeBits.length) lines.push(`<span>${escapeHtml(placeBits.join(', '))}</span>`);
         html = lines.join('<br />');
       }
       popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
@@ -662,6 +664,21 @@ function bindLayerPopups(map: MapLibreMap) {
 
 function escapeHtml(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function displayBarrio(value: string) {
+  const minor = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e']);
+  return value
+    .toLowerCase()
+    .split(/\s+/)
+    .map((word, i) =>
+      i > 0 && minor.has(word) ? word : word.replace(/^[a-záéíóúüñ]/, (ch) => ch.toUpperCase())
+    )
+    .join(' ');
+}
+
+function displayEmpl(value: string) {
+  return value.replace(/^[A-Za-z]+ - /, '');
 }
 
 async function boot() {
@@ -690,8 +707,8 @@ async function boot() {
   $('count-trees').textContent = numberFmt.format(census.count);
   const areaHa = Math.round(censusMeta.cobertura?.areaHa ?? 0);
   $('panel-coverage').textContent =
-    `${numberFmt.format(census.count)} árboles y ${species.length} especies identificadas en cerca de ${numberFmt.format(areaHa)} ha ` +
-    'con datos de fuentes confiables para la clasificación taxonómica y el registro georreferenciado; el resto del territorio se muestra atenuado en gris.';
+    `${numberFmt.format(census.count)} árboles y ${species.length} especies en cerca de ${numberFmt.format(areaHa)} ha ` +
+    'con datos de fuentes confiables para la clasificación taxonómica y el registro georreferenciado.';
   $('count-verde').textContent = String(meta.verde);
   $('count-agua').textContent = String(meta.agua);
   setupCatalog(species);
@@ -881,7 +898,7 @@ function setupServiceFilters(
     .map(({ tag, cls }) => {
       const matches = species.filter((s) => (s.services?.tags ?? []).includes(tag));
       const individuals = matches.reduce((sum, s) => sum + (s.abundance || 0), 0);
-      const title = `${matches.length} especies · ${numberFmt.format(individuals)} individuos`;
+      const title = `${matches.length} especies, ${numberFmt.format(individuals)} individuos`;
       return `<button type="button" class="chip chip--${cls}" data-tag="${tag}" aria-pressed="false" title="${title}">${tag}</button>`;
     })
     .join('');
@@ -915,7 +932,7 @@ function setupServiceFilters(
 
     countTrees.textContent = numberFmt.format(total);
     statusEl.hidden = !isFiltered;
-    summaryEl.textContent = `${numberFmt.format(total)} árboles · ${matched.length} especies`;
+    summaryEl.textContent = `${numberFmt.format(total)} árboles, ${matched.length} especies`;
     syncBadge();
   };
 
@@ -952,12 +969,15 @@ function setupCatalog(species: SpeciesEntry[]) {
   const closeBtn = $<HTMLButtonElement>('catalog-close');
   const filterInput = $<HTMLInputElement>('catalog-filter');
   const list = $('catalog-list');
+  const moreBtn = $<HTMLButtonElement>('catalog-more');
   const countEl = $('catalog-count');
   const summaryEl = $('catalog-summary');
+  const PAGE_SIZE = 20;
+  let shown = PAGE_SIZE;
 
   const total = species.reduce((sum, s) => sum + (s.abundance || 0), 0);
   countEl.textContent = String(species.length);
-  summaryEl.textContent = `${species.length} especies · ${numberFmt.format(total)} individuos identificados`;
+  summaryEl.innerHTML = `<span>${species.length} especies</span> <span>${numberFmt.format(total)} individuos identificados</span>`;
 
   const norm = (s: string) =>
     s
@@ -990,15 +1010,20 @@ function setupCatalog(species: SpeciesEntry[]) {
 
     if (!visible.length) {
       list.innerHTML = `<p class="catalog-empty">Sin resultados para «${esc(filterInput.value.trim())}».</p>`;
+      moreBtn.hidden = true;
       return;
     }
     list.innerHTML = visible
+      .slice(0, shown)
       .map((s) => {
         const hasModel = MODELS_WITH_ISO_PREVIEW.has(s.model);
         const preview = hasModel ? s.model : FALLBACK_PREVIEW;
         const form = FORM_ES[s.form ?? ''] ?? s.form ?? '';
-        const height = typeof s.matHeightM === 'number' ? ` · ${String(s.matHeightM).replace('.', ',')} m` : '';
-        const fallbackTag = hasModel ? '' : ' · silueta genérica';
+        const metaParts = [`<span>${esc(form)}</span>`];
+        if (typeof s.matHeightM === 'number') {
+          metaParts.push(`<span>${String(s.matHeightM).replace('.', ',')} m</span>`);
+        }
+        if (!hasModel) metaParts.push('<span>copa genérica</span>');
         const tags = (s.services?.tags ?? []).slice(0, 6);
         const tagsHtml = tags.length
           ? `<div class="species-card__services">${tags
@@ -1012,7 +1037,7 @@ function setupCatalog(species: SpeciesEntry[]) {
           <div class="species-card__body">
             <h3 class="species-card__name"><em>${esc(s.name)}</em></h3>
             <p class="species-card__common">${esc(s.common || s.family || 'Sin nombre común')}</p>
-            <p class="species-card__meta">${esc(form)}${height}${fallbackTag}</p>
+            <p class="species-card__meta">${metaParts.join(' ')}</p>
             ${tagsHtml}
           </div>
           <div class="species-card__count">
@@ -1022,6 +1047,7 @@ function setupCatalog(species: SpeciesEntry[]) {
         </article>`;
       })
       .join('');
+    moreBtn.hidden = visible.length <= shown;
   };
 
   let isOpen = false;
@@ -1040,7 +1066,15 @@ function setupCatalog(species: SpeciesEntry[]) {
   toggleBtn.addEventListener('click', () => setOpen(!isOpen));
   closeBtn.addEventListener('click', () => setOpen(false));
   backdrop.addEventListener('click', () => setOpen(false));
-  filterInput.addEventListener('input', render);
+  moreBtn.addEventListener('click', () => {
+    shown += PAGE_SIZE;
+    render();
+    if (moreBtn.hidden) list.focus();
+  });
+  filterInput.addEventListener('input', () => {
+    shown = PAGE_SIZE;
+    render();
+  });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && isOpen) {
       setOpen(false);

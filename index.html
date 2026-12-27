@@ -51,23 +51,20 @@
           <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.5A8.5 8.5 0 0 1 9.5 3.8 8.5 8.5 0 1 0 20.2 14.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
           <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         </button>
-        <a class="btn btn--primary" href="/visor/">Abrir el visor</a>
+        <a class="btn btn--ghost" href="/visor/">Abrir el visor</a>
       </nav>
     </header>
 
     <main id="contenido">
       <section class="hero">
         <div class="hero__copy">
-          <p class="eyebrow">Censo abierto de arbolado urbano · Barranquilla</p>
           <h1>El arbolado urbano de Barranquilla, árbol por árbol.</h1>
           <p class="hero__lede">
             Reunimos en un solo registro el censo de Barrio Abajo (2023) y el censo de
-            Barranquilla Verde (2026): <strong>38.519 árboles</strong> y
-            <strong>178 especies identificadas</strong> en cerca de 3.353 ha con registro
-            georreferenciado.
+            Barranquilla Verde (2026), con cada árbol georreferenciado.
           </p>
           <div class="hero__actions">
-            <a class="btn btn--primary btn--lg" href="/visor/">Explorar el mapa 3D</a>
+            <a class="btn btn--primary btn--lg" href="/visor/">Abrir el visor</a>
             <a class="btn btn--ghost btn--lg" href="#censo">Ver el censo en cifras</a>
           </div>
         </div>
@@ -114,8 +111,7 @@
 
       <section class="section" id="herramientas">
         <div class="section__head">
-          <p class="eyebrow">Qué puedes hacer</p>
-          <h2>Un mapa para explorar, no solo para mirar.</h2>
+          <h2>Herramientas del visor</h2>
         </div>
         <div class="tools">
           <article class="tool-card">
@@ -129,8 +125,8 @@
             <div>
               <h3>Mapa interactivo</h3>
               <p>
-                Explora los puntos por forma de vida (árbol, palmera, arbusto, herbácea) y abre
-                cada árbol para ver especie, altura, estado, riesgo, barrio y emplazamiento.
+                Muestra los puntos por forma de vida (árbol, palmera, arbusto, herbácea); al abrir
+                cada árbol se ven especie, altura, estado, riesgo, barrio y emplazamiento.
               </p>
             </div>
           </article>
@@ -146,8 +142,8 @@
             <div>
               <h3>Catálogo de especies</h3>
               <p>
-                178 especies identificadas con nombre científico y común, conteo total, silueta
-                isométrica y servicios ecosistémicos cuando el censo los registra.
+                Especies con nombre científico y común, conteo total, silueta isométrica y
+                servicios ecosistémicos cuando el censo los registra.
               </p>
             </div>
           </article>
@@ -192,14 +188,14 @@
       <section class="section section--paper" id="censo">
         <div class="censo">
           <div class="censo__lead">
-            <p class="eyebrow">El censo en cifras</p>
-            <h2>38.519 árboles registrados. Uno por uno.</h2>
+            <h2>Cómo se armó el registro</h2>
             <p>
               El registro cruza dos censos con fechas y métodos distintos: 1.256 árboles de
               Barrio Abajo (2023) y 37.263 de Barranquilla Verde fuera de Barrio Abajo
-              (Fases 1 y 2, corte 2026-10). Los 893 registros de BV dentro del barrio se usaron
-              solo para enriquecer metadatos de 33 árboles de 2023 que coinciden en especie y
-              ubicación; no se añadieron como árboles nuevos.
+              (Fases 1 y 2, corte de octubre de 2026). Los 893 registros de Barranquilla Verde
+              dentro del barrio se usaron solo para enriquecer metadatos de 33 árboles de 2023
+              que coinciden en especie y ubicación; no se añadieron como árboles nuevos. Los
+              árboles identificados se agrupan en 50 familias.
             </p>
           </div>
 
@@ -234,21 +230,6 @@
             </ol>
           </div>
         </div>
-
-        <dl class="mini-facts">
-          <div>
-            <dt>Especies identificadas</dt>
-            <dd>178</dd>
-          </div>
-          <div>
-            <dt>Sin identificación taxonómica</dt>
-            <dd>36</dd>
-          </div>
-          <div>
-            <dt>Familias</dt>
-            <dd>50</dd>
-          </div>
-        </dl>
       </section>
 
       <section class="section" id="datos">
@@ -262,32 +243,28 @@
             loading="lazy"
           />
           <div>
-            <p class="eyebrow">Cómo leer los datos</p>
-            <h2>Lo que el censo cubre —y lo que todavía no.</h2>
+            <h2>Cobertura y límites del censo</h2>
             <ul class="limits">
               <li>
-                <strong>Cobertura parcial.</strong> El área estimada con datos de fuentes
-                confiables es de 3.353 ha: Barrio Abajo y las zonas censadas por Barranquilla
-                Verde (Norte - Centro Histórico, Suroriente y Riomar). El resto del territorio se
-                muestra atenuado en gris.
+                El área estimada con datos de fuentes confiables es de 3.353 ha: Barrio Abajo y
+                las zonas censadas por Barranquilla Verde (Norte - Centro Histórico, Suroriente y
+                Riomar). El resto del territorio se muestra atenuado en gris.
               </li>
               <li>
-                <strong>Dos fechas en un mismo registro.</strong> Los censos de 2023 y 2026
-                conviven como registros distintos, sin deduplicación espacial.
+                Los censos de 2023 y 2026 conviven como registros distintos, sin deduplicación
+                espacial.
               </li>
               <li>
-                <strong>Datos faltantes.</strong> 36 árboles no tienen identificación taxonómica y
-                no todos los registros tienen estado o riesgo. Los valores de estado y riesgo se
-                muestran solo cuando existen.
+                36 árboles no tienen identificación taxonómica y no todos los registros tienen
+                estado o riesgo; esos valores se muestran solo cuando existen.
               </li>
               <li>
-                <strong>No es un dictamen técnico.</strong> El estado y el riesgo provienen de la
-                valoración de campo de Barranquilla Verde (2026-10); no sustituyen un concepto
-                oficial para poda, tala o manejo.
+                El estado y el riesgo provienen de la valoración de campo de Barranquilla Verde
+                (octubre de 2026) y no sustituyen un dictamen técnico oficial para poda, tala o
+                manejo.
               </li>
               <li>
-                <strong>Proyecto en desarrollo.</strong> El catálogo, la normalización de nombres y
-                los modelos 3D siguen mejorando.
+                El catálogo, la normalización de nombres y los modelos 3D siguen en desarrollo.
               </li>
             </ul>
           </div>
@@ -296,7 +273,7 @@
         <div class="risk">
           <div class="risk__head">
             <h3>Riesgo registrado en el censo</h3>
-            <p>38.519 registros; 1.225 sin valoración de riesgo (incluye el censo 2023 sin cruce).</p>
+            <p>1.225 registros sin valoración de riesgo (incluye el censo 2023 sin cruce).</p>
           </div>
           <div class="risk__bar" role="img" aria-label="Distribución de riesgo: 546 severo, 17.528 moderado, 19.220 ninguno, 1.225 sin dato">
             <span class="risk__seg risk__seg--severe" style="width: 1.42%"></span>
@@ -315,30 +292,27 @@
 
       <section class="section section--paper" id="fuentes">
         <div class="section__head">
-          <p class="eyebrow">Fuentes y apertura</p>
-          <h2>Datos públicos, atribución clara.</h2>
+          <h2>Fuentes del censo</h2>
         </div>
         <div class="sources">
           <article class="source">
             <h3>Censo Barrio Abajo 2023</h3>
             <p>
-              1.256 árboles de Barrio Abajo con especie, altura, DAP y rasgos ecológicos.
+              Árboles de Barrio Abajo con especie, altura, DAP y rasgos ecológicos.
             </p>
             <a href="https://github.com/genbiodiv/BarrioAbajoTrees_v4" target="_blank" rel="noopener noreferrer">genbiodiv/BarrioAbajoTrees_v4 ↗</a>
           </article>
           <article class="source">
             <h3>Censo Barranquilla Verde 2026</h3>
             <p>
-              38.156 árboles de las Fases 1 y 2 (corte 2026-10) con estado, riesgo y concepto
-              técnico.
+              Fases 1 y 2 (corte de octubre de 2026) con estado, riesgo y concepto técnico.
             </p>
             <a href="https://observatorio.barranquillaverde.gov.co/maps" target="_blank" rel="noopener noreferrer">EPA Barranquilla Verde — Observatorio Ambiental ↗</a>
           </article>
           <article class="source">
             <h3>Modelos 3D</h3>
             <p>
-              Doce especies dominantes modeladas con Sculta; el resto usa una copa genérica.
-              Elaboración propia.
+              Elaboración propia con Sculta; las especies sin modelo usan una copa genérica.
             </p>
             <a href="https://github.com/wsalas19/arbolado-abierto-baq" target="_blank" rel="noopener noreferrer">Código y documentación en GitHub ↗</a>
           </article>
@@ -353,11 +327,10 @@
         </div>
         <div class="closing">
           <p>
-            Los datos precisos del arbolado provienen de iNaturalist y de las fuentes citadas.
-            Los árboles no son propiedades privadas del proyecto: son información pública para
-            consulta, investigación y cuidado de la ciudad.
+            Los datos del arbolado provienen de iNaturalist y de las fuentes citadas. Son
+            información pública para consulta, investigación y cuidado de la ciudad.
           </p>
-          <a class="btn btn--primary btn--lg" href="/visor/">Entrar al visor</a>
+          <a class="btn btn--ghost btn--lg" href="/visor/">Abrir el visor</a>
         </div>
       </section>
     </main>
@@ -368,8 +341,9 @@
         <span>Arbolado Abierto <em>BAQ</em></span>
       </div>
       <div class="site-footer__credits">
-        <p class="site-footer__note">Proyecto en desarrollo. Datos abiertos con atribución.</p>
-        <p class="site-footer__author">Idea y desarrollo: <a href="https://wsalas.com" target="_blank" rel="noopener noreferrer">William Salas</a> · <a href="https://github.com/wsalas19" target="_blank" rel="noopener noreferrer">GitHub @wsalas19</a></p>
+        <p class="site-footer__note">Datos abiertos con atribución.</p>
+        <p class="site-footer__author">Idea y desarrollo: <a href="https://wsalas.com" target="_blank" rel="noopener noreferrer">William Salas</a></p>
+        <p class="site-footer__author"><a href="https://github.com/wsalas19" target="_blank" rel="noopener noreferrer">GitHub: @wsalas19</a></p>
       </div>
       <nav class="site-footer__nav" aria-label="Enlaces del pie">
         <a href="/visor/">Visor</a>

@@ -66,11 +66,9 @@ a:focus-visible {
 }
 
 .kicker {
-  margin: 0 0 6px;
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--ink-3);
 }
 
@@ -161,19 +159,6 @@ a:focus-visible {
   pointer-events: auto;
 }
 
-.pilot-tag {
-  padding: 8px 13px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  background: rgba(47, 107, 74, 0.92);
-  color: #f7f2e7;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  box-shadow: var(--shadow);
-}
-
 /* ----------------------------------------------------------------- panel */
 .panel {
   position: fixed;
@@ -235,7 +220,7 @@ a:focus-visible {
   background: var(--green);
   color: #f7f2e7;
   font-size: 10px;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -434,7 +419,7 @@ a:focus-visible {
 
 .maplibregl-popup-content strong {
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .maplibregl-popup-content span {
@@ -492,7 +477,7 @@ a:focus-visible {
   background: rgba(47, 107, 74, 0.13);
   color: var(--green);
   font-size: 10.5px;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -619,7 +604,7 @@ a:focus-visible {
   background: transparent;
   color: var(--green);
   font-size: 10.5px;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -658,8 +643,8 @@ a:focus-visible {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
-  padding: 24px 22px 14px;
+  gap: 16px;
+  padding: 24px 24px 16px;
 }
 
 .drawer__head h2 {
@@ -672,7 +657,10 @@ a:focus-visible {
 }
 
 .drawer__summary {
-  margin: 6px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 8px 0 0;
   font-size: 11.5px;
   color: var(--ink-3);
 }
@@ -694,7 +682,7 @@ a:focus-visible {
 }
 
 .drawer__search {
-  padding: 0 22px 12px;
+  padding: 0 24px 12px;
 }
 
 .drawer__search input {
@@ -718,7 +706,7 @@ a:focus-visible {
 .catalog-list {
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: 4px 16px 12px 22px;
+  padding: 4px 16px 12px 24px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -785,7 +773,10 @@ a:focus-visible {
 }
 
 .species-card__meta {
-  margin: 2px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 4px 0 0;
   font-size: 10px;
   line-height: 1.35;
   color: var(--ink-3);
@@ -868,15 +859,33 @@ a:focus-visible {
   color: var(--ink-3);
 }
 
+.catalog-list:focus {
+  outline: none;
+}
+
 .catalog-empty {
   padding: 20px 6px;
   font-size: 12px;
   color: var(--ink-3);
 }
 
+.catalog-more {
+  flex: none;
+  align-self: center;
+  margin: 4px 24px 12px;
+  border-color: var(--line-strong);
+  background: var(--card-solid);
+  color: var(--ink);
+}
+
+.catalog-more:hover {
+  border-color: var(--green);
+  background: var(--card-solid);
+}
+
 .drawer__note {
   margin: 0;
-  padding: 10px 22px 14px;
+  padding: 12px 24px 16px;
   border-top: 1px solid var(--line);
   font-size: 10px;
   line-height: 1.45;
@@ -945,12 +954,6 @@ html[data-theme='dark'] .loading__bar {
 
 html[data-theme='dark'] .loading__logo {
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-}
-
-html[data-theme='dark'] .pilot-tag {
-  border-color: rgba(255, 255, 255, 0.12);
-  background: #1f3a2c;
-  color: #d6eadc;
 }
 
 html[data-theme='dark'] .panel,
@@ -1165,10 +1168,6 @@ html[data-theme='dark'] .maplibregl-ctrl-attrib-button {
     left: 10px;
     right: 10px;
     gap: 6px;
-  }
-
-  .pilot-tag {
-    display: none;
   }
 
   .catalog-btn {
