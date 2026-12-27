@@ -40,6 +40,13 @@
 /terminos/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
+# Crawler and metadata files: short cache.
+/robots.txt
+  Cache-Control: public, max-age=3600
+
+/sitemap.xml
+  Cache-Control: public, max-age=3600
+
 # Baseline hardening for every response.
 /*
   X-Content-Type-Options: nosniff

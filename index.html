@@ -14,13 +14,128 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href="https://arboladoabiertobq.wsalas.com/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Arbolado Abierto BAQ" />
+    <meta property="og:locale" content="es_CO" />
     <meta property="og:title" content="Arbolado Abierto BAQ — Censo abierto del arbolado urbano de Barranquilla" />
     <meta
       property="og:description"
       content="38.519 árboles y 178 especies identificadas. Un mapa y catálogo abierto del arbolado urbano de Barranquilla."
     />
     <meta property="og:url" content="https://arboladoabiertobq.wsalas.com/" />
-    <meta property="og:image" content="https://arboladoabiertobq.wsalas.com/landing/visor-preview.webp" />
+    <meta property="og:image" content="https://arboladoabiertobq.wsalas.com/landing/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Arbolado Abierto BAQ: censo abierto del arbolado urbano de Barranquilla, con captura del visor y las cifras 38.519 árboles, 178 especies y 3.353 ha."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Arbolado Abierto BAQ — Censo abierto del arbolado urbano de Barranquilla" />
+    <meta
+      name="twitter:description"
+      content="38.519 árboles y 178 especies identificadas. Un mapa y catálogo abierto del arbolado urbano de Barranquilla."
+    />
+    <meta name="twitter:image" content="https://arboladoabiertobq.wsalas.com/landing/og-image.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Arbolado Abierto BAQ: censo abierto del arbolado urbano de Barranquilla, con captura del visor y las cifras 38.519 árboles, 178 especies y 3.353 ha."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://arboladoabiertobq.wsalas.com/#website",
+            "url": "https://arboladoabiertobq.wsalas.com/",
+            "name": "Arbolado Abierto BAQ",
+            "description": "Censo abierto del arbolado urbano de Barranquilla: mapa 3D, catálogo de especies y datos descargables.",
+            "inLanguage": "es-CO",
+            "publisher": { "@id": "https://arboladoabiertobq.wsalas.com/#author" }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://arboladoabiertobq.wsalas.com/#author",
+            "name": "William Salas",
+            "url": "https://wsalas.com",
+            "sameAs": ["https://github.com/wsalas19"]
+          },
+          {
+            "@type": "Dataset",
+            "@id": "https://arboladoabiertobq.wsalas.com/#dataset",
+            "name": "Censo abierto del arbolado urbano de Barranquilla",
+            "alternateName": "Arbolado Abierto BAQ",
+            "description": "Registro unificado de 38.519 árboles y 178 especies identificadas en Barranquilla: 1.256 árboles de Barrio Abajo (2023) y 37.263 de Barranquilla Verde fuera de Barrio Abajo (Fases 1 y 2, corte octubre de 2026), con 50 familias y cerca de 3.353 ha de cobertura estimada.",
+            "url": "https://arboladoabiertobq.wsalas.com/",
+            "isAccessibleForFree": true,
+            "inLanguage": "es-CO",
+            "dateModified": "2026-12-27",
+            "temporalCoverage": "2023/2026",
+            "spatialCoverage": {
+              "@type": "Place",
+              "name": "Barranquilla, Colombia",
+              "address": {
+                "@type": "PostalAddress",
+                "addressLocality": "Barranquilla",
+                "addressCountry": "CO"
+              },
+              "geo": {
+                "@type": "GeoCoordinates",
+                "latitude": 10.9905,
+                "longitude": -74.7828
+              }
+            },
+            "creator": { "@id": "https://arboladoabiertobq.wsalas.com/#author" },
+            "keywords": [
+              "arbolado urbano",
+              "Barranquilla",
+              "censo de árboles",
+              "Barrio Abajo",
+              "Barranquilla Verde",
+              "datos abiertos",
+              "especies",
+              "servicios ecosistémicos"
+            ],
+            "variableMeasured": [
+              "especie",
+              "familia",
+              "altura",
+              "DAP",
+              "estado",
+              "riesgo",
+              "servicios ecosistémicos",
+              "coordenadas"
+            ],
+            "isBasedOn": [
+              "https://github.com/genbiodiv/BarrioAbajoTrees_v4",
+              "https://observatorio.barranquillaverde.gov.co/maps"
+            ],
+            "usageInfo": "https://arboladoabiertobq.wsalas.com/terminos/",
+            "distribution": [
+              {
+                "@type": "DataDownload",
+                "encodingFormat": "application/json",
+                "contentUrl": "https://arboladoabiertobq.wsalas.com/censo/trees.json",
+                "name": "Árboles del censo (JSON compacto)"
+              },
+              {
+                "@type": "DataDownload",
+                "encodingFormat": "application/json",
+                "contentUrl": "https://arboladoabiertobq.wsalas.com/censo/species.json",
+                "name": "Catálogo de especies (JSON)"
+              },
+              {
+                "@type": "DataDownload",
+                "encodingFormat": "application/json",
+                "contentUrl": "https://arboladoabiertobq.wsalas.com/censo/stats.json",
+                "name": "Estadísticas del censo (JSON)"
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <script>
       (function () {
         try {
