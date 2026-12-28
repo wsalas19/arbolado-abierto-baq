@@ -75,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
         if out.exists() and out.read_bytes() == content:
             print(f"OK: {out} matches public/censo/")
             return 0
-        print(f"DRIFT: {out} does not match public/censo/ (run npm run data:api)")
+        print(f"DRIFT: {out} does not match public/censo/ (run pnpm run data:api)")
         return 1
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(content)

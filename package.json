@@ -3,20 +3,21 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "packageManager": "pnpm@12.21.0",
   "scripts": {
     "dev": "cf dev",
     "typegen": "cf workers types",
     "typecheck:app": "tsc --noEmit -p tsconfig.json",
-    "typecheck:worker": "npm run typegen && tsc --noEmit -p tsconfig.worker.json",
+    "typecheck:worker": "pnpm run typegen && tsc --noEmit -p tsconfig.worker.json",
     "typecheck:config": "tsc --noEmit -p tsconfig.node.json",
-    "typecheck": "npm run typecheck:app && npm run typecheck:worker && npm run typecheck:config",
-    "build": "npm run typecheck && vite build",
+    "typecheck": "pnpm run typecheck:app && pnpm run typecheck:worker && pnpm run typecheck:config",
+    "build": "pnpm run typecheck && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:data": "python scripts/run_python_tests.py",
     "data:api": "python scripts/generate_static_api.py && python scripts/build_worker_catalog.py && python scripts/build_openapi.py",
     "data:api:check": "python scripts/generate_static_api.py --check && python scripts/build_worker_catalog.py --check && python scripts/build_openapi.py --check",
-    "verify": "npm run typecheck && npm test && npm run test:data && npm run data:api:check && vite build"
+    "verify": "pnpm run typecheck && pnpm test && pnpm run test:data && pnpm run data:api:check && vite build"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.2.8",
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
     "@cloudflare/vitest-plugin": "^1.13.2",
+    "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.12",
     "@types/three": "^0.180.0",
     "cf": "^1.4.0",

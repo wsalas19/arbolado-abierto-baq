@@ -26,7 +26,7 @@ const TREES_URL = '/censo/trees.json';
 const SPECIES_URL = '/censo/species.json';
 const GRID_CELL_M = 150;
 
-// Scale relative to the model's own height (see docs/PLAN_MODELOS_12.md §1).
+// Scale relative to the model's own height (see docs/MODELS.md).
 // Keep the lower bound tiny so young/small trees are not inflated to mature model size;
 // only very tall records are gently capped to avoid oversized crowns.
 const MIN_SCALE = 0.05;
