@@ -1,19 +1,46 @@
 # Privacidad y términos de uso — borrador de trabajo
 
-> Documento de planificación, no reemplaza revisión legal. Antes de publicar hay que completar
-> el responsable/contacto, confirmar el tratamiento de analítica de Cloudflare, definir las
-> licencias de contenido y validar el texto con asesoría jurídica en Colombia.
+> **Estado 2026-12-28 (fase 4):** `privacidad/index.html` y `terminos/index.html` están
+> actualizados para: Worker + Durable Object SQLite para aportes/claves/contadores, altas por
+> API key de invitación o formulario `/aportar/` (clave guardada solo en `sessionStorage` de la
+> pestaña y enviada en `Authorization: Bearer`), token de recibo mostrado una vez y consulta de
+> estado con `X-Receipt-Token`, contacto opcional cifrado (AES-256-GCM) con consentimiento,
+> retención real sin borrado automático y supresión/rectificación manual a solicitud del
+> titular, moderación (entran `pending`; aprobación manual o `auto_approve=true` solo con claves
+> `trusted` + `moderation:write`), reglas de uso de la API y licencia CC BY 4.0 de aportes
+> aceptados. **Pendiente de revisión legal antes de ampliar funciones:** completar identidad y
+> canal privado del responsable, evaluar inscripción en el RNBD si aplica, confirmar licencias
+> de datos de terceros y validar los textos con asesoría jurídica en Colombia; antes de fotos
+> en R2, notificaciones por email, formulario anónimo/Turnstile, enlace de invitación de un solo
+> uso o UI de administración habrá que actualizar de nuevo la política y los términos.
+>
+> Documento de planificación, no reemplaza revisión legal.
 
 ## 1. Qué hace hoy la app (hechos técnicos para redactar)
 
-- Es un sitio **estático** en Cloudflare Workers Static Assets: no hay login, formularios,
-  cuentas ni base de datos de usuarios.
-- No hay backend propio ni base de datos de usuarios. El censo se sirve como archivos JSON,
-  GeoJSON y glTF estáticos.
+- **Arquitectura (2026-12-28):** las páginas y el censo base (`/censo/*`, API estática
+  `/api/v1/*`) se sirven como **assets estáticos** en Cloudflare; una parte dinámica
+  (`/api/v1/health`, `/api/v1/additions`, altas, moderación, exportación y claves) corre en un
+  **Worker** con un **Durable Object SQLite** (`CensusStore`) que guarda aportes, claves API
+  (solo hashes), eventos de auditoría, contadores e idempotencia. No hay login, cuentas de
+  usuario ni formulario anónimo: las altas se aceptan por la API o por el formulario
+  `/aportar/` con una clave de invitación, entran como `pending` y se publican tras su
+  aprobación (manual o auto-aprobación controlada con claves `trusted` + `moderation:write`).
+- El contacto del aportante (nombre y correo) es **opcional** y se cifra con AES-256-GCM antes
+  de guardarse; los eventos de auditoría y las respuestas públicas nunca lo incluyen.
 - Se guardan preferencias del usuario en **`localStorage`** (`arbolado-abierto-baq:filtros:v1` y
   `arbolado-abierto-baq:tema`) y en la URL (`capas`, `servicios`) para restaurar filtros, capas y
-  tema; no son datos personales.
+  tema; no son datos personales. El formulario `/aportar/` guarda la clave de invitación solo en
+  **`sessionStorage`** de la pestaña si el usuario pulsa «Guardar en esta pestaña» (se borra con
+  «Olvidar clave» o al cerrar la pestaña), nunca en `localStorage`, URL ni HTML; el token de
+  recibo se muestra una vez y queda en memoria/campos del formulario para la consulta de estado.
 - No hay cookies propias de publicidad ni de seguimiento.
+- **Retención y supresión manual:** no hay borrado automático por tiempo. Los aportes y su
+  contacto cifrado se conservan mientras el proyecto esté activo; rechazadas/retiradas pueden
+  conservarse para auditoría/moderación. Ante una solicitud del titular, el responsable localiza
+  el alta (por `submission_id` o correo con `include_contact=true`), elimina o anonimiza
+  `contact_enc`/`payload_json`/`notes` en el DO con nota de auditoría y sin tocar el censo base
+  publicado, y responde la solicitud.
 - El mapa consulta recursos de terceros: teselas y estilos de **OpenFreeMap / OpenStreetMap**.
 - El hosting es **Cloudflare**, que por operación puede registrar logs técnicos (IP, user-agent,
   fecha/hora, recurso solicitado) por seguridad y diagnóstico.
@@ -36,8 +63,10 @@ recolectan datos de niños/as o se hace analítica con identificadores, revisar 
 1. **Responsable**: nombre del proyecto/persona natural o jurídica, NIT/cédula si aplica,
    dirección, correo de privacidad y país.
 2. **Datos que se tratan**:
-   - Directamente: ninguno (sin registro, formularios ni cuentas). Si se habilitan contacto o
-     boletín, indicar cuáles y su finalidad.
+   - Directamente: solo si el aportante usa una API key de invitación (API o `/aportar/`);
+     contacto opcional (nombre/correo cifrados) con su consentimiento; no hay cuentas ni
+     formulario anónimo. La clave de invitación se guarda solo en `sessionStorage` de la pestaña
+     si el usuario lo decide.
    - Técnicos: logs de acceso de Cloudflare (IP, user-agent, hora, URL) por seguridad.
    - Preferencias locales: filtros/capas en `localStorage` y URL; no identifican a la persona.
    - Analítica: si Cloudflare Web Analytics queda activo, indicarlo.
@@ -51,7 +80,8 @@ recolectan datos de niños/as o se hace analítica con identificadores, revisar 
    (teselas del mapa); enlaces a GitHub/iNaturalist/Barranquilla Verde. Indicar que algunos
    proveedores pueden estar fuera de Colombia y cómo se protegen.
 7. **Retención**: logs de Cloudflare según su configuración; preferencias locales hasta que el
-   usuario las borre; datos de contacto solo mientras sean necesarios.
+   usuario las borre; aportes y contacto mientras el proyecto esté activo, con supresión manual
+   a solicitud del titular (procedimiento documentado en `docs/API_OPERATIONS.md`).
 8. **Derechos del titular**: conocer, actualizar, rectificar, suprimir, revocar autorización,
    solicitar prueba, presentar queja ante la SIC; canal y tiempo de respuesta.
 9. **Seguridad**: medidas técnicas y administrativas razonables; no se almacenan datos sensibles

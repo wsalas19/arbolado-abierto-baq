@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Aportar un árbol | Arbolado Abierto BAQ</title>
+    <meta
+      name="description"
+      content="Envía un árbol nuevo al censo de Arbolado Abierto BAQ con tu clave de invitación. Revisa posibles duplicados y consulta el estado de tu aporte."
+    />
+    <meta name="theme-color" content="#ede6d6" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/logo-verde-aabq.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://arboladoabiertobq.wsalas.com/aportar/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Arbolado Abierto BAQ" />
+    <meta property="og:locale" content="es_CO" />
+    <meta property="og:title" content="Aportar un árbol | Arbolado Abierto BAQ" />
+    <meta
+      property="og:description"
+      content="Aporta un árbol al censo abierto de Barranquilla con una clave de invitación. Cada aporte queda pendiente hasta que el equipo lo revise."
+    />
+    <meta property="og:url" content="https://arboladoabiertobq.wsalas.com/aportar/" />
+    <meta property="og:image" content="https://arboladoabiertobq.wsalas.com/landing/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Arbolado Abierto BAQ: censo abierto del arbolado urbano de Barranquilla, con captura del visor y las cifras 38.519 árboles, 178 especies y 3.353 ha."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Aportar un árbol | Arbolado Abierto BAQ" />
+    <meta
+      name="twitter:description"
+      content="Aporta un árbol al censo abierto de Barranquilla con una clave de invitación. Cada aporte queda pendiente hasta que el equipo lo revise."
+    />
+    <meta name="twitter:image" content="https://arboladoabiertobq.wsalas.com/landing/og-image.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Arbolado Abierto BAQ: censo abierto del arbolado urbano de Barranquilla, con captura del visor y las cifras 38.519 árboles, 178 especies y 3.353 ha."
+    />
+    <script type="module" src="/src/aportar.ts"></script>
+  </head>
+  <body class="landing-body aportar-body">
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+    <header class="site-header">
+      <a class="site-brand" href="/">
+        <img src="/logo-aabq.png" alt="" width="34" height="34" />
+        <span>Arbolado Abierto <em>BAQ</em></span>
+      </a>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a href="/#censo">El censo</a>
+        <a href="/#datos">Cómo leer los datos</a>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Cambiar a modo oscuro" aria-pressed="false" title="Cambiar a modo oscuro">
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.5A8.5 8.5 0 0 1 9.5 3.8 8.5 8.5 0 1 0 20.2 14.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+        <a class="btn btn--ghost" href="/visor/">Abrir el visor</a>
+      </nav>
+    </header>
+
+    <main id="contenido" class="aportar-main">
+      <div class="aportar-head">
+        <h1>Aportar un árbol</h1>
+        <p class="aportar-lede">
+          Aporta un árbol al censo abierto de Barranquilla. Necesitas una clave de invitación y
+          cada aporte queda pendiente hasta que el equipo lo revise.
+        </p>
+        <p class="aportar-note">
+          Al enviar aceptas los <a href="/terminos/">términos y condiciones</a> y la
+          <a href="/privacidad/">política de privacidad</a>.
+        </p>
+      </div>
+
+      <section class="aportar-section" aria-labelledby="clave-title">
+        <h2 id="clave-title">Clave de invitación</h2>
+        <p class="field-hint" id="api-key-hint">
+          Pega la clave que recibiste. Se guarda solo en esta pestaña y se borra al cerrarla.
+        </p>
+        <div class="key-row">
+          <div class="field">
+            <label for="api-key">Clave</label>
+            <input
+              id="api-key"
+              name="api_key"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="api-key-hint api-key-status api-key-error"
+            />
+            <p class="field-error" id="api-key-error" data-error-for="apiKey"></p>
+          </div>
+          <div class="key-actions">
+            <button class="btn btn--ghost" type="button" id="save-key">Guardar en esta pestaña</button>
+            <button class="btn btn--ghost" type="button" id="forget-key">Olvidar clave</button>
+          </div>
+        </div>
+        <p class="key-status" id="api-key-status" role="status" aria-live="polite">Clave no guardada en esta pestaña.</p>
+      </section>
+
+      <form id="aportar-form" class="aportar-form" novalidate>
+        <div id="form-error-summary" class="notice notice--error" role="alert" tabindex="-1" hidden></div>
+
+        <section class="aportar-section" aria-labelledby="ubicacion-title">
+          <h2 id="ubicacion-title">Ubicación</h2>
+          <div class="grid-2">
+            <div class="field">
+              <label for="lat">Latitud <span class="req" aria-hidden="true">*</span></label>
+              <input id="lat" name="lat" type="number" step="any" inputmode="decimal" required aria-describedby="lat-hint lat-error" />
+              <p class="field-hint" id="lat-hint">Entre 10,85 y 11,10. Ej.: 10.988814</p>
+              <p class="field-error" id="lat-error" data-error-for="lat"></p>
+            </div>
+            <div class="field">
+              <label for="lon">Longitud <span class="req" aria-hidden="true">*</span></label>
+              <input id="lon" name="lon" type="number" step="any" inputmode="decimal" required aria-describedby="lon-hint lon-error" />
+              <p class="field-hint" id="lon-hint">Entre -74,95 y -74,70. Ej.: -74.780664</p>
+              <p class="field-error" id="lon-error" data-error-for="lon"></p>
+            </div>
+          </div>
+          <div id="duplicate-warning" class="notice notice--warn" role="status" aria-live="polite" hidden>
+            <p id="duplicate-message" class="notice__title">Posible duplicado. Un moderador lo revisará.</p>
+            <ul id="duplicate-list" class="duplicate-list"></ul>
+          </div>
+        </section>
+
+        <section class="aportar-section" aria-labelledby="especie-title">
+          <h2 id="especie-title">Especie</h2>
+          <div class="field">
+            <label for="species-search">Buscar especie <span class="req" aria-hidden="true">*</span></label>
+            <div class="combobox">
+              <input
+                id="species-search"
+                type="text"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="species-listbox"
+                aria-activedescendant=""
+                aria-required="true"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Nombre común, científico o familia"
+                aria-describedby="species-hint species-results species-error"
+                disabled
+              />
+              <input type="hidden" id="species" name="species" value="" />
+              <ul id="species-listbox" class="combobox-listbox" role="listbox" aria-label="Especies" hidden></ul>
+            </div>
+            <p class="field-hint" id="species-hint">O elige «Sin identificar».</p>
+            <p id="species-status" class="field-hint" role="status" aria-live="polite">Cargando especies…</p>
+            <p id="species-results" class="sr-only" role="status" aria-live="polite"></p>
+            <p class="field-error" id="species-error" data-error-for="species"></p>
+          </div>
+          <div class="grid-2">
+            <div class="field" id="common-name-field">
+              <label for="common_name">Nombre común (opcional)</label>
+              <input id="common_name" name="common_name" type="text" maxlength="80" aria-describedby="common_name-error" />
+              <p class="field-error" id="common_name-error" data-error-for="common_name"></p>
+            </div>
+            <div class="field" id="family-field">
+              <label for="family">Familia (opcional)</label>
+              <input id="family" name="family" type="text" maxlength="80" aria-describedby="family-error" />
+              <p class="field-error" id="family-error" data-error-for="family"></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="form">Forma de vida <span class="req" aria-hidden="true">*</span></label>
+            <select id="form" name="form" required aria-describedby="form-error">
+              <option value="Tree">Árbol</option>
+              <option value="Palm">Palmera</option>
+              <option value="Shrub">Arbusto</option>
+              <option value="Grass">Hierba o gramínea</option>
+            </select>
+            <p class="field-error" id="form-error" data-error-for="form"></p>
+          </div>
+        </section>
+
+        <section class="aportar-section" aria-labelledby="medidas-title">
+          <h2 id="medidas-title">Medidas y estado</h2>
+          <div class="grid-2">
+            <div class="field">
+              <label for="height_m">Altura (m)</label>
+              <input id="height_m" name="height_m" type="number" step="any" inputmode="decimal" min="0.5" max="60" aria-describedby="height_m-error" />
+              <p class="field-error" id="height_m-error" data-error-for="height_m"></p>
+            </div>
+            <div class="field">
+              <label for="dbh_cm">DAP (cm)</label>
+              <input id="dbh_cm" name="dbh_cm" type="number" step="any" inputmode="decimal" min="1" max="500" aria-describedby="dbh_cm-error" />
+              <p class="field-error" id="dbh_cm-error" data-error-for="dbh_cm"></p>
+            </div>
+            <div class="field">
+              <label for="trunk_count">Número de fustes</label>
+              <input id="trunk_count" name="trunk_count" type="number" step="1" inputmode="numeric" min="1" max="20" aria-describedby="trunk_count-error" />
+              <p class="field-error" id="trunk_count-error" data-error-for="trunk_count"></p>
+            </div>
+            <div class="field">
+              <label for="estado">Estado</label>
+              <select id="estado" name="estado" aria-describedby="estado-error">
+                <option value="">Sin dato</option>
+              </select>
+              <p class="field-error" id="estado-error" data-error-for="estado"></p>
+            </div>
+            <div class="field">
+              <label for="riesgo">Riesgo</label>
+              <select id="riesgo" name="riesgo" aria-describedby="riesgo-hint riesgo-error">
+                <option value="">Sin dato</option>
+              </select>
+              <p class="field-hint" id="riesgo-hint">Valoración visual, no es un dictamen técnico.</p>
+              <p class="field-error" id="riesgo-error" data-error-for="riesgo"></p>
+            </div>
+            <div class="field">
+              <label for="empl">Emplazamiento</label>
+              <select id="empl" name="empl">
+                <option value="">Sin dato</option>
+              </select>
+              <p class="field-error" id="empl-error" data-error-for="empl"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="aportar-section" aria-labelledby="contexto-title">
+          <h2 id="contexto-title">Contexto y notas</h2>
+          <div class="grid-2">
+            <div class="field">
+              <label for="barrio">Barrio</label>
+              <select id="barrio" name="barrio" aria-describedby="barrio-status barrio-error">
+                <option value="">Sin barrio / no indicado</option>
+              </select>
+              <p class="field-hint" id="barrio-status" role="status" aria-live="polite">Cargando barrios…</p>
+              <p class="field-error" id="barrio-error" data-error-for="barrio"></p>
+            </div>
+            <div class="field">
+              <label for="observed_at">Fecha de observación</label>
+              <input id="observed_at" name="observed_at" type="text" placeholder="AAAA-MM o AAAA-MM-DD" aria-describedby="observed_at-hint observed_at-error" />
+              <p class="field-hint" id="observed_at-hint">Formato AAAA-MM o AAAA-MM-DD; no futura y desde 2000.</p>
+              <p class="field-error" id="observed_at-error" data-error-for="observed_at"></p>
+            </div>
+            <div class="field">
+              <label for="observation_source">Método de observación</label>
+              <select id="observation_source" name="observation_source">
+                <option value="">No indicar</option>
+              </select>
+              <p class="field-error" id="observation_source-error" data-error-for="observation_source"></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="notes">Notas (opcional)</label>
+            <textarea id="notes" name="notes" rows="4" maxlength="1000" aria-describedby="notes-hint notes-error"></textarea>
+            <p class="field-hint" id="notes-hint">
+              Sin datos personales de terceros.
+              <span id="notes-count" class="counter">0/1000</span>
+            </p>
+            <p class="field-error" id="notes-error" data-error-for="notes"></p>
+          </div>
+        </section>
+
+        <section class="aportar-section" aria-labelledby="contacto-title">
+          <h2 id="contacto-title">Contacto (opcional)</h2>
+          <p class="field-hint">Opcional. Solo se usa para responder sobre este aporte; no se publica.</p>
+          <div class="grid-2">
+            <div class="field">
+              <label for="contributor_name">Nombre</label>
+              <input id="contributor_name" name="contributor_name" type="text" maxlength="80" autocomplete="name" aria-describedby="contributor_name-error" />
+              <p class="field-error" id="contributor_name-error" data-error-for="contributor_name"></p>
+            </div>
+            <div class="field">
+              <label for="contributor_email">Correo electrónico</label>
+              <input id="contributor_email" name="contributor_email" type="email" maxlength="254" autocomplete="email" aria-describedby="contributor_email-error" />
+              <p class="field-error" id="contributor_email-error" data-error-for="contributor_email"></p>
+            </div>
+          </div>
+          <div class="check-field">
+            <input id="privacy_consent" name="privacy_consent" type="checkbox" aria-describedby="privacy_consent-error" />
+            <label for="privacy_consent">Autorizo el tratamiento de mi nombre o correo para responder sobre este aporte.</label>
+          </div>
+          <p class="field-error" id="privacy_consent-error" data-error-for="privacy_consent"></p>
+        </section>
+
+        <section class="aportar-section" aria-labelledby="licencia-title">
+          <h2 id="licencia-title">Licencia y envío</h2>
+          <div class="check-field">
+            <input id="license_consent" name="license_consent" type="checkbox" required aria-describedby="license_consent-error" />
+            <label for="license_consent">
+              Acepto publicar este aporte bajo la licencia
+              <a href="/terminos/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+              <span class="req" aria-hidden="true">*</span>
+            </label>
+          </div>
+          <p class="field-error" id="license_consent-error" data-error-for="license_consent"></p>
+          <div class="form-actions">
+            <button class="btn btn--primary btn--lg" type="submit" id="submit-button">Enviar aporte</button>
+            <button class="btn btn--ghost" type="reset" id="reset-button">Limpiar formulario</button>
+          </div>
+          <p class="submit-status" id="submit-status" role="status" aria-live="polite"></p>
+        </section>
+      </form>
+
+      <section class="aportar-section receipt-panel" id="receipt-panel" aria-labelledby="receipt-title" tabindex="-1" hidden>
+        <h2 id="receipt-title">Aporte recibido</h2>
+        <p class="field-hint">
+          Guarda el token de recibo: se muestra una sola vez y sirve para consultar el estado o
+          retirar el aporte mientras siga pendiente.
+        </p>
+        <dl class="receipt-data">
+          <dt>ID</dt>
+          <dd><code id="receipt-id"></code></dd>
+          <dt>Estado</dt>
+          <dd id="receipt-status-value"></dd>
+          <dt>Creado</dt>
+          <dd id="receipt-created-at"></dd>
+          <dt>Token de recibo</dt>
+          <dd><code id="receipt-token" class="receipt-token"></code></dd>
+        </dl>
+        <div class="form-actions">
+          <button class="btn btn--ghost" type="button" id="receipt-check-status">Consultar este estado</button>
+          <button class="btn btn--ghost" type="button" id="receipt-new-submission">Aportar otro árbol</button>
+        </div>
+      </section>
+
+      <section class="aportar-section" id="estado" aria-labelledby="status-title">
+        <h2 id="status-title">Consultar estado de un aporte</h2>
+        <form id="status-form" class="status-form" novalidate>
+          <div class="grid-2">
+            <div class="field">
+              <label for="status-id">ID del aporte</label>
+              <input id="status-id" name="status_id" type="text" autocomplete="off" spellcheck="false" required aria-describedby="status-id-error" />
+              <p class="field-error" id="status-id-error"></p>
+            </div>
+            <div class="field">
+              <label for="status-token">Token de recibo</label>
+              <input id="status-token" name="status_token" type="text" autocomplete="off" spellcheck="false" required aria-describedby="status-token-error" />
+              <p class="field-error" id="status-token-error"></p>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn--ghost" type="submit" id="status-button">Consultar estado</button>
+          </div>
+          <p class="field-error" id="status-error" role="alert" tabindex="-1"></p>
+        </form>
+        <div id="status-result" class="status-result" role="status" aria-live="polite" tabindex="-1"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__brand">
+        <img src="/logo-aabq.png" alt="" width="30" height="30" />
+        <span>Arbolado Abierto <em>BAQ</em></span>
+      </div>
+      <div class="site-footer__credits">
+        <p class="site-footer__note">Datos abiertos con atribución.</p>
+        <p class="site-footer__author">Idea y desarrollo: <a href="https://wsalas.com" target="_blank" rel="noopener noreferrer">William Salas</a></p>
+        <p class="site-footer__author"><a href="https://github.com/wsalas19" target="_blank" rel="noopener noreferrer">GitHub: @wsalas19</a></p>
+      </div>
+      <nav class="site-footer__nav" aria-label="Enlaces del pie">
+        <a href="/visor/">Visor</a>
+        <a href="/aportar/">Aportar un árbol</a>
+        <a href="/privacidad/">Privacidad</a>
+        <a href="/terminos/">Términos</a>
+        <a href="https://github.com/wsalas19/arbolado-abierto-baq" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </footer>
+  </body>
+</html>

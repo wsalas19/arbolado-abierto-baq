@@ -37,7 +37,7 @@
         "description": "Términos y condiciones de uso de Arbolado Abierto BAQ: naturaleza informativa, uso permitido, propiedad intelectual, límites de los datos, atribución y ley aplicable.",
         "url": "https://arboladoabiertobq.wsalas.com/terminos/",
         "inLanguage": "es-CO",
-        "dateModified": "2026-12-27",
+        "dateModified": "2026-12-28",
         "isPartOf": {
           "@type": "WebSite",
           "name": "Arbolado Abierto BAQ",
@@ -81,7 +81,7 @@
       <div class="legal-head">
         <div>
           <h1>Términos y condiciones</h1>
-          <p class="legal-head__meta">Última actualización: 27 de diciembre de 2026</p>
+          <p class="legal-head__meta">Última actualización: 28 de diciembre de 2026</p>
         </div>
         <img
           class="legal-head__spot"
@@ -111,6 +111,14 @@
           no autorizados, realizar extracción masiva abusiva, suplantar a terceros, presentar la
           información como un servicio oficial de las entidades dueñas de los datos ni usar el
           sitio como único insumo para decisiones que requieran verificación técnica.
+        </p>
+        <p>
+          El uso de la API y de las altas ciudadanas requiere una clave de invitación personal.
+          Debes mantenerla en secreto, no incrustarla en páginas públicas y respetar los límites
+          de tasa, cuotas diarias y tamaños máximos de cuerpo. No está permitido automatizar
+          extracción abusiva, evadir límites, compartir claves ni enviar contenido malicioso o
+          engañoso. La Administración puede revocar claves y rechazar o retirar aportes que
+          incumplan estas reglas.
         </p>
 
         <h2>Contenido, propiedad intelectual y licencias</h2>
@@ -145,21 +153,45 @@
             <strong>Marcas y contenidos de terceros.</strong> Los nombres, marcas y contenidos de
             terceros pertenecen a sus titulares.
           </li>
+          <li>
+            <strong>Aportes ciudadanos aceptados.</strong> Los árboles enviados mediante la API que
+            son aprobados y publicados en el censo se licencian bajo <strong>Creative Commons
+            Atribución 4.0 Internacional (CC BY 4.0)</strong>. Al enviar un aporte declaras que los
+            datos son veraces, que tienes derecho a compartirlos y que aceptas su publicación y
+            reutilización con atribución al proyecto. Las notas internas y los datos de contacto
+            no se publican.
+          </li>
         </ul>
         <p>
           El proyecto no reclama propiedad sobre datos de terceros ni concede licencias sobre
           ellos más allá de las condiciones de sus fuentes originales.
         </p>
 
+        <h2>Aportes ciudadanos y moderación</h2>
+        <p>
+          Toda alta ciudadana entra como pendiente y solo se publica después de ser aprobada.
+          La aprobación es normalmente una revisión humana; además, las claves con
+          <code>moderation:write</code> y nivel <code>trusted</code> pueden aprobar en el mismo
+          envío con <code>auto_approve=true</code>, bajo control y responsabilidad del responsable
+          del proyecto. La moderación puede aprobar (con correcciones de campos públicos),
+          rechazar con un motivo, marcar como duplicada de un árbol existente o retirar un alta
+          que aún esté pendiente. Los aportes aprobados aparecen primero en el delta vivo de la
+          API (<code>/api/v1/additions</code>) y luego en el censo publicado tras la siguiente
+          exportación y despliegue. El equipo puede rechazar o retirar aportes y no está obligado
+          a publicar todos los envíos. No incluyas datos personales sensibles ni de terceros en
+          las notas o descripciones de los árboles.
+        </p>
+
         <h2>Exactitud y límites de uso</h2>
         <p>
           El censo tiene cobertura parcial (zona estimada de 3.353 ha con datos), reúne registros
           de 2023 y 2026 que conviven sin deduplicación espacial, incluye 36 árboles sin
-          identificación taxonómica y no todos los registros tienen estado o riesgo. Las
+          identificación taxonómica y no todos los registros tienen estado o riesgo. Los aportes
+          ciudadanos aprobados pasan por moderación manual o auto-aprobación controlada, pero su exactitud no está garantizada. Las
           valoraciones de estado y riesgo provienen de observaciones de campo del censo de
-          Barranquilla Verde y <strong>no constituyen un dictamen técnico oficial</strong> para
-          poda, tala, manejo o seguridad. Verifica siempre con la autoridad competente antes de
-          tomar decisiones.
+          Barranquilla Verde o de aportantes y <strong>no constituyen un dictamen técnico
+          oficial</strong> para poda, tala, manejo o seguridad. Verifica siempre con la autoridad
+          competente antes de tomar decisiones.
         </p>
 
         <h2>Disponibilidad y responsabilidad</h2>
@@ -199,10 +231,11 @@
         </p>
 
         <div class="legal-box">
-          Esta es una versión inicial de los términos para un proyecto en desarrollo. Las licencias
-          específicas de reutilización del código, los textos, las ilustraciones y los modelos se
-          publicarán en el repositorio; las condiciones de reutilización de los datos de terceros
-          deben confirmarse con sus entidades titulares.
+          Versión actualizada al 28 de diciembre de 2026. Los términos incorporan las reglas de uso
+          de la API, los aportes ciudadanos y su moderación, y la licencia CC BY 4.0 de los
+          aportes aceptados. Las licencias específicas del código, los textos, las ilustraciones
+          y los modelos se publicarán en el repositorio; la reutilización de datos de terceros se
+          rige por las condiciones de sus entidades titulares.
         </div>
 
         <div class="legal-actions">
@@ -225,6 +258,7 @@
       </div>
       <nav class="site-footer__nav" aria-label="Enlaces del pie">
         <a href="/visor/">Visor</a>
+        <a href="/aportar/">Aportar un árbol</a>
         <a href="/privacidad/">Privacidad</a>
         <a href="/terminos/">Términos</a>
         <a href="https://github.com/wsalas19/arbolado-abierto-baq" target="_blank" rel="noopener noreferrer">GitHub</a>

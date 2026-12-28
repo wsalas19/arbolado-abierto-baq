@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { cloudflare } from '@cloudflare/vite-plugin';
 import { defineConfig, type Plugin } from 'vite';
 
 /**
@@ -15,6 +16,7 @@ function maplibreWorkerPlugin(): Plugin {
     name: 'maplibre-worker-asset',
     apply: 'build',
     generateBundle() {
+      if (this.environment.name !== 'client') return;
       this.emitFile({
         type: 'asset',
         fileName: 'assets/maplibre-gl-worker.mjs',
@@ -28,16 +30,24 @@ export default defineConfig({
   appType: 'mpa',
   server: { host: '127.0.0.1', port: 5173 },
   optimizeDeps: { exclude: ['maplibre-gl'] },
-  plugins: [maplibreWorkerPlugin()],
+  plugins: [cloudflare(), maplibreWorkerPlugin()],
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1200,
-    rollupOptions: {
-      input: {
-        landing: fileURLToPath(new URL('./index.html', import.meta.url)),
-        visor: fileURLToPath(new URL('./visor/index.html', import.meta.url)),
-        privacidad: fileURLToPath(new URL('./privacidad/index.html', import.meta.url)),
-        terminos: fileURLToPath(new URL('./terminos/index.html', import.meta.url)),
+  },
+  environments: {
+    // MPA inputs belong to the browser build only; the `ssr` environment is the Worker.
+    client: {
+      build: {
+        rollupOptions: {
+          input: {
+            landing: fileURLToPath(new URL('./index.html', import.meta.url)),
+            visor: fileURLToPath(new URL('./visor/index.html', import.meta.url)),
+            privacidad: fileURLToPath(new URL('./privacidad/index.html', import.meta.url)),
+            terminos: fileURLToPath(new URL('./terminos/index.html', import.meta.url)),
+            aportar: fileURLToPath(new URL('./aportar/index.html', import.meta.url)),
+          },
+        },
       },
     },
   },

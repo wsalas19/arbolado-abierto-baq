@@ -37,7 +37,7 @@
         "description": "Política de tratamiento de la información y aviso de privacidad de Arbolado Abierto BAQ: datos técnicos, almacenamiento local, derechos del titular y canal de atención.",
         "url": "https://arboladoabiertobq.wsalas.com/privacidad/",
         "inLanguage": "es-CO",
-        "dateModified": "2026-12-27",
+        "dateModified": "2026-12-28",
         "isPartOf": {
           "@type": "WebSite",
           "name": "Arbolado Abierto BAQ",
@@ -81,7 +81,7 @@
       <div class="legal-head">
         <div>
           <h1>Política de privacidad</h1>
-          <p class="legal-head__meta">Última actualización: 27 de diciembre de 2026</p>
+          <p class="legal-head__meta">Última actualización: 28 de diciembre de 2026</p>
         </div>
         <img
           class="legal-head__spot"
@@ -96,10 +96,12 @@
         <h2>Resumen</h2>
         <p>
           Arbolado Abierto BAQ es un sitio informativo y abierto sobre el arbolado urbano de
-          Barranquilla. No tiene cuentas de usuario, formularios, compras ni base de datos de
-          personas: para usar el visor no necesitas registrarte ni entregar datos personales. Esta
-          política explica qué información técnica se trata, para qué se usa y cómo ejercer tus
-          derechos como titular.
+          Barranquilla. No tiene cuentas de usuario, compras ni formulario público anónimo: para
+          usar el visor no necesitas registrarte ni entregar datos personales. Las altas de árboles
+          solo se reciben mediante la API o el formulario <code>/aportar/</code> con una clave de
+          invitación y pasan por moderación; el
+          contacto (nombre y correo) es opcional y se guarda cifrado. Esta política explica qué
+          información se trata, para qué se usa y cómo ejercer tus derechos como titular.
         </p>
 
         <h2>Responsable del tratamiento</h2>
@@ -121,7 +123,12 @@
             <code>arbolado-abierto-baq:filtros:v1</code> y <code>arbolado-abierto-baq:tema</code>) y
             en los parámetros de la URL (<code>capas</code> y <code>servicios</code>) para que
             puedas volver al mismo estado o compartir una vista. No identifican a la persona ni se
-            envían al servidor.
+            envían al servidor. En el formulario <code>/aportar/</code>, la clave de invitación que
+            escribes se guarda solo en <code>sessionStorage</code> de esa pestaña si pulsas
+            «Guardar en esta pestaña» (nunca en <code>localStorage</code>, en la URL ni en el
+            HTML), y se borra con «Olvidar clave» o al cerrar la pestaña. El token de recibo se
+            muestra una sola vez y, si decides consultar el estado, queda en la memoria de la
+            página y en los campos del formulario.
           </li>
           <li>
             <strong>Registros técnicos del hosting.</strong> El sitio se aloja en Cloudflare, que
@@ -146,42 +153,76 @@
             incluyen nombres de personas, correos, documentos ni datos de contacto de quienes
             participaron en los censos.
           </li>
+          <li>
+            <strong>Aportes ciudadanos, formulario y claves API.</strong> Quien recibe una clave de
+            invitación puede enviar altas de árboles mediante la API o el formulario
+            <code>/aportar/</code>. En el formulario, la clave se guarda solo en
+            <code>sessionStorage</code> de la pestaña si el usuario pulsa «Guardar en esta
+            pestaña», se borra con «Olvidar clave» o al cerrar la pestaña, y nunca se guarda en
+            <code>localStorage</code>, en la URL ni en el HTML; el token de recibo se muestra una
+            sola vez y, si el usuario consulta el estado, permanece en la memoria de la página y en
+            los campos del formulario. Se tratan: el identificador de la clave
+            (solo se guarda un hash HMAC-SHA-256 con un secreto del servidor, nunca la clave en
+            claro), etiqueta, permisos, nivel, fechas de creación, vencimiento, revocación y último
+            uso; los datos del árbol aportado, notas y estado de moderación; el token de recibo
+            (guardado solo como hash) para consultar el estado; y, si se envía, el nombre y correo
+            de contacto, cifrados con AES-256-GCM antes de guardarse. Los eventos de auditoría
+            (alta, aprobación, rechazo, duplicado, retiro, exportación) no incluyen datos de
+            contacto. Para límites de uso se calcula un hash diario con HMAC de la IP de origen:
+            no se persiste la dirección IP cruda. Los datos viven en Durable Objects SQLite de
+            Cloudflare.
+          </li>
         </ul>
 
         <h2>Finalidades y base legal</h2>
         <p>
           La información técnica se usa para operar, asegurar y diagnosticar el sitio, recordar tus
-          preferencias de visualización y atender consultas o reclamos. El tratamiento se rige por
-          la Ley 1581 de 2012 y por los principios de legalidad, finalidad, libertad, veracidad,
-          transparencia, acceso y circulación restringida, seguridad y confidencialidad. No
-          vendemos, alquilamos ni cedemos datos personales a terceros con fines comerciales.
+          preferencias de visualización, gestionar claves y altas ciudadanas, aplicar límites de
+          uso y moderación, y atender consultas o reclamos. El contacto opcional del aportante se
+          trata con su consentimiento únicamente para gestionar y moderar el aporte y responder
+          sobre él. El tratamiento se rige por la Ley 1581 de 2012 y por los principios de
+          legalidad, finalidad, libertad, veracidad, transparencia, acceso y circulación
+          restringida, seguridad y confidencialidad. No vendemos, alquilamos ni cedemos datos
+          personales a terceros con fines comerciales.
         </p>
 
         <h2>Cookies y almacenamiento local</h2>
         <p>
           No usamos cookies propias de publicidad ni de seguimiento. Las preferencias de
-          visualización quedan en tu dispositivo y puedes borrarlas desde la configuración o los
-          datos de navegación de tu navegador; también puedes quitar los parámetros de la URL. El
-          proveedor de alojamiento puede usar cookies técnicas estrictamente necesarias para la
-          seguridad del servicio.
+          visualización quedan en tu dispositivo (<code>localStorage</code> y URL) y puedes
+          borrarlas desde la configuración o los datos de navegación de tu navegador; también
+          puedes quitar los parámetros de la URL. En el formulario <code>/aportar/</code>, la clave de
+          invitación se conserva solo en <code>sessionStorage</code> de esa pestaña si decides
+          guardarla y se descarta con «Olvidar clave» o al cerrarla. El proveedor de alojamiento puede usar cookies
+          técnicas estrictamente necesarias para la seguridad del servicio.
         </p>
 
         <h2>Terceros y transferencias internacionales</h2>
         <p>
-          Cloudflare, Inc. presta el alojamiento y la red de entrega de contenido, y OpenFreeMap y
-          OpenStreetMap suministran el mapa base. Estos proveedores pueden tratar datos técnicos
-          fuera de Colombia conforme a sus propias políticas y acuerdos de tratamiento. El
-          responsable no transfiere bases de datos personales propias. Si accedes a enlaces
-          externos (GitHub, iNaturalist, EPA Barranquilla Verde u otros), se aplican las políticas
-          de esos sitios.
+          Cloudflare, Inc. presta el alojamiento, la red de entrega de contenido y el
+          almacenamiento de los aportes en Durable Objects SQLite (con cifrado en reposo de la
+          plataforma), y OpenFreeMap y OpenStreetMap suministran el mapa base. Estos proveedores
+          pueden tratar datos técnicos fuera de Colombia conforme a sus propias políticas y
+          acuerdos de tratamiento. El responsable no transfiere bases de datos personales propias
+          ni vende datos. Si accedes a enlaces externos (GitHub, iNaturalist, EPA Barranquilla
+          Verde u otros), se aplican las políticas de esos sitios.
         </p>
 
         <h2>Retención</h2>
         <p>
-          Las preferencias locales permanecen en tu navegador hasta que las borres. Los registros
-          técnicos del hosting se conservan según la configuración de Cloudflare. Las solicitudes
-          que recibamos se conservan solo durante el tiempo necesario para atenderlas y cumplir
-          las obligaciones legales aplicables. No mantenemos una base de datos propia de titulares.
+          Las preferencias locales permanecen en tu navegador hasta que las borres y los
+          registros técnicos del hosting se conservan según la configuración de Cloudflare. Las
+          altas ciudadanas y su contacto opcional cifrado se conservan mientras el proyecto esté
+          activo; las altas rechazadas o retiradas pueden conservarse para auditoría y moderación.
+          El contacto de aportes aprobados se conserva hasta que se atienda una solicitud de
+          supresión. Puedes solicitar la supresión o rectificación de tus datos por el canal de
+          atención: el responsable aplica entonces un procedimiento manual de supresión (localiza
+          el alta por su identificador o correo, elimina o anonimiza el contacto cifrado y los
+          datos asociados que correspondan y deja constancia en la auditoría, sin modificar el
+          censo base publicado). Los registros técnicos de idempotencia vencen a las 24 horas y
+          los contadores de límite de uso se purgan periódicamente. Las solicitudes que recibamos
+          se conservan solo durante el tiempo necesario para atenderlas y cumplir las obligaciones
+          legales aplicables.
         </p>
 
         <h2>Derechos del titular</h2>
@@ -211,30 +252,34 @@
 
         <h2>Seguridad</h2>
         <p>
-          Aplicamos medidas técnicas y administrativas razonables para proteger el sitio. Es un
-          sitio estático que no almacena credenciales ni datos sensibles; ninguna medida ofrece
-          seguridad absoluta.
+          Aplicamos medidas técnicas y administrativas razonables para proteger el sitio. No hay
+          contraseñas de usuarios; las claves API se guardan solo como hash con un secreto del
+          servidor, el contacto opcional se cifra con AES-256-GCM y las notas se muestran
+          escapadas. El sitio estático se sirve sin cómputo en el borde y los datos de aportes
+          viven en Durable Objects SQLite de Cloudflare. Ninguna medida ofrece seguridad
+          absoluta.
         </p>
 
         <h2>Menores de edad</h2>
         <p>
           El sitio no está dirigido a niños, niñas y adolescentes y no recolecta datos de menores
-          de edad de forma intencional. No hay formularios, cuentas ni comunicación directa desde
-          la aplicación.
+          de edad de forma intencional. No hay cuentas ni formulario anónimo; el formulario
+          <code>/aportar/</code> exige una clave de invitación y el contacto es opcional.
         </p>
 
         <h2>Vigencia y cambios</h2>
         <p>
-          Esta política rige a partir del 27 de diciembre de 2026. Si cambian las funcionalidades
+          Esta política rige a partir del 28 de diciembre de 2026. Si cambian las funcionalidades
           del proyecto o la normativa aplicable, se publicará una nueva versión en esta página con
           la fecha de actualización; los cambios sustanciales se comunicarán antes de aplicarlos.
         </p>
 
         <div class="legal-box">
-          Esta versión se ajustó a la Ley 1581 de 2012 y al Decreto 1074 de 2015. Es un documento
-          de un proyecto en desarrollo: si en el futuro se agregan formularios, boletines, cuentas
-          o analítica con identificadores, la política se actualizará antes de habilitar esas
-          funciones.
+          Esta versión (28 de diciembre de 2026) se ajustó a la Ley 1581 de 2012 y al Decreto
+          1074 de 2015 e incorpora el tratamiento de aportes ciudadanos por API key, contacto
+          opcional cifrado y recepción de estados. Es un documento de un proyecto en desarrollo:
+          si en el futuro se agregan fotos, boletines, cuentas, un formulario anónimo o analítica
+          con identificadores, la política se actualizará antes de habilitar esas funciones.
         </div>
 
         <div class="legal-actions">
@@ -257,6 +302,7 @@
       </div>
       <nav class="site-footer__nav" aria-label="Enlaces del pie">
         <a href="/visor/">Visor</a>
+        <a href="/aportar/">Aportar un árbol</a>
         <a href="/privacidad/">Privacidad</a>
         <a href="/terminos/">Términos</a>
         <a href="https://github.com/wsalas19/arbolado-abierto-baq" target="_blank" rel="noopener noreferrer">GitHub</a>

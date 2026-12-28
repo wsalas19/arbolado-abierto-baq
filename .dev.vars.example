@@ -1,0 +1,15 @@
+# Local development secrets for `cf dev` / `vite`. Copy to `.dev.vars` and fill in.
+# Never commit `.dev.vars` (it is gitignored). Production values live in Workers Secrets.
+
+# HMAC pepper for API key hashes (API_KEY_PEPPER). Any long random string.
+API_KEY_PEPPER=
+
+# AES-256-GCM key for contributor contact encryption. Base64url, exactly 32 decoded bytes.
+# Generate: node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+PII_KEY_V1=
+
+# Secret for HMAC-hashing client IPs in rate limit buckets. Long random string.
+IP_HASH_SECRET=
+
+# Bootstrap key allowed to create the first admin API key (aabq_<env>_<key_id>_<secret> format).
+ADMIN_BOOTSTRAP_KEY=
