@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { sha256Hex } from '../../worker/crypto.ts';
 
 const BASE = 'https://example.com';
-const BOOTSTRAP = env.ADMIN_BOOTSTRAP_KEY;
+const BOOTSTRAP = (env as typeof env & { ADMIN_BOOTSTRAP_KEY: string }).ADMIN_BOOTSTRAP_KEY;
 const ALL_SCOPES = [
   'keys:admin',
   'trees:write',

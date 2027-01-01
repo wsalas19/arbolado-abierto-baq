@@ -110,7 +110,7 @@ describe('test bindings', () => {
     expect(env.API_KEY_PEPPER).toBe('test-api-key-pepper-not-for-production');
     expect(env.PII_KEY_V1).toBeTruthy();
     expect(env.IP_HASH_SECRET).toBe('test-ip-hash-secret-not-for-production');
-    expect(env.ADMIN_BOOTSTRAP_KEY).toBe('aabq_test_bootstrap_not_for_production');
+    expect((env as typeof env & { ADMIN_BOOTSTRAP_KEY: string }).ADMIN_BOOTSTRAP_KEY).toBe('aabq_test_bootstrap_not_for_production');
     expect(env.CORS_ALLOWED_ORIGINS).toBe('https://arboladoabiertobq.wsalas.com');
   });
 });

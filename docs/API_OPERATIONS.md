@@ -23,10 +23,11 @@ pnpm data:api                    # regenerar public/api/v1, openapi y catálogo 
 
 ## Secretos por entorno (prod y dev)
 
-Cuatro secretos (declarados en `cloudflare.config.ts`): `API_KEY_PEPPER`, `PII_KEY_V1`,
-`IP_HASH_SECRET`, `ADMIN_BOOTSTRAP_KEY`. Cada entorno tiene su propio Worker, namespace DO
-(`CENSUS_INSTANCE` `prod`/`dev`), secretos y clave admin independientes; no reutilices valores
-entre entornos.
+Tres secretos activos (declarados en `cloudflare.config.ts`): `API_KEY_PEPPER`, `PII_KEY_V1` e
+`IP_HASH_SECRET`. Cada entorno tiene su propio Worker, namespace DO (`CENSUS_INSTANCE`
+`prod`/`dev`), secretos y clave admin independientes; no reutilices valores entre entornos.
+`ADMIN_BOOTSTRAP_KEY` se retiró de ambos Workers y del binding tras crear la primera clave admin;
+mientras no exista el binding, el endpoint de bootstrap responde `401 invalid_api_key` (no 500).
 
 | Entorno | Archivo de secretos | Worker | Deploy |
 | :--- | :--- | :--- | :--- |
@@ -41,22 +42,26 @@ cf deploy --secrets-file .dev.vars.prod
 # Opción B: instalarlos en el Worker correspondiente
 cf workers secrets update PII_KEY_V1 --text "<valor>" --worker arbolado-abierto-baq-dev
 cf workers secrets update PII_KEY_V1 --text "<valor>" --worker arbolado-abierto-baq
-# repetir para API_KEY_PEPPER, IP_HASH_SECRET y ADMIN_BOOTSTRAP_KEY
+# repetir para API_KEY_PEPPER e IP_HASH_SECRET
 ```
 
 - `PII_KEY_V1`: base64url de exactamente 32 bytes aleatorios
   (`node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`).
   No se puede rotar dentro de un entorno que ya tenga contactos cifrados: rotarla exige
   re-cifrar esos datos o reiniciar/limpiar ese entorno.
-- `ADMIN_BOOTSTRAP_KEY`: valor aleatorio largo; se usa una sola vez para crear la primera clave
-  admin de cada entorno. El bootstrap solo funciona mientras `api_keys` de ese entorno esté
-  vacía; después conviene rotarla o eliminarla de ese Worker.
+- `ADMIN_BOOTSTRAP_KEY` (retirado): solo se usa una vez, en un entorno nuevo, para crear la
+  primera clave admin mientras `api_keys` esté vacía. Después se elimina el secreto del Worker y
+  el binding de `cloudflare.config.ts`; un entorno nuevo debe volver a declarar
+  `ADMIN_BOOTSTRAP_KEY: bindings.secret()` y añadir el valor a su archivo de secretos.
 
-## Bootstrap de la primera clave admin
+## Bootstrap de la primera clave admin (entornos nuevos)
 
-Mientras `api_keys` esté vacía, `POST /api/v1/admin/keys` acepta `ADMIN_BOOTSTRAP_KEY` y exige
-`tier: "trusted"` con scope `keys:admin`. Después responde `403 bootstrap_disabled`. El bootstrap
-es independiente por entorno.
+Mientras `api_keys` esté vacía y el binding `ADMIN_BOOTSTRAP_KEY` exista, `POST /api/v1/admin/keys`
+acepta ese bearer y exige `tier: "trusted"` con scope `keys:admin`. Después responde
+`403 bootstrap_disabled`. Con el binding retirado (prod y dev actuales) cualquier intento de
+bootstrap responde `401 invalid_api_key`. Para un entorno nuevo: declarar el binding en
+`cloudflare.config.ts`, añadir `ADMIN_BOOTSTRAP_KEY` a su archivo de secretos, desplegar, ejecutar
+el script de abajo y luego retirar el secreto y el binding.
 
 ### Recomendado: script local
 
@@ -70,8 +75,9 @@ node scripts/create_admin_key.mjs --env prod   # lee .dev.vars.prod → .secrets
   `https://arbolado-abierto-baq-dev.wsalas.workers.dev`), `--env-file` (`.dev.vars.prod` /
   `.dev.vars.dev`) y `--out` (`.secrets/admin-key.env` / `.secrets/admin-key-dev.env`). Los flags
   explícitos `--base-url`, `--env-file` y `--out` sobrescriben el preset.
-- Lee `ADMIN_BOOTSTRAP_KEY` del entorno si existe; si no, del `--env-file` del entorno elegido.
-  Nunca imprime ni guarda el bootstrap.
+- Lee `ADMIN_BOOTSTRAP_KEY` del entorno si existe; si no, del `--env-file` del entorno elegido
+  (solo aplica a un entorno nuevo que aún tenga el secreto/binding). Nunca imprime ni guarda el
+  bootstrap.
 - Opciones: `--dry-run` (valida y muestra la petición sanitizada sin red), `--no-save` (no
   escribe archivo), `--label <str>` (por defecto `admin-AAAA-MM-DD` en UTC), `--expires-days <n>`
   (1..3650, por defecto 365), `--no-expiry` (`expires_at: null`), `--env <prod|dev>`,
@@ -82,8 +88,8 @@ node scripts/create_admin_key.mjs --env prod   # lee .dev.vars.prod → .secrets
 - Si ya existe una clave en ese entorno, el script termina con código 2 (`403 bootstrap_disabled`);
   crea más claves con una clave admin existente.
 - Tras crear la primera clave, rota o elimina `ADMIN_BOOTSTRAP_KEY` del Worker correspondiente
-  (por ejemplo `cf workers secrets delete ADMIN_BOOTSTRAP_KEY --worker arbolado-abierto-baq-dev` y
-  `--worker arbolado-abierto-baq`) y mantenlo fuera del repo.
+  (`cf workers secrets delete ADMIN_BOOTSTRAP_KEY --worker <worker>`) y quita el binding de
+  `cloudflare.config.ts` antes del siguiente deploy. Mantenlo fuera del repo.
 
 ### Alternativa manual (curl)
 

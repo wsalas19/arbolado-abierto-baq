@@ -55,7 +55,8 @@ Seguridad:
   - ADMIN_BOOTSTRAP_KEY nunca se imprime ni se guarda; no lo compartas.
   - .secrets/ y .dev.vars.* están en .gitignore; nunca subas secretos al repo.
   - Cada entorno (prod/dev) usa secretos y clave admin independientes.
-  - Tras crear la primera clave, rota o elimina ADMIN_BOOTSTRAP_KEY del Worker.
+  - Solo para entornos nuevos: prod/dev ya tienen ADMIN_BOOTSTRAP_KEY retirado del Worker y del binding.
+  - Tras crear la primera clave, elimina ADMIN_BOOTSTRAP_KEY del Worker y de cloudflare.config.ts.
   - --dry-run no hace red; úsalo para revisar la petición antes de ejecutar.
 
 Ejemplos:
@@ -387,7 +388,7 @@ export async function main(argv = process.argv.slice(2), { env = process.env, no
     }
     console.log('');
     console.log('Siguiente paso: crea las claves de invitación/moderación con esta clave admin');
-    console.log('(ver docs/API_OPERATIONS.md). Si ya no la necesitas, rota o elimina ADMIN_BOOTSTRAP_KEY del Worker.');
+    console.log('(ver docs/API_OPERATIONS.md). Si es un entorno nuevo, elimina ADMIN_BOOTSTRAP_KEY del Worker y del binding.');
     return 0;
   }
 

@@ -85,7 +85,9 @@ Flujo recomendado: validar cambios en dev primero (`pnpm verify` + deploy dev) y
 el mismo commit/build verificado a producción. Las claves admin se crean por entorno con
 `node scripts/create_admin_key.mjs --env dev` (guarda `.secrets/admin-key-dev.env`) o
 `node scripts/create_admin_key.mjs --env prod` (guarda `.secrets/admin-key.env`); las invitaciones
-usan `node scripts/create_invitation.mjs --env dev|prod ...`.
+usan `node scripts/create_invitation.mjs --env dev|prod ...`. En un entorno nuevo, `create_admin_key`
+requiere volver a declarar `ADMIN_BOOTSTRAP_KEY: bindings.secret()` y añadir el secreto; en prod y
+dev actuales el binding está retirado y el bootstrap responde `401`.
 
 ## Construir y publicar
 
@@ -103,9 +105,11 @@ Build Output (`.cloudflare/output/v1/`): `config.json`, `workers/default/worker.
 `assets/`, `_headers`, `robots.txt`, `sitemap.xml`, `censo/`, `api/`, etc.). Los tres paneles son
 `noindex, nofollow` y no están en el sitemap. `cf build` produce el mismo Build Output.
 
-La primera vez requiere sesión de `cf` (`cf auth login`) o `CLOUDFLARE_API_TOKEN` en CI. Los
-secretos por entorno y el bootstrap de la primera clave admin están en
-[`API_OPERATIONS.md`](API_OPERATIONS.md); nunca se guardan en el repo.
+La primera vez requiere sesión de `cf` (`cf auth login`) o `CLOUDFLARE_API_TOKEN` en CI. Ambos
+Workers tienen tres secretos activos (`API_KEY_PEPPER`, `PII_KEY_V1`, `IP_HASH_SECRET`);
+`ADMIN_BOOTSTRAP_KEY` se retiró del binding y de los Workers tras crear la primera clave admin.
+El flujo de un entorno nuevo y los detalles están en
+[`API_OPERATIONS.md`](API_OPERATIONS.md); nunca se guardan secretos en el repo.
 
 ## Enrutamiento Worker vs assets
 

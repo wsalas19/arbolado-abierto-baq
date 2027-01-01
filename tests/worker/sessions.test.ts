@@ -5,7 +5,7 @@ import { sha256Hex, utcDay } from '../../worker/crypto.ts';
 
 const BASE = 'https://example.com';
 const LOCAL_BASE = 'http://127.0.0.1:4173';
-const BOOTSTRAP = env.ADMIN_BOOTSTRAP_KEY;
+const BOOTSTRAP = (env as typeof env & { ADMIN_BOOTSTRAP_KEY: string }).ADMIN_BOOTSTRAP_KEY;
 const ALL_SCOPES = [
   'keys:admin',
   'trees:write',

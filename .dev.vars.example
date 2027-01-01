@@ -8,10 +8,14 @@
 #
 # Cada entorno (local, dev y prod) tiene secretos y claves admin independientes.
 # No reutilices valores entre entornos. Copia este archivo al que corresponda y complétalo.
+# Los Workers desplegados usan tres secretos: API_KEY_PEPPER, PII_KEY_V1 e IP_HASH_SECRET.
+# ADMIN_BOOTSTRAP_KEY está retirado de prod/dev tras crear su primera clave admin y ya no se
+# declara en cloudflare.config.ts; el endpoint de bootstrap responde 401 mientras no exista el
+# binding. Para un entorno nuevo: vuelve a declarar ADMIN_BOOTSTRAP_KEY: bindings.secret() en
+# cloudflare.config.ts, añade ADMIN_BOOTSTRAP_KEY a su archivo de secretos, despliega y ejecuta
+# `node scripts/create_admin_key.mjs --env <entorno>`; después retira el secreto y el binding.
 # PII_KEY_V1 no se puede rotar dentro de un entorno que ya tenga datos cifrados:
 # rotarla exige re-cifrar los contactos existentes o reiniciar/limpiar ese entorno.
-# ADMIN_BOOTSTRAP_KEY solo hace falta hasta crear la primera clave admin de ese entorno;
-# después conviene rotarla o eliminarla del Worker.
 
 # HMAC pepper for API key hashes (API_KEY_PEPPER). Any long random string.
 API_KEY_PEPPER=
@@ -23,5 +27,5 @@ PII_KEY_V1=
 # Secret for HMAC-hashing client IPs in rate limit buckets. Long random string.
 IP_HASH_SECRET=
 
-# Bootstrap key allowed to create the first admin API key (aabq_<env>_<key_id>_<secret> format).
-ADMIN_BOOTSTRAP_KEY=
+# Solo para un entorno nuevo (ver arriba):
+# ADMIN_BOOTSTRAP_KEY=

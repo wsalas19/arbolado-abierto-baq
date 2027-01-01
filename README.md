@@ -67,7 +67,9 @@ pnpm data:api     # regenera public/api/v1, OpenAPI y catálogo del Worker
 `pnpm dev` y `pnpm preview` leen `.dev.vars` (copia `.dev.vars.example`; está ignorado por git).
 El Worker dev se despliega con `cf deploy --mode dev --secrets-file .dev.vars.dev` y producción
 con `cf deploy --secrets-file .dev.vars.prod`; las claves admin por entorno se crean con
-`node scripts/create_admin_key.mjs --env dev|prod`. Detalles en
+`node scripts/create_admin_key.mjs --env dev|prod`. Los Workers desplegados usan tres secretos
+(`API_KEY_PEPPER`, `PII_KEY_V1`, `IP_HASH_SECRET`); `ADMIN_BOOTSTRAP_KEY` está retirado tras la
+primera clave admin (un entorno nuevo debe volver a declararlo). Detalles en
 [`docs/DEPLOY.md`](docs/DEPLOY.md) y [`docs/API_OPERATIONS.md`](docs/API_OPERATIONS.md).
 
 ## Datos

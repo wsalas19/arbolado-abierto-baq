@@ -140,9 +140,10 @@ rate_limited`, `503 daily_cap_reached`.
 - **Sesión de panel (`cookieAuth`):** cookie `aabq_session` emitida por `POST /api/v1/session` y
   aceptada solo en `/api/v1/admin/*` (como alternativa a Bearer) y en `/api/v1/session`; ver
   «Roles, sesiones y panel».
-- **Bootstrap:** `ADMIN_BOOTSTRAP_KEY` solo permite crear la primera clave `keys:admin` mientras
-  `api_keys` esté vacía; después responde `403 bootstrap_disabled`. Procedimiento en
-  [`API_OPERATIONS.md`](API_OPERATIONS.md).
+- **Bootstrap:** si el binding `ADMIN_BOOTSTRAP_KEY` existe (entorno nuevo), solo permite crear
+  la primera clave `keys:admin` mientras `api_keys` esté vacía; después responde
+  `403 bootstrap_disabled`. En prod/dev el binding está retirado y responde `401 invalid_api_key`.
+  Procedimiento en [`API_OPERATIONS.md`](API_OPERATIONS.md).
 - **Token de recibo:** 128 bits aleatorios, se muestra una vez y se guarda como hash; se envía
   solo en la cabecera `X-Receipt-Token`. Da acceso a consultar o retirar un aporte `pending`.
 

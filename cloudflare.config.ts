@@ -40,7 +40,8 @@ export default defineConfig(({ mode }) => {
         API_KEY_PEPPER: bindings.secret(),
         PII_KEY_V1: bindings.secret(),
         IP_HASH_SECRET: bindings.secret(),
-        ADMIN_BOOTSTRAP_KEY: bindings.secret(),
+        // Bootstrap retirado en prod/dev tras crear la primera clave admin.
+        // Un entorno nuevo debe volver a declarar ADMIN_BOOTSTRAP_KEY: bindings.secret().
         CENSUS_INSTANCE: bindings.text(isProd ? 'prod' : 'dev'),
         CORS_ALLOWED_ORIGINS: bindings.text(isProd ? PROD_ORIGIN : DEV_ORIGIN),
       },

@@ -7,7 +7,7 @@ import { migrate, SCHEMA_VERSION } from '../../worker/migrations.ts';
 const BASE = 'https://example.com';
 const ALLOWED_ORIGIN = 'https://arboladoabiertobq.wsalas.com';
 const DAY_MS = 24 * 60 * 60 * 1000;
-const BOOTSTRAP = env.ADMIN_BOOTSTRAP_KEY;
+const BOOTSTRAP = (env as typeof env & { ADMIN_BOOTSTRAP_KEY: string }).ADMIN_BOOTSTRAP_KEY;
 const ALL_SCOPES = [
   'keys:admin',
   'trees:write',

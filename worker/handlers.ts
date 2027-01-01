@@ -1874,7 +1874,9 @@ async function resolveKeyAdminActor(
     }
     return { ok: true, actor: { kind: 'key', key } };
   }
-  if (allowBootstrap && constantTimeEqualStrings(token, env.ADMIN_BOOTSTRAP_KEY ?? '')) {
+  const bootstrapSecret =
+    (env as Env & { ADMIN_BOOTSTRAP_KEY?: string }).ADMIN_BOOTSTRAP_KEY ?? '';
+  if (allowBootstrap && bootstrapSecret !== '' && constantTimeEqualStrings(token, bootstrapSecret)) {
     const count = oneRow(sql, 'SELECT COUNT(*) AS total FROM api_keys');
     if (count && Number(count.total) > 0) {
       return {
