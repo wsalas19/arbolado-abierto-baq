@@ -11,6 +11,11 @@ const SESSION_COOKIE = 'aabq_session';
 type CorsKind = 'public' | 'private';
 type PanelPage = 'review' | 'admin';
 
+function censusInstance(env: Env): string {
+  const value = typeof env.CENSUS_INSTANCE === 'string' ? env.CENSUS_INSTANCE.trim() : '';
+  return value || 'global';
+}
+
 function hasSessionCookie(cookieHeader: string | null): boolean {
   return cookieHeader !== null && /(?:^|;\s*)aabq_session=/.test(cookieHeader);
 }
@@ -255,7 +260,7 @@ export default {
       const panelPage = panelPageForPath(path);
       if (panelPage) {
         const cookieHeader = request.headers.get('Cookie');
-        const stub = ctx.exports.CensusStore.get(ctx.exports.CensusStore.idFromName('global'));
+        const stub = ctx.exports.CensusStore.get(ctx.exports.CensusStore.idFromName(censusInstance(env)));
         const sessionHeaders = new Headers({ 'X-Internal-Request-Id': requestId });
         if (cookieHeader !== null) sessionHeaders.set('Cookie', cookieHeader);
         const sessionResponse = await stub.fetch(
@@ -386,7 +391,7 @@ export default {
       const nowMs = Date.now();
       const clientIp = request.headers.get('CF-Connecting-IP') ?? 'unknown';
       const ipHash = await hashClientIp(env.IP_HASH_SECRET, utcDay(nowMs), clientIp);
-      const stub = ctx.exports.CensusStore.get(ctx.exports.CensusStore.idFromName('global'));
+      const stub = ctx.exports.CensusStore.get(ctx.exports.CensusStore.idFromName(censusInstance(env)));
 
       if (path === '/api/v1/additions' && request.method === 'GET') {
         const cacheKey = new Request(canonicalAdditionsUrl(url), { method: 'GET' });

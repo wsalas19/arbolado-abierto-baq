@@ -10,22 +10,26 @@ Sitio en vivo: <https://arboladoabiertobq.wsalas.com> · Repositorio:
 
 ## Arquitectura
 
-- **Vite MPA + TypeScript** sin framework de UI: cinco entradas HTML (`/`, `/visor/`,
-  `/privacidad/`, `/terminos/`, `/aportar/`).
+- **Vite MPA + TypeScript** sin framework de UI: ocho entradas HTML (`/`, `/visor/`,
+  `/privacidad/`, `/terminos/`, `/aportar/`, y los paneles privados `/login/`, `/review/`,
+  `/admin/`).
 - **MapLibre GL JS** con teselas vectoriales de **OpenFreeMap** (estilo Liberty recoloreado a la
   paleta del proyecto; sin API keys) y **Three.js** para los árboles 3D instanciados por especie.
 - **Cloudflare Workers + Static Assets**: páginas, `/censo/*` y las lecturas estáticas de
   `/api/v1/*` se sirven como assets sin invocar el Worker. El Worker solo atiende
-  `/api/v1/health`, `/api/v1/additions`, altas, moderación, exportación y claves.
-- **Durable Object SQLite `CensusStore`** (un solo objeto `global`): aportes, claves (solo
-  hashes), auditoría, lotes de exportación y contadores. Sin D1, sin R2 y sin servicios de pago.
+  `/api/v1/health`, `/api/v1/additions`, altas, sesión, invitaciones, moderación, exportación,
+  claves y páginas de panel/login.
+- **Durable Object SQLite `CensusStore`** (un objeto por entorno: `prod` en producción y `dev`
+  en desarrollo vía `CENSUS_INSTANCE`; `global` en tests): aportes, claves (solo hashes),
+  auditoría, lotes de exportación y contadores. Sin D1, sin R2 y sin servicios de pago.
 - **API estática** generada en `public/api/v1/` (índice, 341 teselas, 178 especies, 39 barrios) y
   `public/api/openapi.json`, a partir del snapshot columnar de `public/censo/`.
 - **Formulario `/aportar/`**: alta con clave de invitación o canje de invitación de un solo uso
   (`#invitacion=<token>` o código), aviso de posible duplicado, recibo con token de un solo uso y
   consulta de estado.
 - **Paneles `/review/` y `/admin/`**: sesión con cookie `HttpOnly` (12 h) y roles `admin`/
-  `reviewer`; backend listo (Phase A), la interfaz HTML/TS llega en la siguiente fase.
+  `reviewer`; el canje de invitaciones de revisor ocurre en `/login/#invitacion=<token>` o por
+  código.
 - **Sin Python en runtime**: `scripts/` es herramienta local de datos y operación.
 
 ## Estructura
@@ -61,8 +65,10 @@ pnpm data:api     # regenera public/api/v1, OpenAPI y catálogo del Worker
 ```
 
 `pnpm dev` y `pnpm preview` leen `.dev.vars` (copia `.dev.vars.example`; está ignorado por git).
-El bootstrap de la primera clave admin y los secretos de producción están en
-[`docs/API_OPERATIONS.md`](docs/API_OPERATIONS.md).
+El Worker dev se despliega con `cf deploy --mode dev --secrets-file .dev.vars.dev` y producción
+con `cf deploy --secrets-file .dev.vars.prod`; las claves admin por entorno se crean con
+`node scripts/create_admin_key.mjs --env dev|prod`. Detalles en
+[`docs/DEPLOY.md`](docs/DEPLOY.md) y [`docs/API_OPERATIONS.md`](docs/API_OPERATIONS.md).
 
 ## Datos
 

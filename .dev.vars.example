@@ -1,5 +1,17 @@
-# Local development secrets for `cf dev` / `vite`. Copy to `.dev.vars` and fill in.
-# Never commit `.dev.vars` (it is gitignored). Production values live in Workers Secrets.
+# Archivos de secretos por entorno (todos ignorados por git; nunca subirlos al repo).
+#
+#   .dev.vars       Desarrollo local con `cf dev` / `vite` (workerd local).
+#   .dev.vars.dev   Worker de desarrollo en Cloudflare:
+#                   cf deploy --mode dev --secrets-file .dev.vars.dev
+#   .dev.vars.prod  Worker de producción en Cloudflare:
+#                   cf deploy --secrets-file .dev.vars.prod
+#
+# Cada entorno (local, dev y prod) tiene secretos y claves admin independientes.
+# No reutilices valores entre entornos. Copia este archivo al que corresponda y complétalo.
+# PII_KEY_V1 no se puede rotar dentro de un entorno que ya tenga datos cifrados:
+# rotarla exige re-cifrar los contactos existentes o reiniciar/limpiar ese entorno.
+# ADMIN_BOOTSTRAP_KEY solo hace falta hasta crear la primera clave admin de ese entorno;
+# después conviene rotarla o eliminarla del Worker.
 
 # HMAC pepper for API key hashes (API_KEY_PEPPER). Any long random string.
 API_KEY_PEPPER=

@@ -1,14 +1,21 @@
 #!/usr/bin/env node
-// Crea la primera API key admin canjeando ADMIN_BOOTSTRAP_KEY en producción.
+// Crea la primera API key admin canjeando ADMIN_BOOTSTRAP_KEY en el entorno elegido.
 // Uso: node scripts/create_admin_key.mjs --help
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-export const DEFAULT_BASE_URL = 'https://arboladoabiertobq.wsalas.com';
-export const DEFAULT_ENV_FILE = '.dev.vars';
-export const DEFAULT_OUT = '.secrets/admin-key.env';
+export const DEFAULT_ENVIRONMENT = 'prod';
+export const PROD_BASE_URL = 'https://arboladoabiertobq.wsalas.com';
+export const DEV_BASE_URL = 'https://arbolado-abierto-baq-dev.wsalas.workers.dev';
+export const ENV_PRESETS = {
+  prod: { baseUrl: PROD_BASE_URL, envFile: '.dev.vars.prod', out: '.secrets/admin-key.env' },
+  dev: { baseUrl: DEV_BASE_URL, envFile: '.dev.vars.dev', out: '.secrets/admin-key-dev.env' },
+};
+export const DEFAULT_BASE_URL = ENV_PRESETS.prod.baseUrl;
+export const DEFAULT_ENV_FILE = ENV_PRESETS.prod.envFile;
+export const DEFAULT_OUT = ENV_PRESETS.prod.out;
 export const DEFAULT_EXPIRES_DAYS = 365;
 export const MAX_EXPIRES_DAYS = 3650;
 export const REQUEST_TIMEOUT_MS = 15000;
@@ -26,16 +33,19 @@ const HELP_TEXT = `Uso: node scripts/create_admin_key.mjs [opciones]
 
 Crea la primera API key admin (tier trusted, todos los scopes) canjeando
 ADMIN_BOOTSTRAP_KEY en POST /api/v1/admin/keys. El bootstrap solo funciona
-mientras no exista ninguna API key.
+mientras no exista ninguna API key en el entorno elegido.
 
 Opciones:
+  --env <prod|dev>     Entorno objetivo (por defecto: ${DEFAULT_ENVIRONMENT}).
+                       prod: ${ENV_PRESETS.prod.baseUrl}, ${ENV_PRESETS.prod.envFile}, ${ENV_PRESETS.prod.out}
+                       dev:  ${ENV_PRESETS.dev.baseUrl}, ${ENV_PRESETS.dev.envFile}, ${ENV_PRESETS.dev.out}
   --env-file <path>    Archivo del que leer ADMIN_BOOTSTRAP_KEY si no está en el entorno
-                       (por defecto: ${DEFAULT_ENV_FILE})
-  --base-url <url>     URL base de la API (por defecto: ${DEFAULT_BASE_URL})
+                       (por defecto según --env: ${ENV_PRESETS.prod.envFile} / ${ENV_PRESETS.dev.envFile})
+  --base-url <url>     URL base de la API (por defecto según --env: ${PROD_BASE_URL} / ${DEV_BASE_URL})
   --label <str>        Etiqueta de la clave (por defecto: admin-AAAA-MM-DD, fecha UTC)
   --expires-days <n>   Días hasta el vencimiento, 1..${MAX_EXPIRES_DAYS} (por defecto: ${DEFAULT_EXPIRES_DAYS})
   --no-expiry          Sin vencimiento (envía expires_at: null)
-  --out <path>         Archivo de salida (por defecto: ${DEFAULT_OUT})
+  --out <path>         Archivo de salida (por defecto según --env: ${ENV_PRESETS.prod.out} / ${ENV_PRESETS.dev.out})
   --no-save            No guardar la clave en archivo (solo mostrarla)
   --dry-run            Validar y mostrar la petición sanitizada sin hacer red
   -h, --help           Muestra esta ayuda
@@ -43,14 +53,17 @@ Opciones:
 Seguridad:
   - La clave se muestra una sola vez; no se puede recuperar después.
   - ADMIN_BOOTSTRAP_KEY nunca se imprime ni se guarda; no lo compartas.
-  - .secrets/ y .dev.vars están en .gitignore; nunca subas secretos al repo.
+  - .secrets/ y .dev.vars.* están en .gitignore; nunca subas secretos al repo.
+  - Cada entorno (prod/dev) usa secretos y clave admin independientes.
   - Tras crear la primera clave, rota o elimina ADMIN_BOOTSTRAP_KEY del Worker.
   - --dry-run no hace red; úsalo para revisar la petición antes de ejecutar.
 
 Ejemplos:
   node scripts/create_admin_key.mjs --dry-run
+  node scripts/create_admin_key.mjs --env dev --dry-run
+  node scripts/create_admin_key.mjs --env dev
   node scripts/create_admin_key.mjs --label admin-wsalas --no-save
-  ADMIN_BOOTSTRAP_KEY=... node scripts/create_admin_key.mjs --env-file /ruta/.dev.vars
+  ADMIN_BOOTSTRAP_KEY=... node scripts/create_admin_key.mjs --env-file /ruta/.dev.vars.dev
 `;
 
 class CliError extends Error {
@@ -94,7 +107,7 @@ export async function resolveBootstrapKey({ env = process.env, envFile }) {
     const reason = error && typeof error.code === 'string' ? error.code : error.message;
     throw new CliError(
       `No se encontró ADMIN_BOOTSTRAP_KEY en el entorno y no se pudo leer "${envFile}" (${reason}).\n` +
-        'Define ADMIN_BOOTSTRAP_KEY o indica un --env-file válido (por ejemplo .dev.vars).',
+        'Define ADMIN_BOOTSTRAP_KEY o indica un --env-file válido (por ejemplo .dev.vars.dev o .dev.vars.prod).',
     );
   }
   const value = parseDotenv(content).get('ADMIN_BOOTSTRAP_KEY');
@@ -115,12 +128,13 @@ export function parseCliArgs(argv, now = new Date()) {
       allowPositionals: false,
       strict: true,
       options: {
-        'env-file': { type: 'string', default: DEFAULT_ENV_FILE },
-        'base-url': { type: 'string', default: DEFAULT_BASE_URL },
+        env: { type: 'string', default: DEFAULT_ENVIRONMENT },
+        'env-file': { type: 'string' },
+        'base-url': { type: 'string' },
         label: { type: 'string' },
         'expires-days': { type: 'string', default: String(DEFAULT_EXPIRES_DAYS) },
         'no-expiry': { type: 'boolean', default: false },
-        out: { type: 'string', default: DEFAULT_OUT },
+        out: { type: 'string' },
         'no-save': { type: 'boolean', default: false },
         'dry-run': { type: 'boolean', default: false },
         help: { type: 'boolean', short: 'h', default: false },
@@ -132,10 +146,16 @@ export function parseCliArgs(argv, now = new Date()) {
   const values = parsed.values;
   if (values.help) return { help: true };
 
-  const envFile = String(values['env-file']).trim();
+  const environment = String(values.env ?? '').trim();
+  if (!Object.prototype.hasOwnProperty.call(ENV_PRESETS, environment)) {
+    throw new CliError("--env debe ser 'prod' o 'dev'.");
+  }
+  const preset = ENV_PRESETS[environment];
+
+  const envFile = String(values['env-file'] ?? preset.envFile).trim();
   if (envFile === '') throw new CliError('--env-file no puede estar vacío.');
 
-  const rawBaseUrl = String(values['base-url']).trim();
+  const rawBaseUrl = String(values['base-url'] ?? preset.baseUrl).trim();
   let baseUrl;
   try {
     const url = new URL(rawBaseUrl);
@@ -166,11 +186,12 @@ export function parseCliArgs(argv, now = new Date()) {
     }
   }
 
-  const out = String(values.out).trim();
+  const out = String(values.out ?? preset.out).trim();
   if (out === '') throw new CliError('--out no puede estar vacío.');
 
   return {
     help: false,
+    environment,
     envFile,
     baseUrl,
     endpoint: `${baseUrl}/api/v1/admin/keys`,
@@ -380,7 +401,7 @@ export async function main(argv = process.argv.slice(2), { env = process.env, no
   }
   if (response.status === 401) {
     console.error(
-      'ADMIN_BOOTSTRAP_KEY no coincide con el de producción (401 invalid_api_key). ' +
+      `ADMIN_BOOTSTRAP_KEY no coincide con el del entorno ${options.environment} (401 invalid_api_key). ` +
         `Revisa el secreto en ${bootstrap.source} y vuelve a intentarlo.`,
     );
     return 1;

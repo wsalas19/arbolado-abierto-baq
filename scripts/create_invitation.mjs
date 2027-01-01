@@ -6,8 +6,15 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-export const DEFAULT_BASE_URL = 'https://arboladoabiertobq.wsalas.com';
-export const DEFAULT_ENV_FILE = '.secrets/admin-key.env';
+export const DEFAULT_ENVIRONMENT = 'prod';
+export const PROD_BASE_URL = 'https://arboladoabiertobq.wsalas.com';
+export const DEV_BASE_URL = 'https://arbolado-abierto-baq-dev.wsalas.workers.dev';
+export const ENV_PRESETS = {
+  prod: { baseUrl: PROD_BASE_URL, envFile: '.secrets/admin-key.env' },
+  dev: { baseUrl: DEV_BASE_URL, envFile: '.secrets/admin-key-dev.env' },
+};
+export const DEFAULT_BASE_URL = ENV_PRESETS.prod.baseUrl;
+export const DEFAULT_ENV_FILE = ENV_PRESETS.prod.envFile;
 export const DEFAULT_EXPIRES_DAYS = 7;
 export const DEFAULT_KEY_DAYS = 90;
 export const MAX_EXPIRES_DAYS = 30;
@@ -22,11 +29,14 @@ con una clave admin (AABQ_ADMIN_KEY). El token y el enlace se muestran una sola 
 Opciones:
   --label <texto>       Etiqueta de la invitación (obligatoria, 1..80 caracteres)
   --role <rol>          collaborator (aporta en /aportar/, por defecto) o reviewer (canjea en /login/ y modera en /review/)
+  --env <prod|dev>      Entorno objetivo (por defecto: ${DEFAULT_ENVIRONMENT}).
+                        prod: ${ENV_PRESETS.prod.baseUrl}, ${ENV_PRESETS.prod.envFile}
+                        dev:  ${ENV_PRESETS.dev.baseUrl}, ${ENV_PRESETS.dev.envFile}
   --expires-days <n>    Días hasta que caduca la invitación, 1..${MAX_EXPIRES_DAYS} (por defecto: ${DEFAULT_EXPIRES_DAYS})
   --key-days <n>        Días de vigencia de la clave emitida, 1..${MAX_KEY_DAYS} (por defecto: ${DEFAULT_KEY_DAYS})
-  --base-url <url>      URL base de la API (por defecto: ${DEFAULT_BASE_URL})
+  --base-url <url>      URL base de la API (por defecto según --env: ${PROD_BASE_URL} / ${DEV_BASE_URL})
   --env-file <path>     Archivo del que leer AABQ_ADMIN_KEY si no está en el entorno
-                        (por defecto: ${DEFAULT_ENV_FILE})
+                        (por defecto según --env: ${ENV_PRESETS.prod.envFile} / ${ENV_PRESETS.dev.envFile})
   --json                Imprime solo la respuesta JSON (incluye token y url)
   --dry-run             Valida argumentos y clave, y muestra la petición sanitizada sin red
   -h, --help            Muestra esta ayuda
@@ -34,12 +44,14 @@ Opciones:
 Seguridad:
   - La clave admin nunca se imprime ni se envía a otro sitio que no sea la API.
   - El token de invitación y el enlace se muestran una sola vez; compártelos por un canal privado.
-  - .secrets/ y .dev.vars están en .gitignore; nunca subas secretos al repo.
+  - .secrets/ y .dev.vars.* están en .gitignore; nunca subas secretos al repo.
+  - Cada entorno (prod/dev) usa secretos y clave admin independientes.
   - --dry-run no hace red; úsalo para revisar la petición antes de ejecutar.
 
 Ejemplos:
   node scripts/create_invitation.mjs --label "Equipo norte"
   node scripts/create_invitation.mjs --label "Revisora" --role reviewer
+  node scripts/create_invitation.mjs --env dev --label "Prueba dev"
   node scripts/create_invitation.mjs --label "Colaborador" --expires-days 3 --key-days 30
   node scripts/create_invitation.mjs --label "Prueba" --dry-run
   node scripts/create_invitation.mjs --label "Script" --json
@@ -109,10 +121,11 @@ export function parseCliArgs(argv) {
       options: {
         label: { type: 'string' },
         role: { type: 'string', default: 'collaborator' },
+        env: { type: 'string', default: DEFAULT_ENVIRONMENT },
         'expires-days': { type: 'string', default: String(DEFAULT_EXPIRES_DAYS) },
         'key-days': { type: 'string', default: String(DEFAULT_KEY_DAYS) },
-        'base-url': { type: 'string', default: DEFAULT_BASE_URL },
-        'env-file': { type: 'string', default: DEFAULT_ENV_FILE },
+        'base-url': { type: 'string' },
+        'env-file': { type: 'string' },
         json: { type: 'boolean', default: false },
         'dry-run': { type: 'boolean', default: false },
         help: { type: 'boolean', short: 'h', default: false },
@@ -147,7 +160,13 @@ export function parseCliArgs(argv) {
   const expiresDays = parseRange(values['expires-days'], '--expires-days', 1, MAX_EXPIRES_DAYS);
   const keyDays = parseRange(values['key-days'], '--key-days', 1, MAX_KEY_DAYS);
 
-  const rawBaseUrl = String(values['base-url']).trim();
+  const environment = String(values.env ?? '').trim();
+  if (!Object.prototype.hasOwnProperty.call(ENV_PRESETS, environment)) {
+    throw new CliError("--env debe ser 'prod' o 'dev'.");
+  }
+  const preset = ENV_PRESETS[environment];
+
+  const rawBaseUrl = String(values['base-url'] ?? preset.baseUrl).trim();
   let baseUrl;
   try {
     const url = new URL(rawBaseUrl);
@@ -159,11 +178,12 @@ export function parseCliArgs(argv) {
     throw new CliError(`--base-url inválido: "${rawBaseUrl}". Debe ser una URL http(s) válida.`);
   }
 
-  const envFile = String(values['env-file']).trim();
+  const envFile = String(values['env-file'] ?? preset.envFile).trim();
   if (envFile === '') throw new CliError('--env-file no puede estar vacío.');
 
   return {
     help: false,
+    environment,
     label,
     role,
     expiresDays,

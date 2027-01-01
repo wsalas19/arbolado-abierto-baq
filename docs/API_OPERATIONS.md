@@ -13,61 +13,87 @@ pnpm verify                      # typecheck + vitest + python + data:api:check 
 pnpm data:api                    # regenerar public/api/v1, openapi y catálogo del Worker
 ```
 
-- `.dev.vars` está en `.gitignore`; nunca subir secretos reales al repo.
-- `cf dev` corre el Worker y el Durable Object `CensusStore` en workerd local usando `.dev.vars`.
+- `.dev.vars`, `.dev.vars.dev` y `.dev.vars.prod` están en `.gitignore`; nunca subir secretos
+  reales al repo.
+- `cf dev` corre el Worker y el Durable Object `CensusStore` en workerd local usando `.dev.vars`
+  (modo `development`/no-prod, instancia `dev`; los tests usan `global`).
+- `cf dev --mode dev` lee `.dev.vars.dev` si existe; para el Worker desplegado en dev se usa
+  `.dev.vars.dev` y para producción `.dev.vars.prod`.
 - `vite preview` ejecuta el Build Output (`.cloudflare/output/v1/`) en workerd local.
 
-## Secretos de producción
+## Secretos por entorno (prod y dev)
 
 Cuatro secretos (declarados en `cloudflare.config.ts`): `API_KEY_PEPPER`, `PII_KEY_V1`,
-`IP_HASH_SECRET`, `ADMIN_BOOTSTRAP_KEY`.
+`IP_HASH_SECRET`, `ADMIN_BOOTSTRAP_KEY`. Cada entorno tiene su propio Worker, namespace DO
+(`CENSUS_INSTANCE` `prod`/`dev`), secretos y clave admin independientes; no reutilices valores
+entre entornos.
+
+| Entorno | Archivo de secretos | Worker | Deploy |
+| :--- | :--- | :--- | :--- |
+| Local | `.dev.vars` | workerd local | `pnpm dev` |
+| Desarrollo | `.dev.vars.dev` | `arbolado-abierto-baq-dev` | `cf deploy --mode dev --secrets-file .dev.vars.dev` |
+| Producción | `.dev.vars.prod` | `arbolado-abierto-baq` | `cf deploy --secrets-file .dev.vars.prod` |
 
 ```bash
-# Opción A: subirlos con el deploy (solo se suben las claves declaradas)
-cf deploy --prebuilt --secrets-file <archivo-con-los-4-secretos>
-# Opción B: instalarlos en el Worker
+# Opción A: subirlos con el deploy (solo se suben las claves declaradas en el archivo)
+cf deploy --mode dev --secrets-file .dev.vars.dev
+cf deploy --secrets-file .dev.vars.prod
+# Opción B: instalarlos en el Worker correspondiente
+cf workers secrets update PII_KEY_V1 --text "<valor>" --worker arbolado-abierto-baq-dev
 cf workers secrets update PII_KEY_V1 --text "<valor>" --worker arbolado-abierto-baq
 # repetir para API_KEY_PEPPER, IP_HASH_SECRET y ADMIN_BOOTSTRAP_KEY
 ```
 
 - `PII_KEY_V1`: base64url de exactamente 32 bytes aleatorios
   (`node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`).
-- `ADMIN_BOOTSTRAP_KEY`: valor aleatorio largo; se usa una sola vez para crear la primera clave.
+  No se puede rotar dentro de un entorno que ya tenga contactos cifrados: rotarla exige
+  re-cifrar esos datos o reiniciar/limpiar ese entorno.
+- `ADMIN_BOOTSTRAP_KEY`: valor aleatorio largo; se usa una sola vez para crear la primera clave
+  admin de cada entorno. El bootstrap solo funciona mientras `api_keys` de ese entorno esté
+  vacía; después conviene rotarla o eliminarla de ese Worker.
 
 ## Bootstrap de la primera clave admin
 
 Mientras `api_keys` esté vacía, `POST /api/v1/admin/keys` acepta `ADMIN_BOOTSTRAP_KEY` y exige
-`tier: "trusted"` con scope `keys:admin`. Después responde `403 bootstrap_disabled`.
+`tier: "trusted"` con scope `keys:admin`. Después responde `403 bootstrap_disabled`. El bootstrap
+es independiente por entorno.
 
 ### Recomendado: script local
 
 ```bash
-node scripts/create_admin_key.mjs
-# guarda la clave en .secrets/admin-key.env (ignorado por git) y la muestra una vez
+node scripts/create_admin_key.mjs --env dev    # lee .dev.vars.dev → .secrets/admin-key-dev.env
+node scripts/create_admin_key.mjs --env prod   # lee .dev.vars.prod → .secrets/admin-key.env
+# guarda la clave en el archivo del entorno (ignorado por git) y la muestra una vez
 ```
 
-- Lee `ADMIN_BOOTSTRAP_KEY` del entorno si existe; si no, de `--env-file` (`.dev.vars` por
-  defecto). Nunca imprime ni guarda el bootstrap.
+- `--env <prod|dev>` (por defecto `prod`) elige preset de `--base-url` (`…wsalas.com` /
+  `https://arbolado-abierto-baq-dev.wsalas.workers.dev`), `--env-file` (`.dev.vars.prod` /
+  `.dev.vars.dev`) y `--out` (`.secrets/admin-key.env` / `.secrets/admin-key-dev.env`). Los flags
+  explícitos `--base-url`, `--env-file` y `--out` sobrescriben el preset.
+- Lee `ADMIN_BOOTSTRAP_KEY` del entorno si existe; si no, del `--env-file` del entorno elegido.
+  Nunca imprime ni guarda el bootstrap.
 - Opciones: `--dry-run` (valida y muestra la petición sanitizada sin red), `--no-save` (no
   escribe archivo), `--label <str>` (por defecto `admin-AAAA-MM-DD` en UTC), `--expires-days <n>`
-  (1..3650, por defecto 365), `--no-expiry` (`expires_at: null`), `--env-file <path>`,
-  `--base-url <url>`, `--out <path>` (`.secrets/admin-key.env` por defecto) y `--help`.
+  (1..3650, por defecto 365), `--no-expiry` (`expires_at: null`), `--env <prod|dev>`,
+  `--env-file <path>`, `--base-url <url>`, `--out <path>` y `--help`.
 - La clave se muestra una sola vez; el archivo guardado contiene `AABQ_ADMIN_KEY=<clave>` con
   permisos `600` en POSIX y una línea de comentario con `key_id`, `created_at` y `expires_at`.
   `.secrets/` está en `.gitignore`: no subas ese archivo ni publiques la clave.
-- Si ya existe una clave, el script termina con código 2 (`403 bootstrap_disabled`); crea más
-  claves con una clave admin existente.
-- Tras crear la primera clave, rota o elimina `ADMIN_BOOTSTRAP_KEY` del Worker (por ejemplo
-  `cf workers secrets delete ADMIN_BOOTSTRAP_KEY --worker arbolado-abierto-baq`) y mantenlo fuera
-  del repo.
+- Si ya existe una clave en ese entorno, el script termina con código 2 (`403 bootstrap_disabled`);
+  crea más claves con una clave admin existente.
+- Tras crear la primera clave, rota o elimina `ADMIN_BOOTSTRAP_KEY` del Worker correspondiente
+  (por ejemplo `cf workers secrets delete ADMIN_BOOTSTRAP_KEY --worker arbolado-abierto-baq-dev` y
+  `--worker arbolado-abierto-baq`) y mantenlo fuera del repo.
 
 ### Alternativa manual (curl)
 
 ```bash
+# Producción:
 curl -sS -X POST https://arboladoabiertobq.wsalas.com/api/v1/admin/keys \
   -H "Authorization: Bearer $ADMIN_BOOTSTRAP_KEY" \
   -H "Content-Type: application/json" \
   -d '{"label":"admin-wsalas","tier":"trusted","scopes":["keys:admin","trees:write","moderation:read","moderation:write","submissions:contact","export:read","export:write"]}'
+# Desarrollo: misma petición contra https://arbolado-abierto-baq-dev.wsalas.workers.dev
 ```
 
 Guardar el `api_key` devuelto (solo se muestra una vez) y usarlo como `Authorization: Bearer`.
@@ -102,17 +128,24 @@ hash y se muestra una vez.
 
 ```bash
 node scripts/create_invitation.mjs --label "Equipo norte"
-# muestra el enlace y el token una sola vez; por defecto: rol collaborator, invitación 7 días, clave 90 días
+# prod por defecto: base https://arboladoabiertobq.wsalas.com y .secrets/admin-key.env
 
 node scripts/create_invitation.mjs --label "Revisora" --role reviewer
 # enlace https://arboladoabiertobq.wsalas.com/login/#invitacion=<token>; clave trusted moderation:read/write
+
+node scripts/create_invitation.mjs --env dev --label "Prueba dev"
+# base https://arbolado-abierto-baq-dev.wsalas.workers.dev y .secrets/admin-key-dev.env
 ```
 
-- Lee `AABQ_ADMIN_KEY` del entorno o de `--env-file` (`.secrets/admin-key.env` por defecto,
-  generado por `scripts/create_admin_key.mjs`). Nunca imprime la clave admin.
+- `--env <prod|dev>` (por defecto `prod`) elige preset de `--base-url` y `--env-file`; los flags
+  explícitos `--base-url`/`--env-file` sobrescriben el preset.
+- Lee `AABQ_ADMIN_KEY` del entorno o del `--env-file` del entorno elegido (`.secrets/admin-key.env`
+  para prod, `.secrets/admin-key-dev.env` para dev; generados por `scripts/create_admin_key.mjs
+  --env prod|dev`). Nunca imprime la clave admin.
 - Opciones: `--label <texto>` (obligatoria), `--role collaborator|reviewer` (por defecto
-  `collaborator`), `--expires-days <1..30>` (7), `--key-days <1..365>` (90), `--base-url <url>`,
-  `--env-file <path>`, `--json` (solo la respuesta JSON), `--dry-run` (sin red) y `--help`.
+  `collaborator`), `--env <prod|dev>`, `--expires-days <1..30>` (7), `--key-days <1..365>` (90),
+  `--base-url <url>`, `--env-file <path>`, `--json` (solo la respuesta JSON), `--dry-run` (sin
+  red) y `--help`.
 - Errores claros para 401 (clave admin inválida), 403 (sin `keys:admin`), 422 (validación),
   429 (límite de 20/h por clave) y fallos de red.
 - Para enviar el enlace, cópialo del resultado (o `--json`) y mándalo por correo privado al
@@ -338,7 +371,8 @@ curl -sS -X POST "$API/admin/maintenance/compact" -H "Authorization: Bearer $EXP
   `/api/v1/session`, `/api/v1/admin/*`, `/login`, `/login/*`, `/review`, `/review/*`, `/admin`,
   `/admin/*`); las lecturas base y las páginas se sirven por assets. No usar `/api/*` como
   comodín.
-- Un solo DO `global`; sin WebSockets ni I/O duradero para que hiberne. Revisar métricas de
+- Un solo DO por entorno (`CENSUS_INSTANCE`: `prod` en producción, `dev` en desarrollo; fallback
+  `global` en tests); sin WebSockets ni I/O duradero para que hiberne. Revisar métricas de
   Workers/DO semanalmente y compactar mensualmente.
 - Los límites por clave, cupo global y números del plan Free están tabulados en
   [`API.md`](API.md#límites).

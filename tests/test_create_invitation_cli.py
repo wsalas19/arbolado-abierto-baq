@@ -27,6 +27,11 @@ class CreateInvitationCliTest(unittest.TestCase):
         script = f"""
 import {{ parseCliArgs, buildRequestBody, DEFAULT_BASE_URL, DEFAULT_ENV_FILE }} from {json.dumps(SCRIPT.as_uri())};
 const ok = parseCliArgs(['--label', 'Equipo norte']);
+const dev = parseCliArgs(['--label', 'Equipo dev', '--env', 'dev']);
+const devOverride = parseCliArgs([
+  '--label', 'Dev override', '--env', 'dev',
+  '--base-url', 'https://dev.example.com/', '--env-file', 'custom-admin.env',
+]);
 const custom = parseCliArgs([
   '--label', '  Colaborador  ', '--role', 'reviewer', '--expires-days', '3', '--key-days', '30',
   '--base-url', 'https://example.com/', '--json', '--dry-run',
@@ -39,6 +44,7 @@ for (const args of [
   ['--label', 'x', '--expires-days', '1.5'], ['--label', 'x', '--key-days', '0'],
   ['--label', 'x', '--key-days', '366'], ['--label', 'x', '--base-url', 'ftp://example.com'],
   ['--label', 'x', '--role', 'admin'], ['--label', 'x', '--nope'],
+  ['--label', 'x', '--env', 'staging'],
 ]) {{
   try {{ parseCliArgs(args); errors.push(null); }}
   catch (error) {{ errors.push({{ exitCode: error.exitCode, message: error.message }}); }}
@@ -46,6 +52,8 @@ for (const args of [
 console.log(JSON.stringify({{
   defaults: {{ baseUrl: DEFAULT_BASE_URL, envFile: DEFAULT_ENV_FILE }},
   ok,
+  dev,
+  devOverride,
   custom,
   help,
   body: buildRequestBody(ok),
@@ -68,6 +76,18 @@ console.log(JSON.stringify({{
         self.assertFalse(ok["json"])
         self.assertFalse(ok["dryRun"])
         self.assertFalse(ok["help"])
+        self.assertEqual(ok["environment"], "prod")
+        self.assertEqual(ok["envFile"], ".secrets/admin-key.env")
+        dev = data["dev"]
+        self.assertEqual(dev["environment"], "dev")
+        self.assertEqual(dev["baseUrl"], "https://arbolado-abierto-baq-dev.wsalas.workers.dev")
+        self.assertEqual(dev["endpoint"], "https://arbolado-abierto-baq-dev.wsalas.workers.dev/api/v1/admin/invitations")
+        self.assertEqual(dev["envFile"], ".secrets/admin-key-dev.env")
+        self.assertEqual(dev["role"], "collaborator")
+        dev_override = data["devOverride"]
+        self.assertEqual(dev_override["environment"], "dev")
+        self.assertEqual(dev_override["baseUrl"], "https://dev.example.com")
+        self.assertEqual(dev_override["envFile"], "custom-admin.env")
         custom = data["custom"]
         self.assertEqual(custom["label"], "Colaborador")
         self.assertEqual(custom["role"], "reviewer")
@@ -80,7 +100,7 @@ console.log(JSON.stringify({{
         self.assertEqual(data["help"], {"help": True})
         self.assertEqual(data["body"], {"label": "Equipo norte", "role": "collaborator", "expires_in_days": 7, "key_valid_days": 90})
         self.assertEqual(data["customBody"], {"label": "Colaborador", "role": "reviewer", "expires_in_days": 3, "key_valid_days": 30})
-        self.assertEqual(len(data["errors"]), 11)
+        self.assertEqual(len(data["errors"]), 12)
         for error in data["errors"]:
             self.assertIsNotNone(error)
             self.assertEqual(error["exitCode"], 1)
@@ -91,6 +111,7 @@ console.log(JSON.stringify({{
         self.assertIn("--base-url inválido", data["errors"][8]["message"])
         self.assertIn("--role debe ser 'collaborator' o 'reviewer'", data["errors"][9]["message"])
         self.assertIn("Argumentos inválidos", data["errors"][10]["message"])
+        self.assertIn("--env debe ser 'prod' o 'dev'", data["errors"][11]["message"])
 
     def test_dotenv_parser_and_admin_key_resolution(self):
         with tempfile.TemporaryDirectory() as tmp:
