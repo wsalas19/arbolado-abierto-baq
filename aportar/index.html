@@ -99,6 +99,34 @@
           </div>
         </div>
         <p class="key-status" id="api-key-status" role="status" aria-live="polite">Clave no guardada en esta pestaña.</p>
+        <p class="field-hint">
+          ¿No tienes clave? Solicítala por correo a
+          <a id="key-request-link" href="mailto:william@wsalas.com?subject=Solicitud%20de%20clave%20de%20invitaci%C3%B3n%20para%20Arbolado%20Abierto%20BAQ&amp;body=Hola%2C%0D%0A%0D%0AQuisiera%20solicitar%20una%20clave%20de%20invitaci%C3%B3n%20para%20aportar%20%C3%A1rboles%20al%20censo%20de%20Arbolado%20Abierto%20BAQ.%0D%0A%0D%0ANombre%3A%0D%0AEntidad%20o%20rol%3A%0D%0AUso%20previsto%3A%0D%0AVolumen%20aproximado%20de%20aportes%3A%0D%0A%0D%0AGracias." rel="noopener">william@wsalas.com</a>.
+        </p>
+        <details class="invite-code" id="invite-code">
+          <summary>Tengo un código de invitación</summary>
+          <div class="invite-code__row">
+            <div class="field">
+              <label for="invite-code-input">Código de invitación</label>
+              <input
+                id="invite-code-input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="64"
+                placeholder="Pega aquí el código"
+                aria-describedby="invite-code-hint invite-code-error"
+              />
+              <p class="field-error" id="invite-code-error"></p>
+            </div>
+            <div class="invite-code__action">
+              <button class="btn btn--ghost" type="button" id="invite-code-submit">Canjear invitación</button>
+            </div>
+          </div>
+          <p class="field-hint" id="invite-code-hint">
+            El código se canjea una sola vez por una clave personal para esta pestaña.
+          </p>
+        </details>
       </section>
 
       <form id="aportar-form" class="aportar-form" novalidate>
@@ -343,6 +371,49 @@
         <div id="status-result" class="status-result" role="status" aria-live="polite" tabindex="-1"></div>
       </section>
     </main>
+
+    <dialog id="invite-dialog" class="invite-dialog" aria-labelledby="invite-dialog-title" aria-describedby="invite-dialog-message">
+      <div class="invite-dialog__content">
+        <h2 id="invite-dialog-title">Canjear invitación</h2>
+        <p id="invite-dialog-message" class="invite-dialog__message" role="status" aria-live="polite">Canjeando invitación…</p>
+        <dl id="invite-dialog-data" class="receipt-data invite-dialog__data" hidden>
+          <dt>Etiqueta</dt>
+          <dd id="invite-result-label"></dd>
+          <dt>Vence</dt>
+          <dd id="invite-result-expires"></dd>
+          <dt>Clave</dt>
+          <dd><code id="invite-result-key-masked" class="receipt-token"></code></dd>
+        </dl>
+        <input
+          id="invite-revealed-key"
+          class="invite-revealed-key"
+          type="text"
+          readonly
+          hidden
+          aria-label="Clave de invitación"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <p id="invite-dialog-note" class="field-hint" role="status" aria-live="polite"></p>
+        <div class="form-actions invite-dialog__actions">
+          <button class="btn btn--primary" type="button" id="invite-copy-button" hidden>Copiar clave</button>
+          <button
+            class="btn btn--ghost"
+            type="button"
+            id="invite-reveal-button"
+            aria-pressed="false"
+            aria-controls="invite-revealed-key"
+            hidden
+          >Mostrar clave</button>
+          <button class="btn btn--ghost" type="button" id="invite-continue-button" hidden>Continuar</button>
+          <button class="btn btn--ghost" type="button" id="invite-close-button" hidden>Cerrar</button>
+        </div>
+        <p class="field-hint invite-dialog__help">
+          ¿Sigues sin clave? Escríbenos a
+          <a id="invite-dialog-mailto" href="mailto:william@wsalas.com" rel="noopener">william@wsalas.com</a>.
+        </p>
+      </div>
+    </dialog>
 
     <footer class="site-footer">
       <div class="site-footer__brand">

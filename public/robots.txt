@@ -1,4 +1,7 @@
 User-agent: *
+Disallow: /login/
+Disallow: /review/
+Disallow: /admin/
 Allow: /
 
 Sitemap: https://arboladoabiertobq.wsalas.com/sitemap.xml

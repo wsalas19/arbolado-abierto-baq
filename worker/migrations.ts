@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 3;
 
 const MIGRATION_1 = `
 CREATE TABLE IF NOT EXISTS schema_meta (
@@ -119,7 +119,38 @@ CREATE TABLE IF NOT EXISTS sequences (
 );
 `;
 
-const MIGRATIONS: readonly string[] = [MIGRATION_1];
+const MIGRATION_2 = `
+CREATE TABLE IF NOT EXISTS invitations (
+  id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL UNIQUE,
+  label TEXT NOT NULL,
+  key_valid_days INTEGER NOT NULL,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  revoked_at TEXT,
+  key_id TEXT,
+  key_expires_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_invitations_created ON invitations(created_at, id);
+`;
+
+const MIGRATION_3 = `
+ALTER TABLE invitations ADD COLUMN role TEXT NOT NULL DEFAULT 'collaborator';
+CREATE TABLE sessions (
+  token_hash TEXT PRIMARY KEY,
+  key_id TEXT NOT NULL REFERENCES api_keys(key_id),
+  role TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL
+);
+CREATE INDEX idx_sessions_key ON sessions(key_id);
+CREATE INDEX idx_sessions_expiry ON sessions(expires_at);
+`;
+
+const MIGRATIONS: readonly string[] = [MIGRATION_1, MIGRATION_2, MIGRATION_3];
 
 // Workerd Durable Object SQLite rejects `PRAGMA user_version` with SQLITE_AUTH.
 // The applied schema version is kept in the single-row `schema_meta` table.

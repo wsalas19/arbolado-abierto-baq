@@ -89,13 +89,70 @@ curl -sS -X POST https://arboladoabiertobq.wsalas.com/api/v1/admin/keys/<key_id>
   -H "Authorization: Bearer $ADMIN_KEY"
 ```
 
+## Invitaciones de un solo uso
+
+Una invitación es un enlace o código que se canjea una sola vez. El rol por defecto es
+`collaborator` (clave `collaborator` con `trees:write`, enlace `…/aportar/#invitacion=<token>`);
+con `--role reviewer` emite una clave `trusted` con `moderation:read` y `moderation:write`
+(enlace `…/login/#invitacion=<token>`; el canje abre el diálogo en `/login/`). Caduca a los `expires_in_days` (7 por defecto, 1..30) y
+la clave emitida dura `key_valid_days` (90 por defecto, 1..365). El token se guarda solo como
+hash y se muestra una vez.
+
+### Script local
+
+```bash
+node scripts/create_invitation.mjs --label "Equipo norte"
+# muestra el enlace y el token una sola vez; por defecto: rol collaborator, invitación 7 días, clave 90 días
+
+node scripts/create_invitation.mjs --label "Revisora" --role reviewer
+# enlace https://arboladoabiertobq.wsalas.com/login/#invitacion=<token>; clave trusted moderation:read/write
+```
+
+- Lee `AABQ_ADMIN_KEY` del entorno o de `--env-file` (`.secrets/admin-key.env` por defecto,
+  generado por `scripts/create_admin_key.mjs`). Nunca imprime la clave admin.
+- Opciones: `--label <texto>` (obligatoria), `--role collaborator|reviewer` (por defecto
+  `collaborator`), `--expires-days <1..30>` (7), `--key-days <1..365>` (90), `--base-url <url>`,
+  `--env-file <path>`, `--json` (solo la respuesta JSON), `--dry-run` (sin red) y `--help`.
+- Errores claros para 401 (clave admin inválida), 403 (sin `keys:admin`), 422 (validación),
+  429 (límite de 20/h por clave) y fallos de red.
+- Para enviar el enlace, cópialo del resultado (o `--json`) y mándalo por correo privado al
+  aportante. No lo publiques en páginas ni en canales abiertos; si se filtra, revócalo antes de
+  que se use. La página `/aportar/` publica `william@wsalas.com` como canal para solicitar
+  invitaciones.
+
+### curl (alternativa manual)
+
+```bash
+API=https://arboladoabiertobq.wsalas.com/api/v1
+# Crear invitación de colaborador (7 días, clave 90 días por defecto)
+curl -sS -X POST "$API/admin/invitations" \
+  -H "Authorization: Bearer $ADMIN_KEY" -H "Content-Type: application/json" \
+  -d '{"label":"Equipo norte","expires_in_days":7,"key_valid_days":90}'
+# → {"id":"inv_...","role":"collaborator","token":"...","url":"https://arboladoabiertobq.wsalas.com/aportar/#invitacion=...",...}
+
+# Invitación de reviewer (clave trusted con moderation:read/moderation:write)
+curl -sS -X POST "$API/admin/invitations" \
+  -H "Authorization: Bearer $ADMIN_KEY" -H "Content-Type: application/json" \
+  -d '{"label":"Revisora","role":"reviewer"}'
+# → {"role":"reviewer","url":"https://arboladoabiertobq.wsalas.com/login/#invitacion=...",...}
+
+# Listar (sin token ni hash)
+curl -sS "$API/admin/invitations?limit=50" -H "Authorization: Bearer $ADMIN_KEY"
+
+# Revocar una invitación no usada (idempotente; usada → 409 invalid_transition)
+curl -sS -X POST "$API/admin/invitations/$INVITATION_ID/revoke" \
+  -H "Authorization: Bearer $ADMIN_KEY"
+```
+
 ## Formulario `/aportar/`
 
-1. Crea una clave de invitación (`tier: "collaborator"` o `"trusted"`, scope `trees:write`) y
-   entrégasela por un canal privado. No la incrustes en páginas ni la compartas.
-2. El aportante abre <https://arboladoabiertobq.wsalas.com/aportar/>, pega la clave en el campo
-   **Clave** y, si quiere conservarla en la pestaña, pulsa **Guardar en esta pestaña** (queda
-   solo en `sessionStorage`; **Olvidar clave** la borra).
+1. Genera una invitación con el script o crea una clave (`tier: "collaborator"` o `"trusted"`,
+   scope `trees:write`) y entrégala por un canal privado. No incrustes claves en páginas ni las
+   compartas. Quien no tenga clave puede pedirla en `william@wsalas.com`.
+2. El aportante abre el enlace de invitación (se canjea solo en `/aportar/#invitacion=<token>`) o
+   pega el código en **Tengo un código de invitación**. La clave queda guardada en
+   `sessionStorage` de la pestaña (también se puede pegar en el campo **Clave** y pulsar
+   **Guardar en esta pestaña**; **Olvidar clave** la borra).
 3. Completa ubicación (lat/lon dentro de 10.85..11.10 / -74.95..-74.70, máx. 6 decimales),
    especie (combobox del catálogo o «Sin identificar»), forma de vida, medidas opcionales, barrio,
    notas y, si quiere, contacto opcional + consentimiento. Debe marcar la licencia CC BY 4.0.
@@ -107,8 +164,59 @@ curl -sS -X POST https://arboladoabiertobq.wsalas.com/api/v1/admin/keys/<key_id>
 6. Con **Consultar estado** (ID + token de recibo, enviado en `X-Receipt-Token`, nunca en la URL)
    el aportante ve estado, especie, fechas y notas de revisión.
 
-Sin fotos/R2, sin notificaciones por email, sin Turnstile ni altas anónimas y sin canje de enlace
-de un solo uso en esta versión.
+El canje de invitaciones de un solo uso está implementado en esta versión: el admin crea la
+invitación (`POST /api/v1/admin/invitations` o `scripts/create_invitation.mjs`), comparte el
+enlace y `/aportar/` lo canjea (colaboradores) en un diálogo modal mediante
+`POST /api/v1/invitations/exchange` y `#invitacion=<token>`; las invitaciones de revisor se
+canjean en el diálogo de `/login/#invitacion=<token>` (ambos aceptan también el código en «Tengo
+un código de invitación»). Quedan fuera de esta versión: fotos/R2, notificaciones por email y
+formulario anónimo/Turnstile. Los paneles `/review/` y `/admin/` están disponibles en esta
+versión (ver la sección siguiente).
+
+## Paneles `/review/` y `/admin/` (sesión y roles)
+
+- **Roles:** `admin` (clave con `keys:admin`; accede a `/admin` y `/review`) y `reviewer`
+  (clave con `moderation:read`/`moderation:write`, p. ej. canjeando una invitación `--role
+  reviewer`; solo `/review`). Las claves `collaborator` (`trees:write`) no tienen acceso a
+  paneles (`POST /api/v1/session` → `403 insufficient_scope`).
+- **Login:** `POST /api/v1/session` con `{ "api_key": "aabq_..." }` (rate limit 20/h por IP)
+  devuelve `{ role, key_id, label, scopes, expires_at }` y establece la cookie
+  `aabq_session=<token>; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200` (+ `Secure` fuera de
+  localhost/127.0.0.1). La sesión dura 12 h; el token se guarda solo como SHA-256.
+- **Uso de la cookie:** `GET /api/v1/session` consulta la sesión; `DELETE /api/v1/session` la
+  cierra y borra la cookie. Las rutas `/api/v1/admin/*` aceptan `Authorization: Bearer` o la
+  cookie; con cookie, toda mutación (POST/PUT/PATCH/DELETE) y `DELETE /api/v1/session` exigen
+  `X-Requested-With: aabq-panel` (si falta → `403 csrf_failed`). Las rutas `/api/*` normalizan
+  barras finales antes de rutear y comprobar CSRF (`/api/v1/session/` → `/api/v1/session`,
+  `/api/v1/admin/keys/` → `/api/v1/admin/keys`). Revocar la clave invalida sus sesiones; las
+  sesiones vencidas se borran al comprobarlas o con la compactación.
+- **Páginas:** `/login/`, `/review/` y `/admin/` son MPA estáticas (Vite) con CSP estricta sin
+  scripts, estilos ni JSON-LD en línea, `Cache-Control: public, max-age=0, must-revalidate`,
+  `X-Robots-Tag: noindex, nofollow` y `Disallow` en `public/robots.txt`. `/login/` es público.
+  `/review`, `/review/`, `/review/index.html` y cualquier `/review/*` están protegidos en el Worker: validan la cookie
+  (`reviewer` o `admin`), sin sesión válida redirigen `302` a `/login/?next=%2Freview%2F`
+  (limpiando la cookie inválida). `/admin/` y `/admin/*` exigen rol `admin`: sin sesión válida
+  redirigen `302` a `/login/?next=<ruta>` (limpiando la cookie inválida) y un reviewer en
+  `/admin/` redirige a `/review/`. El canje de invitaciones de revisor ocurre en `/login/`
+  (`#invitacion=<token>` o el código en «Tengo un código de invitación»). Las respuestas de
+  panel/login llevan `no-store` y `noindex, nofollow`.
+- **Interfaz:** `/login/` pide la clave de API y mapea errores (401, 403, 429 con reintento y
+  fallo de red); su diálogo de invitación canjea el token (tiempo máximo de 12 s, AbortController,
+  guarda de secuencia, cierre/Escape), guarda y muestra la clave de inmediato con revelar/copiar,
+  crea la sesión y, si esta falla, conserva la clave con «Reintentar sesión» (misma clave, sin
+  nuevo canje); al cerrar con éxito limpia el hash y redirige a `/review/`. `/review/` muestra
+  cola con filtro/paginación, detalle solo con datos presentes, contacto solo si la clave tiene
+  `submissions:contact`, árboles cercanos (teselas 3×3, ≤ 3 m), historial y acciones (aprobar,
+  rechazar con motivo, duplicado) solo con `moderation:write`. `/admin/` exige rol `admin` y
+  organiza pestañas por hash: `#resumen`, `#moderacion`, `#claves` (crear/revocar con clave
+  visible una vez), `#invitaciones` (crear/revocar con URL visible una vez), `#exportaciones`
+  (abrir lote, descargar NDJSON, completar con checksum/versión o abandonar) y `#mantenimiento`
+  (compactación con simulación o real y conteos). «Salir» hace `DELETE /api/v1/session` con
+  `X-Requested-With: aabq-panel` y vuelve a `/login/`.
+- **Endpoints de apoyo:** `GET /api/v1/admin/overview` (`keys:admin`) devuelve contadores de
+  submissions/additions/claves/invitaciones/exportaciones y cupo diario;
+  `GET /api/v1/admin/exports?limit=&cursor=` (`export:read`) lista lotes de exportación (20 por
+  defecto, máx. 100, más recientes primero). Detalle en [`API.md`](API.md).
 
 ## Moderación (curl)
 
@@ -218,15 +326,18 @@ curl -sS -X POST "$API/admin/maintenance/compact" -H "Authorization: Bearer $EXP
      siguiente merge/deploy; el censo base (BAQ/BV) nunca se modifica.
 - No registrar `Authorization`, cuerpos de alta ni PII en logs. `include_contact` queda auditado
   como `contact_viewed` sin datos personales.
-- Antes de habilitar fotos en R2, notificaciones por email, formulario anónimo/Turnstile, enlace
-  de invitación de un solo uso, UI de administración o analítica: actualizar de nuevo
-  privacidad/términos y validar con asesoría jurídica.
+- Antes de habilitar fotos en R2, notificaciones por email, formulario anónimo/Turnstile o
+  analítica: actualizar de nuevo privacidad/términos y validar con asesoría jurídica. Los
+  paneles `/review` y `/admin` usan sesión y roles (ver arriba); su interfaz HTML/TS llega en la
+  siguiente fase.
 
 ## Guardrails operativos (Workers Free)
 
 - Mantener `runWorkerFirst` como lista exacta (`/api/v1/health`, `/api/v1/additions`,
-  `/api/v1/submissions`, `/api/v1/submissions/*`, `/api/v1/admin/*`); las lecturas base y las
-  páginas se sirven por assets. No usar `/api/*` como comodín.
+  `/api/v1/submissions`, `/api/v1/submissions/*`, `/api/v1/invitations/exchange`,
+  `/api/v1/session`, `/api/v1/admin/*`, `/login`, `/login/*`, `/review`, `/review/*`, `/admin`,
+  `/admin/*`); las lecturas base y las páginas se sirven por assets. No usar `/api/*` como
+  comodín.
 - Un solo DO `global`; sin WebSockets ni I/O duradero para que hiberne. Revisar métricas de
   Workers/DO semanalmente y compactar mensualmente.
 - Los límites por clave, cupo global y números del plan Free están tabulados en

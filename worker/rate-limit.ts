@@ -34,6 +34,9 @@ export const BUCKET_SPECS = {
   admin: { capacity: 300, refillPerMs: 300 / MINUTE_MS },
   exportAction: { capacity: 10, refillPerMs: 10 / HOUR_MS },
   keyCreate: { capacity: 10, refillPerMs: 10 / HOUR_MS },
+  inviteCreate: { capacity: 20, refillPerMs: 20 / HOUR_MS },
+  invitationExchange: { capacity: 10, refillPerMs: 10 / HOUR_MS },
+  sessionCreate: { capacity: 20, refillPerMs: 20 / HOUR_MS },
 } as const satisfies Record<string, BucketSpec>;
 
 export type BucketName = keyof typeof BUCKET_SPECS;

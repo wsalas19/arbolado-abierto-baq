@@ -2,6 +2,8 @@ const encoder = new TextEncoder();
 
 const API_KEY_RE = /^aabq_(prod|dev|test)_([0-9a-f]{16})_([A-Za-z0-9_-]{43})$/;
 export const RECEIPT_TOKEN_RE = /^rct_[A-Za-z0-9_-]{22}$/;
+export const INVITATION_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+export const SESSION_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 export interface ParsedApiKey {
@@ -244,6 +246,18 @@ export function ulid(nowMs: number = Date.now(), randomBytes?: Uint8Array): stri
 
 export function newSubmissionId(nowMs: number = Date.now()): string {
   return `sub_${ulid(nowMs)}`;
+}
+
+export function generateInvitationToken(): string {
+  return toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+export function generateSessionToken(): string {
+  return toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+export function newInvitationId(nowMs: number = Date.now()): string {
+  return `inv_${ulid(nowMs)}`;
 }
 
 export function utcCompactDate(nowMs: number): string {

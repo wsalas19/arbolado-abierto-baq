@@ -52,6 +52,45 @@ export interface SpeciesEntry {
 }
 
 export const UNIDENTIFIED_SPECIES = 'Sin identificar';
+export const KEY_REQUEST_EMAIL = 'william@wsalas.com';
+export const INVITATION_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+
+export function isValidInvitationToken(token: string): boolean {
+  return typeof token === 'string' && INVITATION_TOKEN_RE.test(token);
+}
+
+export function parseInvitationHash(hash: string): string | null {
+  if (typeof hash !== 'string') return null;
+  const raw = hash.startsWith('#') ? hash.slice(1) : hash;
+  if (raw === '' || raw.startsWith('?')) return null;
+  const params = new URLSearchParams(raw);
+  const token = params.get('invitacion');
+  if (token === null) return null;
+  return INVITATION_TOKEN_RE.test(token) ? token : null;
+}
+
+export function normalizeInvitationCode(value: string): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return INVITATION_TOKEN_RE.test(trimmed) ? trimmed : null;
+}
+
+export function buildKeyRequestMailto(email: string = KEY_REQUEST_EMAIL): string {
+  const subject = 'Solicitud de clave de invitación para Arbolado Abierto BAQ';
+  const body = [
+    'Hola,',
+    '',
+    'Quisiera solicitar una clave de invitación para aportar árboles al censo de Arbolado Abierto BAQ.',
+    '',
+    'Nombre:',
+    'Entidad o rol:',
+    'Uso previsto:',
+    'Volumen aproximado de aportes:',
+    '',
+    'Gracias.',
+  ].join('\r\n');
+  return `mailto:${email.trim()}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
 export function normalizeSearch(text: string): string {
   return text

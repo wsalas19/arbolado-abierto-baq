@@ -37,7 +37,7 @@
         "description": "Política de tratamiento de la información y aviso de privacidad de Arbolado Abierto BAQ: datos técnicos, almacenamiento local, derechos del titular y canal de atención.",
         "url": "https://arboladoabiertobq.wsalas.com/privacidad/",
         "inLanguage": "es-CO",
-        "dateModified": "2026-12-28",
+        "dateModified": "2027-01-01",
         "isPartOf": {
           "@type": "WebSite",
           "name": "Arbolado Abierto BAQ",
@@ -81,7 +81,7 @@
       <div class="legal-head">
         <div>
           <h1>Política de privacidad</h1>
-          <p class="legal-head__meta">Última actualización: 28 de diciembre de 2026</p>
+          <p class="legal-head__meta">Última actualización: 1 de enero de 2027</p>
         </div>
         <img
           class="legal-head__spot"
@@ -100,18 +100,21 @@
           usar el visor no necesitas registrarte ni entregar datos personales. Las altas de árboles
           solo se reciben mediante la API o el formulario <code>/aportar/</code> con una clave de
           invitación y pasan por moderación; el
-          contacto (nombre y correo) es opcional y se guarda cifrado. Esta política explica qué
-          información se trata, para qué se usa y cómo ejercer tus derechos como titular.
+          contacto (nombre y correo) es opcional y se guarda cifrado. La revisión y la
+          administración se hacen en paneles privados con clave de API y roles, sin registro de
+          usuarios. Esta política explica qué información se trata, para qué se usa y cómo ejercer
+          tus derechos como titular.
         </p>
 
         <h2>Responsable del tratamiento</h2>
         <p>
           El responsable del tratamiento es <strong>William Salas</strong>, autor del proyecto
           Arbolado Abierto BAQ (Barranquilla, Colombia). El canal de atención para consultas,
-          reclamos y solicitudes sobre datos personales es el
-          <a href="https://github.com/wsalas19/arbolado-abierto-baq/issues" target="_blank" rel="noopener noreferrer">repositorio del proyecto en GitHub</a>.
-          Para proteger tu privacidad, no publiques datos personales en el repositorio: describe
-          solo lo necesario y, si el caso lo requiere, solicita un canal privado de atención.
+          reclamos y solicitudes sobre datos personales es el correo
+          <a href="mailto:william@wsalas.com">william@wsalas.com</a>. También puedes usar el
+          <a href="https://github.com/wsalas19/arbolado-abierto-baq/issues" target="_blank" rel="noopener noreferrer">repositorio del proyecto en GitHub</a>
+          como canal alternativo; para proteger tu privacidad, no publiques datos personales en el
+          repositorio.
         </p>
 
         <h2>Información que se trata</h2>
@@ -125,10 +128,26 @@
             puedas volver al mismo estado o compartir una vista. No identifican a la persona ni se
             envían al servidor. En el formulario <code>/aportar/</code>, la clave de invitación que
             escribes se guarda solo en <code>sessionStorage</code> de esa pestaña si pulsas
-            «Guardar en esta pestaña» (nunca en <code>localStorage</code>, en la URL ni en el
-            HTML), y se borra con «Olvidar clave» o al cerrar la pestaña. El token de recibo se
-            muestra una sola vez y, si decides consultar el estado, queda en la memoria de la
-            página y en los campos del formulario.
+            «Guardar en esta pestaña» o si canjeas un enlace o código de invitación (nunca en
+            <code>localStorage</code>, en la URL ni en el HTML), y se borra con «Olvidar clave» o
+            al cerrar la pestaña. El enlace o código de invitación se canjea una sola vez y se
+            elimina de la dirección del navegador. El token de recibo se muestra una sola vez y,
+            si decides consultar el estado, queda en la memoria de la página y en los campos del
+            formulario.
+          </li>
+          <li>
+            <strong>Paneles de revisión y administración.</strong> Los paneles privados
+            <code>/review/</code> y <code>/admin/</code> usan una sesión iniciada con clave de API
+            y un rol (<code>revisor</code> o <code>administrador</code>). Al entrar se guarda una
+            cookie de sesión <code>aabq_session</code> (HttpOnly, Secure, SameSite=Strict, ruta
+            <code>/</code>, vigencia de 12 horas o hasta cerrar sesión) que solo sirve para
+            autenticar las solicitudes del panel; no se usa para publicidad ni seguimiento. La
+            clave de API no se guarda en el navegador: la sesión y el canje de invitaciones
+            ocurren en el servidor, que conserva solo un hash de la clave y de la sesión. El panel
+            de revisión puede mostrar el contacto opcional de un aporte (solo con claves que
+            incluyan el permiso <code>submissions:contact</code>) para gestionar y moderar el
+            aporte; ese acceso queda registrado en la auditoría. Cerrar sesión elimina la cookie y
+            el registro de la sesión en el servidor.
           </li>
           <li>
             <strong>Registros técnicos del hosting.</strong> El sitio se aloja en Cloudflare, que
@@ -158,10 +177,15 @@
             invitación puede enviar altas de árboles mediante la API o el formulario
             <code>/aportar/</code>. En el formulario, la clave se guarda solo en
             <code>sessionStorage</code> de la pestaña si el usuario pulsa «Guardar en esta
-            pestaña», se borra con «Olvidar clave» o al cerrar la pestaña, y nunca se guarda en
-            <code>localStorage</code>, en la URL ni en el HTML; el token de recibo se muestra una
-            sola vez y, si el usuario consulta el estado, permanece en la memoria de la página y en
-            los campos del formulario. Se tratan: el identificador de la clave
+            pestaña» o si canjea un enlace o código de invitación, se borra con «Olvidar clave» o
+            al cerrar la pestaña, y nunca se guarda en <code>localStorage</code>, en la URL ni en
+            el HTML; el token de recibo se muestra una sola vez y, si el usuario consulta el
+            estado, permanece en la memoria de la página y en los campos del formulario. Los
+            códigos de invitación se guardan solo como hash, se marcan como usados al canjearse y
+            el enlace se retira de la dirección del navegador. Al canjear una invitación, la clave
+            recién emitida se muestra una sola vez en un diálogo (se puede revelar y copiar
+            mientras está abierto) y puede copiarse automáticamente al portapapeles del sistema.
+            Se tratan: el identificador de la clave
             (solo se guarda un hash HMAC-SHA-256 con un secreto del servidor, nunca la clave en
             claro), etiqueta, permisos, nivel, fechas de creación, vencimiento, revocación y último
             uso; los datos del árbol aportado, notas y estado de moderación; el token de recibo
@@ -193,8 +217,13 @@
           borrarlas desde la configuración o los datos de navegación de tu navegador; también
           puedes quitar los parámetros de la URL. En el formulario <code>/aportar/</code>, la clave de
           invitación se conserva solo en <code>sessionStorage</code> de esa pestaña si decides
-          guardarla y se descarta con «Olvidar clave» o al cerrarla. El proveedor de alojamiento puede usar cookies
-          técnicas estrictamente necesarias para la seguridad del servicio.
+          guardarla o al canjear un enlace o código de invitación, y se descarta con «Olvidar
+          clave» o al cerrarla. En los paneles <code>/login/</code>, <code>/review/</code> y
+          <code>/admin/</code> se usa la cookie de sesión <code>aabq_session</code>, necesaria
+          para mantener la sesión autenticada: es HttpOnly, Secure, SameSite=Strict, dura 12 horas
+          y se borra al cerrar sesión. No se usa ninguna otra cookie propia ni de terceros con
+          fines publicitarios. El proveedor de alojamiento puede usar cookies técnicas
+          estrictamente necesarias para la seguridad del servicio.
         </p>
 
         <h2>Terceros y transferencias internacionales</h2>
@@ -232,6 +261,10 @@
           prueba de la autorización cuando exista, ser informado del uso de tus datos y presentar
           quejas ante la
           <a href="https://www.sic.gov.co" target="_blank" rel="noopener noreferrer">Superintendencia de Industria y Comercio (SIC)</a>.
+          Para ejercer estos derechos puedes escribir a
+          <a href="mailto:william@wsalas.com">william@wsalas.com</a> o usar el
+          <a href="https://github.com/wsalas19/arbolado-abierto-baq/issues" target="_blank" rel="noopener noreferrer">repositorio en GitHub</a>
+          como canal alternativo.
         </p>
         <ul>
           <li>
@@ -269,15 +302,17 @@
 
         <h2>Vigencia y cambios</h2>
         <p>
-          Esta política rige a partir del 28 de diciembre de 2026. Si cambian las funcionalidades
+          Esta política rige a partir del 1 de enero de 2027. Si cambian las funcionalidades
           del proyecto o la normativa aplicable, se publicará una nueva versión en esta página con
           la fecha de actualización; los cambios sustanciales se comunicarán antes de aplicarlos.
         </p>
 
         <div class="legal-box">
-          Esta versión (28 de diciembre de 2026) se ajustó a la Ley 1581 de 2012 y al Decreto
-          1074 de 2015 e incorpora el tratamiento de aportes ciudadanos por API key, contacto
-          opcional cifrado y recepción de estados. Es un documento de un proyecto en desarrollo:
+          Esta versión (1 de enero de 2027) se ajustó a la Ley 1581 de 2012 y al Decreto 1074 de
+          2015 e incorpora el tratamiento de aportes ciudadanos por clave de API, contacto
+          opcional cifrado, recepción de estados, paneles privados de revisión y administración
+          con roles y la cookie de sesión <code>aabq_session</code>. Es un documento de un proyecto
+          en desarrollo:
           si en el futuro se agregan fotos, boletines, cuentas, un formulario anónimo o analítica
           con identificadores, la política se actualizará antes de habilitar esas funciones.
         </div>

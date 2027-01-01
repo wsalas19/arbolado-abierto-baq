@@ -21,8 +21,11 @@ Sitio en vivo: <https://arboladoabiertobq.wsalas.com> · Repositorio:
   hashes), auditoría, lotes de exportación y contadores. Sin D1, sin R2 y sin servicios de pago.
 - **API estática** generada en `public/api/v1/` (índice, 341 teselas, 178 especies, 39 barrios) y
   `public/api/openapi.json`, a partir del snapshot columnar de `public/censo/`.
-- **Formulario `/aportar/`**: alta con clave de invitación, aviso de posible duplicado, recibo
-  con token de un solo uso y consulta de estado.
+- **Formulario `/aportar/`**: alta con clave de invitación o canje de invitación de un solo uso
+  (`#invitacion=<token>` o código), aviso de posible duplicado, recibo con token de un solo uso y
+  consulta de estado.
+- **Paneles `/review/` y `/admin/`**: sesión con cookie `HttpOnly` (12 h) y roles `admin`/
+  `reviewer`; backend listo (Phase A), la interfaz HTML/TS llega en la siguiente fase.
 - **Sin Python en runtime**: `scripts/` es herramienta local de datos y operación.
 
 ## Estructura
@@ -87,7 +90,8 @@ elaboración propia con Sculta. Detalles legales en
 - [`DESIGN.md`](DESIGN.md) — sistema visual y principios de interfaz.
 - [`docs/API.md`](docs/API.md) — referencia de la API pública y del modelo de aportes.
 - [`docs/API_OPERATIONS.md`](docs/API_OPERATIONS.md) — runbook de operación (claves, moderación,
-  exportación, compactación, supresión manual).
+  exportación, compactación, supresión manual, paneles privados `/login/`, `/review/` y
+  `/admin/` con sesión y roles).
 - [`docs/DEPLOY.md`](docs/DEPLOY.md) — decisiones de cómputo, despliegue y SEO.
 - [`docs/MODELS.md`](docs/MODELS.md) — modelos 3D y servicios ecosistémicos del catálogo.
 - [`docs/LEGAL_PRIVACIDAD_TERMINOS.md`](docs/LEGAL_PRIVACIDAD_TERMINOS.md) — estado legal y

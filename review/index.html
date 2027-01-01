@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Revisión de aportes | Arbolado Abierto BAQ</title>
+    <meta
+      name="description"
+      content="Panel de revisión de aportes ciudadanos al censo de Arbolado Abierto BAQ."
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#ede6d6" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/logo-verde-aabq.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script type="module" src="/src/review.ts"></script>
+  </head>
+  <body class="landing-body panel-body">
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+    <header class="site-header panel-header">
+      <a class="site-brand" href="/">
+        <img src="/logo-aabq.png" alt="" width="34" height="34" />
+        <span>Arbolado Abierto <em>BAQ</em></span>
+      </a>
+      <div class="panel-header__right">
+        <div class="panel-session" id="session-box" hidden>
+          <span class="panel-session__label" id="session-label"></span>
+          <span class="panel-role" id="session-role"></span>
+          <button class="btn btn--ghost" type="button" id="logout-button">Salir</button>
+        </div>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Cambiar a modo oscuro" aria-pressed="false" title="Cambiar a modo oscuro">
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.5A8.5 8.5 0 0 1 9.5 3.8 8.5 8.5 0 1 0 20.2 14.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="contenido" class="panel-main">
+      <div class="panel-head">
+        <h1>Revisión de aportes</h1>
+      </div>
+      <div id="review-status" class="panel-status" role="status" aria-live="polite"></div>
+      <div id="moderation-root" class="panel-section"></div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__brand">
+        <img src="/logo-aabq.png" alt="" width="30" height="30" />
+        <span>Arbolado Abierto <em>BAQ</em></span>
+      </div>
+      <nav class="site-footer__nav" aria-label="Enlaces del pie">
+        <a href="/">Inicio</a>
+        <a href="/visor/">Visor</a>
+        <a href="/privacidad/">Privacidad</a>
+        <a href="/terminos/">Términos</a>
+      </nav>
+    </footer>
+  </body>
+</html>

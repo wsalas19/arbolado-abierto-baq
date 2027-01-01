@@ -223,6 +223,63 @@ def build_spec(censo_dir: Path | str | None = None) -> dict[str, Any]:
             },
         }
     }
+    paths["/api/v1/session"] = {
+        "post": {
+            "tags": ["Session"],
+            "operationId": "createSession",
+            "summary": "Iniciar sesión de panel con una API key admin o reviewer",
+            "description": (
+                "Público (sin sesión previa). Cuerpo estricto `{api_key}` (máx. 16 KB); rate limit 20/hora por IP. "
+                "Deriva el rol de los scopes de la clave (`admin` si incluye `keys:admin`; `reviewer` si incluye "
+                "`moderation:read` o `moderation:write`; si no, 403 `insufficient_scope`). Crea una sesión de 12 h y "
+                "responde con cookie `aabq_session` (`Path=/; HttpOnly; SameSite=Strict; Max-Age=43200`; `Secure` salvo "
+                "localhost/127.0.0.1). El token de sesión se guarda solo como SHA-256."
+            ),
+            "security": [],
+            "requestBody": {"required": True, "content": {"application/json": {"schema": ref("SessionCreateInput")}}},
+            "responses": {
+                "201": json_response(
+                    "Sesión creada; cookie `aabq_session` en `Set-Cookie`",
+                    ref("SessionResponse"),
+                    {"Set-Cookie": {"schema": {"type": "string"}, "description": "Cookie de sesión HttpOnly; SameSite=Strict; Path=/; Max-Age=43200."}},
+                ),
+                "400": problem_response("Cuerpo inválido (`invalid_json`)"),
+                "401": problem_response("API key ausente o inválida (`invalid_api_key`)"),
+                "403": problem_response("La clave no tiene acceso a los paneles (`insufficient_scope`)"),
+                "413": problem_response("Cuerpo demasiado grande (`payload_too_large`)"),
+                "415": problem_response("Content-Type no soportado (`unsupported_media_type`)"),
+                "422": problem_response("Validación fallida (`validation_error`)"),
+                "429": {"description": "Rate limit de inicio de sesión (`rate_limited`)", "headers": rate_limit_headers, "content": {"application/problem+json": {"schema": ref("Problem")}}},
+            },
+        },
+        "get": {
+            "tags": ["Session"],
+            "operationId": "getSession",
+            "summary": "Consultar la sesión actual",
+            "description": "Requiere cookie `aabq_session` válida. Responde el rol (`admin`/`reviewer`), `key_id`, `label`, `scopes` y `expires_at` de la sesión. Sesión ausente, inválida o expirada → `401 invalid_session`.",
+            "security": [{"cookieAuth": []}],
+            "responses": {
+                "200": json_response("Sesión activa", ref("SessionResponse")),
+                "401": problem_response("Sesión ausente, inválida o expirada (`invalid_session`)"),
+            },
+        },
+        "delete": {
+            "tags": ["Session"],
+            "operationId": "deleteSession",
+            "summary": "Cerrar la sesión actual",
+            "description": "Requiere cookie `aabq_session`; con cookie, la petición debe enviar `X-Requested-With: aabq-panel` (CSRF; si falta → `403 csrf_failed`). Borra la sesión y responde `204` con `Set-Cookie` de borrado (`Max-Age=0`).",
+            "security": [{"cookieAuth": []}],
+            "parameters": [header_param("X-Requested-With", "Debe ser `aabq-panel` en mutaciones con cookie.", {"type": "string", "enum": ["aabq-panel"]})],
+            "responses": {
+                "204": {
+                    "description": "Sesión cerrada; sin cuerpo",
+                    "headers": {"Set-Cookie": {"schema": {"type": "string"}, "description": "Borra la cookie de sesión (`Max-Age=0`)."}},
+                },
+                "401": problem_response("Sesión ausente o inválida (`invalid_session`)"),
+                "403": problem_response("Falta `X-Requested-With: aabq-panel` (`csrf_failed`)"),
+            },
+        },
+    }
     paths["/api/v1/submissions"] = {
         "post": {
             "tags": ["Submissions"],
@@ -409,6 +466,25 @@ def build_spec(censo_dir: Path | str | None = None) -> dict[str, Any]:
         }
     }
     paths["/api/v1/admin/exports"] = {
+        "get": {
+            "tags": ["Admin"],
+            "operationId": "listExports",
+            "summary": "Listar lotes de exportación (metadatos, más recientes primero)",
+            "description": "Orden `created_at DESC, id DESC` con cursor keyset opaco; 20 por defecto, máximo 100.",
+            "security": [{"bearerAuth": ["export:read"]}],
+            "parameters": [
+                query_param("limit", "Lotes por página (1–100).", {"type": "integer", "minimum": 1, "maximum": 100, "default": 20}),
+                query_param("cursor", "Cursor opaco keyset `(created_at, id)` de la página anterior.", {"type": "string"}),
+            ],
+            "responses": {
+                "200": json_response("Lotes de exportación", ref("ExportList")),
+                "400": problem_response("Cursor inválido (`invalid_cursor`)"),
+                "401": problem_response("Credenciales ausentes o inválidas (`invalid_api_key`, `invalid_session`)"),
+                "403": problem_response("Falta scope `export:read` (`insufficient_scope`)"),
+                "422": problem_response("limit inválido (`validation_error`)"),
+                "429": {"description": "Rate limit admin (`rate_limited`)", "headers": rate_limit_headers, "content": {"application/problem+json": {"schema": ref("Problem")}}},
+            },
+        },
         "post": {
             "tags": ["Admin"],
             "operationId": "openExport",
@@ -512,6 +588,90 @@ def build_spec(censo_dir: Path | str | None = None) -> dict[str, Any]:
             },
         },
     }
+    paths["/api/v1/invitations/exchange"] = {
+        "post": {
+            "tags": ["Submissions"],
+            "operationId": "exchangeInvitation",
+            "summary": "Canjear una invitación de un solo uso por una API key de colaborador",
+            "description": (
+                "Sin autenticación. El token de 43 caracteres base64url se canjea una sola vez y devuelve una API key "
+                "`collaborator` con scope `trees:write` (el secreto solo aparece en esta respuesta). Inválida, usada, "
+                "revocada o expirada responden el mismo `404 not_found`. CORS limitado al mismo origen o allowlist (sin `*`). "
+                "Rate limit 10/hora por IP."
+            ),
+            "requestBody": {"required": True, "content": {"application/json": {"schema": ref("InvitationExchangeInput")}}},
+            "responses": {
+                "201": json_response("Invitación canjeada; `api_key` solo aparece en esta respuesta", ref("InvitationExchangeResponse")),
+                "400": problem_response("Cuerpo inválido (`invalid_json`)"),
+                "404": problem_response("Invitación inválida, usada, revocada o expirada (`not_found`)"),
+                "413": problem_response("Cuerpo demasiado grande (`payload_too_large`)"),
+                "415": problem_response("Content-Type no soportado (`unsupported_media_type`)"),
+                "422": problem_response("Validación fallida (`validation_error`)"),
+                "429": {"description": "Rate limit de canje (`rate_limited`)", "headers": rate_limit_headers, "content": {"application/problem+json": {"schema": ref("Problem")}}},
+            },
+        }
+    }
+    paths["/api/v1/admin/invitations"] = {
+        "get": {
+            "tags": ["Admin"],
+            "operationId": "listInvitations",
+            "summary": "Listar invitaciones (sin token ni hash)",
+            "description": "Rate limit 20/hora por clave. Orden ascendente por `(created_at, id)` con cursor opaco; 50 por defecto, máximo 100.",
+            "security": [{"bearerAuth": ["keys:admin"]}],
+            "parameters": [
+                query_param("limit", "Invitaciones por página (1–100).", {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}),
+                query_param("cursor", "Cursor opaco keyset `(created_at, id)` de la página anterior.", {"type": "string"}),
+            ],
+            "responses": {
+                "200": json_response("Invitaciones registradas (metadatos)", ref("InvitationList")),
+                "400": problem_response("Cursor inválido (`invalid_cursor`)"),
+                "401": problem_response("Credenciales ausentes o inválidas (`invalid_api_key`)"),
+                "403": problem_response("Falta scope `keys:admin` (`insufficient_scope`)"),
+                "422": problem_response("limit inválido (`validation_error`)"),
+                "429": {"description": "Rate limit de invitaciones (`rate_limited`)", "headers": rate_limit_headers, "content": {"application/problem+json": {"schema": ref("Problem")}}},
+            },
+        },
+        "post": {
+            "tags": ["Admin"],
+            "operationId": "createInvitation",
+            "summary": "Crear una invitación de un solo uso (el token se muestra una sola vez)",
+            "description": (
+                "Rate limit 20/hora por clave. El token aleatorio de 32 bytes (43 caracteres base64url) se guarda solo como hash; "
+                "`url` usa el primer origen de `CORS_ALLOWED_ORIGINS` y apunta a `/aportar/#invitacion=<token>` (rol `collaborator`) "
+                "o `/login/#invitacion=<token>` (rol `reviewer`, canje en `/login/`). Caduca a los `expires_in_days` (7 por defecto); la clave "
+                "resultante dura `key_valid_days` (90 por defecto). El rol por defecto es `collaborator`."
+            ),
+            "security": [{"bearerAuth": ["keys:admin"]}],
+            "requestBody": {"required": True, "content": {"application/json": {"schema": ref("InvitationCreateInput")}}},
+            "responses": {
+                "201": json_response("Invitación creada; `token` y `url` solo aparecen en esta respuesta", ref("InvitationCreated")),
+                "400": problem_response("Cuerpo inválido (`invalid_json`)"),
+                "401": problem_response("Credenciales ausentes o inválidas (`invalid_api_key`)"),
+                "403": problem_response("Falta scope `keys:admin` (`insufficient_scope`)"),
+                "415": problem_response("Content-Type no soportado (`unsupported_media_type`)"),
+                "422": problem_response("Validación fallida (`validation_error`)"),
+                "429": {"description": "Rate limit de invitaciones (`rate_limited`)", "headers": rate_limit_headers, "content": {"application/problem+json": {"schema": ref("Problem")}}},
+            },
+        },
+    }
+    paths["/api/v1/admin/invitations/{id}/revoke"] = {
+        "post": {
+            "tags": ["Admin"],
+            "operationId": "revokeInvitation",
+            "summary": "Revocar una invitación no usada",
+            "description": "Idempotente si ya estaba revocada (200). Una invitación usada responde `409 invalid_transition`.",
+            "security": [{"bearerAuth": ["keys:admin"]}],
+            "parameters": [path_param("id", "ID de la invitación (`inv_<ULID>`).", "^inv_[A-Za-z0-9]{26}$")],
+            "responses": {
+                "200": json_response("Invitación revocada", ref("InvitationSummary")),
+                "401": problem_response("Credenciales ausentes o inválidas (`invalid_api_key`)"),
+                "403": problem_response("Falta scope `keys:admin` (`insufficient_scope`)"),
+                "404": problem_response("Invitación inexistente (`not_found`)"),
+                "409": problem_response("La invitación ya fue usada (`invalid_transition`)"),
+                "429": {"description": "Rate limit de invitaciones (`rate_limited`)", "headers": rate_limit_headers, "content": {"application/problem+json": {"schema": ref("Problem")}}},
+            },
+        },
+    }
     paths["/api/v1/admin/keys/{id}/revoke"] = {
         "post": {
             "tags": ["Admin"],
@@ -524,6 +684,21 @@ def build_spec(censo_dir: Path | str | None = None) -> dict[str, Any]:
                 "401": problem_response("Credenciales ausentes o inválidas (`invalid_api_key`)"),
                 "403": problem_response("Falta scope `keys:admin` (`insufficient_scope`)"),
                 "404": problem_response("Clave inexistente (`not_found`)"),
+            },
+        }
+    }
+    paths["/api/v1/admin/overview"] = {
+        "get": {
+            "tags": ["Admin"],
+            "operationId": "getOverview",
+            "summary": "Contadores para el panel de administración",
+            "description": "Requiere scope `keys:admin`. Devuelve conteos de submissions, additions, claves, invitaciones, exportaciones y el cupo diario global de aportes.",
+            "security": [{"bearerAuth": ["keys:admin"]}],
+            "responses": {
+                "200": json_response("Contadores del panel", ref("Overview")),
+                "401": problem_response("Credenciales ausentes o inválidas (`invalid_api_key`, `invalid_session`)"),
+                "403": problem_response("Falta scope `keys:admin` (`insufficient_scope`)"),
+                "429": {"description": "Rate limit admin (`rate_limited`)", "headers": rate_limit_headers, "content": {"application/problem+json": {"schema": ref("Problem")}}},
             },
         }
     }
@@ -564,6 +739,18 @@ def build_spec(censo_dir: Path | str | None = None) -> dict[str, Any]:
                 "name": "X-Receipt-Token",
                 "description": "Token de recibo de 128 bits entregado una sola vez al crear el alta.",
             },
+            "cookieAuth": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "aabq_session",
+                "description": (
+                    "Sesión de panel emitida por `POST /api/v1/session` (cookie `HttpOnly; SameSite=Strict; Path=/; "
+                    "Max-Age=43200`; `Secure` salvo localhost/127.0.0.1). Las rutas `/api/v1/admin/*` aceptan "
+                    "`Authorization: Bearer` o esta cookie; con cookie, las mutaciones (POST/PUT/PATCH/DELETE) y "
+                    "`DELETE /api/v1/session` requieren la cabecera `X-Requested-With: aabq-panel` (si falta → "
+                    "`403 csrf_failed`). No se acepta la cookie en lecturas públicas ni en `/submissions`."
+                ),
+            },
         },
         "schemas": {
             "Problem": {
@@ -578,10 +765,10 @@ def build_spec(censo_dir: Path | str | None = None) -> dict[str, Any]:
                     "instance": {"type": "string", "description": "Ruta de la petición."},
                     "code": {
                         "type": "string",
-                        "description": "Código estable del error. 400: `invalid_json`, `invalid_cursor`, `validation_error`; 401: `invalid_api_key`; 403: `insufficient_scope`, `bootstrap_disabled`; 404: `not_found`; 405: `method_not_allowed`; 409: `invalid_transition`, `idempotency_conflict`, `no_additions`, `export_open`, `checksum_mismatch`; 413: `payload_too_large`; 415: `unsupported_media_type`; 422: `validation_error`, `out_of_coverage`, `unknown_species`; 429: `rate_limited`; 500: `internal_error`; 503: `daily_cap_reached`.",
+                        "description": "Código estable del error. 400: `invalid_json`, `invalid_cursor`, `validation_error`; 401: `invalid_api_key`, `invalid_session`; 403: `insufficient_scope`, `bootstrap_disabled`, `csrf_failed`; 404: `not_found`; 405: `method_not_allowed`; 409: `invalid_transition`, `idempotency_conflict`, `no_additions`, `export_open`, `checksum_mismatch`; 413: `payload_too_large`; 415: `unsupported_media_type`; 422: `validation_error`, `out_of_coverage`, `unknown_species`; 429: `rate_limited`; 500: `internal_error`; 503: `daily_cap_reached`.",
                         "enum": [
-                            "invalid_json", "invalid_cursor", "invalid_api_key", "insufficient_scope",
-                            "not_found", "method_not_allowed", "invalid_transition", "idempotency_conflict",
+                            "invalid_json", "invalid_cursor", "invalid_api_key", "invalid_session", "insufficient_scope",
+                            "csrf_failed", "not_found", "method_not_allowed", "invalid_transition", "idempotency_conflict",
                             "no_additions", "export_open", "checksum_mismatch", "payload_too_large",
                             "unsupported_media_type", "validation_error", "out_of_coverage", "unknown_species",
                             "rate_limited", "daily_cap_reached", "bootstrap_disabled", "internal_error",
@@ -876,6 +1063,8 @@ def build_spec(censo_dir: Path | str | None = None) -> dict[str, Any]:
                     "id": {"type": "string"},
                     "status": {"type": "string", "enum": ["pending", "approved", "rejected", "duplicate", "withdrawn"]},
                     "species": {"type": "string"},
+                    "common_name": {"type": ["string", "null"], "description": "Nombre común del aporte (resumen de lista)."},
+                    "barrio": {"type": ["string", "null"], "description": "Barrio del aporte (resumen de lista)."},
                     "lat": {"type": "number"},
                     "lon": {"type": "number"},
                     "cell": {"type": "string"},
@@ -922,7 +1111,7 @@ def build_spec(censo_dir: Path | str | None = None) -> dict[str, Any]:
                 "properties": {
                     "id": {"type": "integer"},
                     "submission_id": {"type": "string"},
-                    "event": {"type": "string", "enum": ["created", "validated", "approved", "rejected", "duplicate", "withdrawn", "exported", "contact_viewed"]},
+                    "event": {"type": "string", "enum": ["created", "validated", "approved", "rejected", "duplicate", "withdrawn", "exported", "contact_viewed", "compacted"]},
                     "actor": {"type": "string", "description": "key_id, `public` o `system`."},
                     "at": {"type": "string", "format": "date-time"},
                     "data": {"type": ["object", "null"], "additionalProperties": True},
@@ -1025,6 +1214,168 @@ def build_spec(censo_dir: Path | str | None = None) -> dict[str, Any]:
                     "api_key": {"type": "string", "description": "Secreto en claro `aabq_<entorno>_<key_id>_<secreto>`; se muestra una sola vez."},
                 },
             },
+            "InvitationSummary": {
+                "type": "object",
+                "required": [
+                    "id", "label", "key_valid_days", "created_by", "created_at", "expires_at",
+                    "used_at", "revoked_at", "key_id", "key_expires_at", "role", "status",
+                ],
+                "properties": {
+                    "id": {"type": "string", "pattern": "^inv_[A-Za-z0-9]{26}$"},
+                    "label": {"type": "string"},
+                    "key_valid_days": {"type": "integer", "minimum": 1, "maximum": 365},
+                    "created_by": {"type": "string", "description": "key_id de la clave admin que creó la invitación."},
+                    "created_at": {"type": "string", "format": "date-time"},
+                    "expires_at": {"type": "string", "format": "date-time"},
+                    "used_at": {"type": ["string", "null"], "format": "date-time"},
+                    "revoked_at": {"type": ["string", "null"], "format": "date-time"},
+                    "key_id": {"type": ["string", "null"], "description": "key_id creado al canjear la invitación."},
+                    "key_expires_at": {"type": ["string", "null"], "format": "date-time"},
+                    "role": {"type": "string", "enum": ["collaborator", "reviewer"], "description": "Rol de la clave que emitirá la invitación."},
+                    "status": {"type": "string", "enum": ["active", "used", "revoked", "expired"]},
+                },
+                "additionalProperties": False,
+            },
+            "InvitationCreated": {
+                "type": "object",
+                "required": [
+                    "id", "label", "key_valid_days", "created_by", "created_at", "expires_at",
+                    "used_at", "revoked_at", "key_id", "key_expires_at", "role", "status", "token", "url",
+                ],
+                "properties": {
+                    "id": {"type": "string", "pattern": "^inv_[A-Za-z0-9]{26}$"},
+                    "label": {"type": "string"},
+                    "key_valid_days": {"type": "integer", "minimum": 1, "maximum": 365},
+                    "created_by": {"type": "string"},
+                    "created_at": {"type": "string", "format": "date-time"},
+                    "expires_at": {"type": "string", "format": "date-time"},
+                    "used_at": {"type": ["string", "null"], "format": "date-time"},
+                    "revoked_at": {"type": ["string", "null"], "format": "date-time"},
+                    "key_id": {"type": ["string", "null"]},
+                    "key_expires_at": {"type": ["string", "null"], "format": "date-time"},
+                    "role": {"type": "string", "enum": ["collaborator", "reviewer"]},
+                    "status": {"type": "string", "enum": ["active", "used", "revoked", "expired"]},
+                    "token": {"type": "string", "pattern": "^[A-Za-z0-9_-]{43}$", "description": "Token de un solo uso (32 bytes base64url); se muestra solo en esta respuesta."},
+                    "url": {"type": "string", "format": "uri", "description": "Enlace de canje: `<primer origen permitido>/aportar/#invitacion=<token>` (collaborator) o `/login/#invitacion=<token>` (reviewer)."},
+                },
+                "additionalProperties": False,
+            },
+            "InvitationList": {
+                "type": "object",
+                "required": ["items"],
+                "properties": {
+                    "items": {"type": "array", "items": ref("InvitationSummary")},
+                    "next_cursor": {"type": ["string", "null"]},
+                },
+            },
+            "InvitationCreateInput": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["label"],
+                "properties": {
+                    "label": {"type": "string", "minLength": 1, "maxLength": 80},
+                    "role": {"type": "string", "enum": ["collaborator", "reviewer"], "default": "collaborator", "description": "Rol de la clave emitida: collaborator (`trees:write`, enlace `/aportar/`) o reviewer (`moderation:read`/`moderation:write`, tier trusted, enlace `/review/`)."},
+                    "expires_in_days": {"type": "integer", "minimum": 1, "maximum": 30, "default": 7, "description": "Días hasta que la invitación deja de poder canjearse."},
+                    "key_valid_days": {"type": "integer", "minimum": 1, "maximum": 365, "default": 90, "description": "Días de vigencia de la API key emitida al canjearla."},
+                },
+            },
+            "InvitationExchangeInput": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["token"],
+                "properties": {
+                    "token": {"type": "string", "pattern": "^[A-Za-z0-9_-]{43}$", "description": "Token de invitación de 32 bytes en base64url (43 caracteres)."},
+                },
+            },
+            "InvitationExchangeResponse": {
+                "type": "object",
+                "required": ["api_key", "key_id", "label", "tier", "scopes", "created_at", "expires_at"],
+                "properties": {
+                    "api_key": {"type": "string", "description": "API key en claro `aabq_prod_<key_id>_<secreto>`; se muestra una sola vez."},
+                    "key_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+                    "label": {"type": "string"},
+                    "tier": {"type": "string", "enum": ["collaborator", "trusted"]},
+                    "scopes": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"type": "string", "enum": SCOPES}},
+                    "created_at": {"type": "string", "format": "date-time"},
+                    "expires_at": {"type": "string", "format": "date-time"},
+                },
+                "additionalProperties": False,
+            },
+            "SessionCreateInput": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["api_key"],
+                "properties": {
+                    "api_key": {"type": "string", "minLength": 1, "maxLength": 512, "description": "API key admin (`keys:admin`) o reviewer (`moderation:read`/`moderation:write`)."},
+                },
+            },
+            "SessionResponse": {
+                "type": "object",
+                "required": ["role", "key_id", "label", "scopes", "expires_at"],
+                "properties": {
+                    "role": {"type": "string", "enum": ["admin", "reviewer"]},
+                    "key_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+                    "label": {"type": "string"},
+                    "scopes": {"type": "array", "items": {"type": "string", "enum": SCOPES}},
+                    "expires_at": {"type": "string", "format": "date-time", "description": "Vencimiento absoluto de la sesión (12 h desde el inicio)."},
+                },
+                "additionalProperties": False,
+            },
+            "Overview": {
+                "type": "object",
+                "required": ["submissions", "additions", "keys", "invitations", "exports", "daily"],
+                "properties": {
+                    "submissions": {
+                        "type": "object",
+                        "required": ["pending", "approved", "rejected", "duplicate", "withdrawn", "total"],
+                        "properties": {name: {"type": "integer", "minimum": 0} for name in ["pending", "approved", "rejected", "duplicate", "withdrawn", "total"]},
+                        "additionalProperties": False,
+                    },
+                    "additions": {
+                        "type": "object",
+                        "required": ["unexported", "total"],
+                        "properties": {"unexported": {"type": "integer", "minimum": 0}, "total": {"type": "integer", "minimum": 0}},
+                        "additionalProperties": False,
+                    },
+                    "keys": {
+                        "type": "object",
+                        "required": ["active", "revoked", "total"],
+                        "properties": {name: {"type": "integer", "minimum": 0} for name in ["active", "revoked", "total"]},
+                        "additionalProperties": False,
+                    },
+                    "invitations": {
+                        "type": "object",
+                        "required": ["pending", "used", "revoked", "expired", "total"],
+                        "properties": {name: {"type": "integer", "minimum": 0} for name in ["pending", "used", "revoked", "expired", "total"]},
+                        "additionalProperties": False,
+                    },
+                    "exports": {
+                        "type": "object",
+                        "required": ["open", "completed", "abandoned", "total"],
+                        "properties": {name: {"type": "integer", "minimum": 0} for name in ["open", "completed", "abandoned", "total"]},
+                        "additionalProperties": False,
+                    },
+                    "daily": {
+                        "type": "object",
+                        "required": ["date", "submissions_used", "limit"],
+                        "properties": {
+                            "date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+                            "submissions_used": {"type": "integer", "minimum": 0},
+                            "limit": {"type": "integer", "const": 2000},
+                        },
+                        "additionalProperties": False,
+                    },
+                },
+                "additionalProperties": False,
+            },
+            "ExportList": {
+                "type": "object",
+                "required": ["items"],
+                "properties": {
+                    "items": {"type": "array", "items": ref("ExportBatch")},
+                    "next_cursor": {"type": ["string", "null"]},
+                },
+            },
             "CompactInput": {
                 "type": "object",
                 "additionalProperties": False,
@@ -1041,6 +1392,7 @@ def build_spec(censo_dir: Path | str | None = None) -> dict[str, Any]:
                     "idempotency_deleted": {"type": "integer", "minimum": 0},
                     "token_buckets_deleted": {"type": "integer", "minimum": 0},
                     "daily_counters_deleted": {"type": "integer", "minimum": 0},
+                    "sessions_deleted": {"type": "integer", "minimum": 0, "description": "Sesiones de panel vencidas eliminadas."},
                     "exported_submissions_compacted": {"type": "integer", "minimum": 0, "description": "Submissions aprobadas ya exportadas cuyo `payload_json`/`notes` se limpió tras el periodo de gracia."},
                     "approved_contacts_deleted": {"type": "integer", "const": 0, "description": "Salvaguarda: siempre 0."},
                 },
@@ -1048,6 +1400,17 @@ def build_spec(censo_dir: Path | str | None = None) -> dict[str, Any]:
             },
         },
     }
+
+    cookie_auth_alternative = {"cookieAuth": []}
+    for path, operations in paths.items():
+        if not path.startswith("/api/v1/admin/"):
+            continue
+        for operation in operations.values():
+            if not isinstance(operation, dict):
+                continue
+            security = operation.get("security")
+            if isinstance(security, list) and cookie_auth_alternative not in security:
+                security.append(cookie_auth_alternative)
 
     return {
         "openapi": "3.1.0",
@@ -1058,8 +1421,13 @@ def build_spec(censo_dir: Path | str | None = None) -> dict[str, Any]:
             "description": (
                 "Lecturas base servidas como activos estáticos por el CDN (`/api/v1/index.json`, "
                 "teselas, especies, barrios, metadatos) y endpoints dinámicos en el Worker "
-                "(`/api/v1/health`, `/api/v1/additions`, altas y administración). Los errores usan "
-                "`application/problem+json` (RFC 9457) con `code` y `request_id`."
+                "(`/api/v1/health`, `/api/v1/additions`, altas, invitaciones, sesión y administración). "
+                "Las rutas `/api/v1/admin/*` aceptan `Authorization: Bearer` o la cookie de sesión "
+                "`aabq_session` (`cookieAuth`); con cookie, las mutaciones y `DELETE /api/v1/session` "
+                "requieren `X-Requested-With: aabq-panel`. Las rutas `/api/*` normalizan barras "
+                "finales (`/api/v1/session/` → `/api/v1/session`, `/api/v1/admin/keys/` → "
+                "`/api/v1/admin/keys`). Los errores usan `application/problem+json` (RFC 9457) con "
+                "`code` y `request_id`."
             ),
             "contact": {"url": BASE_URL},
         },
@@ -1067,8 +1435,9 @@ def build_spec(censo_dir: Path | str | None = None) -> dict[str, Any]:
         "tags": [
             {"name": "Static reads", "description": "Activos estáticos en el CDN; no invocan el Worker."},
             {"name": "Public", "description": "Lecturas públicas dinámicas del Worker."},
+            {"name": "Session", "description": "Sesión de panel con cookie HttpOnly y roles admin/reviewer."},
             {"name": "Submissions", "description": "Altas de árboles con API key o token de recibo."},
-            {"name": "Admin", "description": "Moderación, exportación, claves y mantenimiento (Bearer con scope)."},
+            {"name": "Admin", "description": "Moderación, exportación, claves, invitaciones, overview y mantenimiento (Bearer con scope o cookie de sesión)."},
         ],
         "paths": paths,
         "components": components,

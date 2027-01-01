@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Administración | Arbolado Abierto BAQ</title>
+    <meta
+      name="description"
+      content="Panel de administración del censo de Arbolado Abierto BAQ: moderación, claves, invitaciones, exportaciones y mantenimiento."
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#ede6d6" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/logo-verde-aabq.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script type="module" src="/src/admin.ts"></script>
+  </head>
+  <body class="landing-body panel-body">
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+    <header class="site-header panel-header">
+      <a class="site-brand" href="/">
+        <img src="/logo-aabq.png" alt="" width="34" height="34" />
+        <span>Arbolado Abierto <em>BAQ</em></span>
+      </a>
+      <div class="panel-header__right">
+        <div class="panel-session" id="session-box" hidden>
+          <span class="panel-session__label" id="session-label"></span>
+          <span class="panel-role" id="session-role"></span>
+          <button class="btn btn--ghost" type="button" id="logout-button">Salir</button>
+        </div>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Cambiar a modo oscuro" aria-pressed="false" title="Cambiar a modo oscuro">
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.5A8.5 8.5 0 0 1 9.5 3.8 8.5 8.5 0 1 0 20.2 14.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="contenido" class="panel-main">
+      <div class="panel-head">
+        <h1>Administración</h1>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Secciones de administración">
+        <button class="tab" type="button" role="tab" id="tab-overview" data-tab="overview" aria-controls="panel-overview" aria-selected="true">Resumen</button>
+        <button class="tab" type="button" role="tab" id="tab-moderation" data-tab="moderation" aria-controls="panel-moderation" aria-selected="false" tabindex="-1">Moderación</button>
+        <button class="tab" type="button" role="tab" id="tab-keys" data-tab="keys" aria-controls="panel-keys" aria-selected="false" tabindex="-1">Claves</button>
+        <button class="tab" type="button" role="tab" id="tab-invitations" data-tab="invitations" aria-controls="panel-invitations" aria-selected="false" tabindex="-1">Invitaciones</button>
+        <button class="tab" type="button" role="tab" id="tab-exports" data-tab="exports" aria-controls="panel-exports" aria-selected="false" tabindex="-1">Exportaciones</button>
+        <button class="tab" type="button" role="tab" id="tab-maintenance" data-tab="maintenance" aria-controls="panel-maintenance" aria-selected="false" tabindex="-1">Mantenimiento</button>
+      </nav>
+
+      <section class="tab-panel panel-section" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+        <div class="panel-section-actions">
+          <button class="btn btn--ghost" type="button" id="overview-refresh">Actualizar</button>
+        </div>
+        <div id="overview-root"></div>
+        <p class="panel-status" id="overview-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="tab-panel panel-section" id="panel-moderation" role="tabpanel" aria-labelledby="tab-moderation" hidden>
+        <div id="moderation-root"></div>
+      </section>
+
+      <section class="tab-panel panel-section" id="panel-keys" role="tabpanel" aria-labelledby="tab-keys" hidden>
+        <p class="panel-note">El secreto se muestra una sola vez.</p>
+        <form id="key-form" class="panel-form admin-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="key-label">Etiqueta</label>
+              <input id="key-label" type="text" maxlength="80" required autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="key-role">Rol</label>
+              <select id="key-role">
+                <option value="collaborator">Colaborador</option>
+                <option value="reviewer">Revisor</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="key-expiry-days">Días de vigencia</label>
+              <input id="key-expiry-days" type="number" min="1" max="3650" step="1" value="90" inputmode="numeric" />
+            </div>
+          </div>
+          <div class="check-field">
+            <input id="key-no-expiry" type="checkbox" />
+            <label for="key-no-expiry">Sin vencimiento</label>
+          </div>
+          <p class="field-error" id="key-form-error" role="alert"></p>
+          <div class="panel-actions">
+            <button class="btn btn--primary" type="submit" id="key-submit">Crear clave</button>
+          </div>
+        </form>
+        <p class="panel-status" id="keys-status" role="status" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Etiqueta</th>
+                <th scope="col">Rol</th>
+                <th scope="col">Permisos</th>
+                <th scope="col">Creada</th>
+                <th scope="col">Vence</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="keys-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="tab-panel panel-section" id="panel-invitations" role="tabpanel" aria-labelledby="tab-invitations" hidden>
+        <p class="panel-note">Enlace de un solo uso; el rol decide si abre aportes o revisión.</p>
+        <form id="invitation-form" class="panel-form admin-form" novalidate>
+          <div class="form-grid form-grid--wide">
+            <div class="field">
+              <label for="invitation-label">Etiqueta</label>
+              <input id="invitation-label" type="text" maxlength="80" required autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="invitation-role">Rol</label>
+              <select id="invitation-role">
+                <option value="collaborator">Colaborador (aportes)</option>
+                <option value="reviewer">Revisor (moderación)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="invitation-expires-days">Días para canjearla</label>
+              <input id="invitation-expires-days" type="number" min="1" max="30" step="1" value="7" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label for="invitation-key-days">Días de vigencia de la clave</label>
+              <input id="invitation-key-days" type="number" min="1" max="365" step="1" value="90" inputmode="numeric" />
+            </div>
+          </div>
+          <p class="field-error" id="invitation-form-error" role="alert"></p>
+          <div class="panel-actions">
+            <button class="btn btn--primary" type="submit" id="invitation-submit">Crear invitación</button>
+          </div>
+        </form>
+        <p class="panel-status" id="invitations-status" role="status" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Etiqueta</th>
+                <th scope="col">Rol</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Creada</th>
+                <th scope="col">Caduca</th>
+                <th scope="col">Clave</th>
+                <th scope="col"><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="invitations-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="tab-panel panel-section" id="panel-exports" role="tabpanel" aria-labelledby="tab-exports" hidden>
+        <div class="panel-section-actions">
+          <button class="btn btn--ghost" type="button" id="exports-refresh">Actualizar</button>
+        </div>
+        <p class="panel-note">
+          Abre un lote, descarga el NDJSON y fusiónalo con
+          <code>python scripts/merge_submissions.py --batch &lt;archivo&gt;</code>. Después construye
+          y publica el sitio antes de completar el lote.
+        </p>
+        <form id="export-form" class="panel-form admin-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="export-limit">Máximo de aportes del lote</label>
+              <input id="export-limit" type="number" min="1" max="1000" step="1" value="1000" inputmode="numeric" />
+            </div>
+          </div>
+          <p class="field-error" id="export-form-error" role="alert"></p>
+          <div class="panel-actions">
+            <button class="btn btn--primary" type="submit" id="export-submit">Abrir lote</button>
+          </div>
+        </form>
+        <p class="panel-status" id="exports-status" role="status" aria-live="polite"></p>
+        <div id="exports-list"></div>
+      </section>
+
+      <section class="tab-panel panel-section" id="panel-maintenance" role="tabpanel" aria-labelledby="tab-maintenance" hidden>
+        <p class="panel-note">
+          Compacta registros técnicos vencidos y datos de aportes ya exportados. Nunca borra el
+          contacto de aportes aprobados ni el censo base.
+        </p>
+        <form id="compact-form" class="panel-form admin-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="compact-grace-days">Días de gracia</label>
+              <input id="compact-grace-days" type="number" min="1" max="365" step="1" value="90" inputmode="numeric" />
+            </div>
+          </div>
+          <div class="check-field">
+            <input id="compact-dry-run" type="checkbox" checked />
+            <label for="compact-dry-run">Solo simulación</label>
+          </div>
+          <p class="field-error" id="compact-form-error" role="alert"></p>
+          <div class="panel-actions">
+            <button class="btn btn--primary" type="submit" id="compact-submit">Compactar</button>
+          </div>
+        </form>
+        <p class="panel-status" id="compact-status" role="status" aria-live="polite"></p>
+        <ul class="result-list" id="compact-result"></ul>
+      </section>
+    </main>
+
+    <dialog id="key-dialog" class="panel-dialog" aria-labelledby="key-dialog-title">
+      <div class="panel-dialog__content">
+        <h2 id="key-dialog-title">Clave creada</h2>
+        <p id="key-dialog-message" class="panel-dialog__message" role="status" aria-live="polite"></p>
+        <dl class="panel-dl">
+          <dt>ID</dt>
+          <dd id="key-dialog-id" class="mono"></dd>
+          <dt>Etiqueta</dt>
+          <dd id="key-dialog-label"></dd>
+          <dt>Rol</dt>
+          <dd id="key-dialog-role"></dd>
+          <dt>Vence</dt>
+          <dd id="key-dialog-expires"></dd>
+        </dl>
+        <input
+          id="key-dialog-revealed"
+          class="dialog-secret"
+          type="text"
+          readonly
+          hidden
+          aria-label="Clave de API"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <p id="key-dialog-note" class="field-hint" role="status" aria-live="polite"></p>
+        <div class="panel-actions">
+          <button class="btn btn--primary" type="button" id="key-dialog-copy">Copiar clave</button>
+          <button
+            class="btn btn--ghost"
+            type="button"
+            id="key-dialog-reveal"
+            aria-pressed="false"
+            aria-controls="key-dialog-revealed"
+          >Mostrar clave</button>
+          <button class="btn btn--ghost" type="button" id="key-dialog-close">Cerrar</button>
+        </div>
+        <p class="panel-note">Guárdala: no se vuelve a mostrar.</p>
+      </div>
+    </dialog>
+
+    <dialog id="invite-dialog" class="panel-dialog" aria-labelledby="invite-dialog-title">
+      <div class="panel-dialog__content">
+        <h2 id="invite-dialog-title">Invitación creada</h2>
+        <p id="invite-dialog-message" class="panel-dialog__message"></p>
+        <div class="field">
+          <label for="invite-dialog-url">Enlace de invitación</label>
+          <input id="invite-dialog-url" class="dialog-secret" type="text" readonly autocomplete="off" spellcheck="false" />
+        </div>
+        <p id="invite-dialog-note" class="field-hint" role="status" aria-live="polite"></p>
+        <div class="panel-actions">
+          <button class="btn btn--primary" type="button" id="invite-dialog-copy">Copiar enlace</button>
+          <button class="btn btn--ghost" type="button" id="invite-dialog-close">Cerrar</button>
+        </div>
+        <p class="panel-note">
+          Envía este enlace por correo; es de un solo uso y caduca a los días indicados.
+        </p>
+      </div>
+    </dialog>
+
+    <footer class="site-footer">
+      <div class="site-footer__brand">
+        <img src="/logo-aabq.png" alt="" width="30" height="30" />
+        <span>Arbolado Abierto <em>BAQ</em></span>
+      </div>
+      <nav class="site-footer__nav" aria-label="Enlaces del pie">
+        <a href="/">Inicio</a>
+        <a href="/visor/">Visor</a>
+        <a href="/privacidad/">Privacidad</a>
+        <a href="/terminos/">Términos</a>
+      </nav>
+    </footer>
+  </body>
+</html>

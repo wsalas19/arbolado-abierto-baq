@@ -7,15 +7,20 @@ import {
   formatAdditionId,
   fromBase64Url,
   generateApiKeyMaterial,
+  generateInvitationToken,
   generateReceiptToken,
+  generateSessionToken,
   hashApiKey,
   hashReceiptToken,
   hmacSha256,
   isValidReceiptToken,
+  newInvitationId,
   newSubmissionId,
   parseApiKey,
   secondsUntilUtcMidnight,
+  sha256Base64Url,
   sha256Hex,
+  SESSION_TOKEN_RE,
   toBase64Url,
   ulid,
   utcCompactDate,
@@ -37,7 +42,11 @@ import {
   findSpecies,
   validateApiKeyCreateInput,
   validateIdempotencyKey,
+  validateInvitationCreateInput,
+  validateInvitationExchangeInput,
+  validateSessionCreateInput,
   validateSubmission,
+  type InvitationRole,
   type ProblemInfo,
   type PublicPayload,
   type Scope,
@@ -49,11 +58,22 @@ type DbRow = Record<string, SqlStorageValue>;
 const DAILY_CAP = 2000;
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 const LAST_USED_TOUCH_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const INVITATION_ID_RE = /^inv_[A-Za-z0-9]{26}$/;
+const INVITATION_INVALID_DETAIL = 'La invitación no es válida, ya se usó o expiró.';
+const DEFAULT_ALLOWED_ORIGIN = 'https://arboladoabiertobq.wsalas.com';
+const SESSION_COOKIE_NAME = 'aabq_session';
+const SESSION_TTL_SECONDS = 12 * 60 * 60;
+const SESSION_TTL_MS = SESSION_TTL_SECONDS * 1000;
+const SESSION_LAST_SEEN_MS = 60 * 60 * 1000;
+const EXPORT_ID_RE = /^exp_[A-Za-z0-9]{26}$/;
 
 const TITLES: Record<string, string> = {
   invalid_json: 'JSON inválido',
   invalid_cursor: 'Cursor inválido',
   invalid_api_key: 'API key inválida',
+  invalid_session: 'Sesión inválida',
+  csrf_failed: 'CSRF inválido',
   insufficient_scope: 'Permisos insuficientes',
   not_found: 'No encontrado',
   method_not_allowed: 'Método no permitido',
@@ -1154,6 +1174,655 @@ function handleAdditions(
 }
 
 // ---------------------------------------------------------------------------
+// Sessions and panel roles
+// ---------------------------------------------------------------------------
+
+type PanelRole = 'admin' | 'reviewer';
+
+function roleForScopes(scopes: Scope[]): PanelRole | null {
+  if (scopes.includes('keys:admin')) return 'admin';
+  if (scopes.includes('moderation:read') || scopes.includes('moderation:write')) return 'reviewer';
+  return null;
+}
+
+function cookieValue(request: Request, name: string): string | null {
+  const header = request.headers.get('Cookie');
+  if (!header) return null;
+  for (const part of header.split(';')) {
+    const eq = part.indexOf('=');
+    if (eq < 0) continue;
+    if (part.slice(0, eq).trim() === name) return part.slice(eq + 1).trim();
+  }
+  return null;
+}
+
+function isLocalHostname(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1';
+}
+
+function sessionCookieHeader(request: Request, token: string, maxAgeSeconds: number): string {
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${token}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Strict',
+    `Max-Age=${maxAgeSeconds}`,
+  ];
+  try {
+    if (!isLocalHostname(new URL(request.url).hostname)) parts.push('Secure');
+  } catch {
+    parts.push('Secure');
+  }
+  return parts.join('; ');
+}
+
+function clearSessionCookieHeader(request: Request): string {
+  const parts = [`${SESSION_COOKIE_NAME}=`, 'Path=/', 'HttpOnly', 'SameSite=Strict', 'Max-Age=0'];
+  try {
+    if (!isLocalHostname(new URL(request.url).hostname)) parts.push('Secure');
+  } catch {
+    parts.push('Secure');
+  }
+  return parts.join('; ');
+}
+
+type SessionAuthResult =
+  | { status: 'missing' }
+  | { status: 'invalid' }
+  | { status: 'ok'; key: ApiKeyRecord; role: PanelRole; expiresAt: string };
+
+async function authenticateSession(
+  request: Request,
+  sql: SqlStorage,
+  nowMs: number,
+): Promise<SessionAuthResult> {
+  const token = cookieValue(request, SESSION_COOKIE_NAME);
+  if (token === null) return { status: 'missing' };
+  if (!SESSION_TOKEN_RE.test(token)) return { status: 'invalid' };
+  const tokenHash = await sha256Hex(token);
+  const row = oneRow(sql, 'SELECT * FROM sessions WHERE token_hash = ?', tokenHash);
+  if (!row) return { status: 'invalid' };
+  const expiresMs = Date.parse(String(row.expires_at));
+  if (Number.isNaN(expiresMs) || expiresMs <= nowMs) {
+    sql.exec('DELETE FROM sessions WHERE token_hash = ?', tokenHash);
+    return { status: 'invalid' };
+  }
+  const key = readKey(sql, String(row.key_id));
+  const role = key ? roleForScopes(key.scopes) : null;
+  if (!key || !isKeyActive(key, nowMs) || !role) {
+    sql.exec('DELETE FROM sessions WHERE token_hash = ?', tokenHash);
+    return { status: 'invalid' };
+  }
+  const lastSeenMs = Date.parse(String(row.last_seen_at));
+  if (Number.isNaN(lastSeenMs) || nowMs - lastSeenMs >= SESSION_LAST_SEEN_MS) {
+    sql.exec(
+      'UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?',
+      new Date(nowMs).toISOString(),
+      tokenHash,
+    );
+  }
+  return { status: 'ok', key, role, expiresAt: String(row.expires_at) };
+}
+
+function invalidSessionResponse(
+  request: Request,
+  instance: string,
+  requestId: string,
+  detail = 'Sesión ausente, inválida o expirada.',
+): Response {
+  const response = problemResponse(
+    401,
+    'invalid_session',
+    TITLES.invalid_session,
+    detail,
+    instance,
+    requestId,
+  );
+  if (cookieValue(request, SESSION_COOKIE_NAME) !== null) {
+    response.headers.set('Set-Cookie', clearSessionCookieHeader(request));
+  }
+  return withSecurityHeaders(response, requestId);
+}
+
+async function handleCreateSession(
+  request: Request,
+  url: URL,
+  bodyText: string,
+  env: Env,
+  storage: DurableObjectStorage,
+  requestId: string,
+  nowMs: number,
+  ipHash: string,
+): Promise<Response> {
+  const instance = url.pathname;
+  const sql = storage.sql;
+  try {
+    const body = parseJsonBody(bodyText, false);
+    const validated = validateSessionCreateInput(body);
+    if (!validated.ok) {
+      return withSecurityHeaders(problemFromInfo(validated.problem, requestId, instance), requestId);
+    }
+    const apiKey = validated.value;
+    const parsed = parseApiKey(apiKey);
+    let hashBytes: Uint8Array | null = null;
+    if (parsed) hashBytes = await hmacSha256(env.API_KEY_PEPPER, parsed.secret);
+    const sessionToken = generateSessionToken();
+    const tokenHash = await sha256Hex(sessionToken);
+    const expiresAt = new Date(nowMs + SESSION_TTL_MS).toISOString();
+    type SessionOutcome =
+      | { kind: 'ok'; data: Record<string, unknown> }
+      | { kind: 'unauthorized' }
+      | { kind: 'forbidden' };
+    const outcome = storage.transactionSync((): SessionOutcome => {
+      const bucket = consumeBucket(sql, `session:ip:${ipHash}:hour`, BUCKET_SPECS.sessionCreate, nowMs);
+      if (!bucket.allowed) throw rateLimitError(bucket);
+      if (!parsed || !hashBytes) return { kind: 'unauthorized' };
+      const row = oneRow(sql, 'SELECT * FROM api_keys WHERE key_id = ?', parsed.keyId);
+      if (!row) return { kind: 'unauthorized' };
+      const stored = fromBase64Url(String(row.key_hash));
+      if (!stored || stored.length !== hashBytes.length || !constantTimeEqual(stored, hashBytes)) {
+        return { kind: 'unauthorized' };
+      }
+      const key = rowToKey(row);
+      if (!isKeyActive(key, nowMs)) return { kind: 'unauthorized' };
+      const role = roleForScopes(key.scopes);
+      if (!role) return { kind: 'forbidden' };
+      const nowIso = new Date(nowMs).toISOString();
+      sql.exec(
+        'INSERT INTO sessions (token_hash, key_id, role, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)',
+        tokenHash,
+        key.keyId,
+        role,
+        nowIso,
+        expiresAt,
+        nowIso,
+      );
+      maybeTouchLastUsed(sql, key, nowMs);
+      return {
+        kind: 'ok',
+        data: {
+          role,
+          key_id: key.keyId,
+          label: key.label,
+          scopes: key.scopes,
+          expires_at: expiresAt,
+        },
+      };
+    });
+    if (outcome.kind === 'unauthorized') return unauthorizedWithChallenge(requestId, instance);
+    if (outcome.kind === 'forbidden') {
+      return forbidden(requestId, instance, 'Esta clave no tiene acceso a los paneles.');
+    }
+    return respondJson(outcome.data, requestId, 201, {
+      'Set-Cookie': sessionCookieHeader(request, sessionToken, SESSION_TTL_SECONDS),
+    });
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return withSecurityHeaders(
+        problemFromInfo(
+          { status: error.status, code: error.code, detail: error.detail, errors: error.errors },
+          requestId,
+          instance,
+          error.headers,
+        ),
+        requestId,
+      );
+    }
+    throw error;
+  }
+}
+
+async function handleGetSession(
+  request: Request,
+  url: URL,
+  storage: DurableObjectStorage,
+  requestId: string,
+  nowMs: number,
+): Promise<Response> {
+  const instance = url.pathname;
+  const auth = await authenticateSession(request, storage.sql, nowMs);
+  if (auth.status !== 'ok') return invalidSessionResponse(request, instance, requestId);
+  return respondJson(
+    {
+      role: auth.role,
+      key_id: auth.key.keyId,
+      label: auth.key.label,
+      scopes: auth.key.scopes,
+      expires_at: auth.expiresAt,
+    },
+    requestId,
+    200,
+  );
+}
+
+async function handleDeleteSession(
+  request: Request,
+  url: URL,
+  storage: DurableObjectStorage,
+  requestId: string,
+): Promise<Response> {
+  const instance = url.pathname;
+  const token = cookieValue(request, SESSION_COOKIE_NAME);
+  if (token === null) {
+    return withSecurityHeaders(
+      problemResponse(
+        401,
+        'invalid_session',
+        TITLES.invalid_session,
+        'Sesión ausente o inválida.',
+        instance,
+        requestId,
+      ),
+      requestId,
+    );
+  }
+  if (SESSION_TOKEN_RE.test(token)) {
+    const tokenHash = await sha256Hex(token);
+    storage.sql.exec('DELETE FROM sessions WHERE token_hash = ?', tokenHash);
+  }
+  const response = new Response(null, {
+    status: 204,
+    headers: {
+      'Set-Cookie': clearSessionCookieHeader(request),
+      'Cache-Control': 'no-store',
+    },
+  });
+  return withSecurityHeaders(response, requestId);
+}
+
+// ---------------------------------------------------------------------------
+// Invitations (single-use)
+// ---------------------------------------------------------------------------
+
+interface InvitationRow {
+  id: string;
+  tokenHash: string;
+  label: string;
+  keyValidDays: number;
+  createdBy: string;
+  createdAt: string;
+  expiresAt: string;
+  usedAt: string | null;
+  revokedAt: string | null;
+  keyId: string | null;
+  keyExpiresAt: string | null;
+  role: InvitationRole;
+}
+
+function rowToInvitation(row: DbRow): InvitationRow {
+  const text = (value: SqlStorageValue): string | null => (value === null ? null : String(value));
+  return {
+    id: String(row.id),
+    tokenHash: String(row.token_hash),
+    label: String(row.label),
+    keyValidDays: Number(row.key_valid_days),
+    createdBy: String(row.created_by),
+    createdAt: String(row.created_at),
+    expiresAt: String(row.expires_at),
+    usedAt: text(row.used_at),
+    revokedAt: text(row.revoked_at),
+    keyId: text(row.key_id),
+    keyExpiresAt: text(row.key_expires_at),
+    role: row.role === 'reviewer' ? 'reviewer' : 'collaborator',
+  };
+}
+
+function readInvitationById(sql: SqlStorage, id: string): InvitationRow | null {
+  const row = oneRow(sql, 'SELECT * FROM invitations WHERE id = ?', id);
+  return row ? rowToInvitation(row) : null;
+}
+
+type InvitationStatus = 'active' | 'used' | 'revoked' | 'expired';
+
+function invitationStatus(row: InvitationRow, nowMs: number): InvitationStatus {
+  if (row.usedAt !== null) return 'used';
+  if (row.revokedAt !== null) return 'revoked';
+  const expires = Date.parse(row.expiresAt);
+  if (Number.isNaN(expires) || expires <= nowMs) return 'expired';
+  return 'active';
+}
+
+function invitationMetadata(row: InvitationRow, nowMs: number): Record<string, unknown> {
+  return {
+    id: row.id,
+    label: row.label,
+    key_valid_days: row.keyValidDays,
+    created_by: row.createdBy,
+    created_at: row.createdAt,
+    expires_at: row.expiresAt,
+    used_at: row.usedAt,
+    revoked_at: row.revokedAt,
+    key_id: row.keyId,
+    key_expires_at: row.keyExpiresAt,
+    role: row.role,
+    status: invitationStatus(row, nowMs),
+  };
+}
+
+function firstAllowedOrigin(env: Env): string {
+  const origin = (env.CORS_ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .find(Boolean);
+  if (!origin) return DEFAULT_ALLOWED_ORIGIN;
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return parsed.origin;
+  } catch {
+    // ignore invalid origin
+  }
+  return DEFAULT_ALLOWED_ORIGIN;
+}
+
+function decodeInvitationCursor(value: string): { createdAt: string; id: string } | null {
+  const bytes = fromBase64Url(value);
+  if (!bytes || bytes.length === 0) return null;
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    if (!Array.isArray(parsed) || parsed.length !== 2) return null;
+    const [createdAt, id] = parsed;
+    if (typeof createdAt !== 'string' || typeof id !== 'string') return null;
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(createdAt)) return null;
+    if (Number.isNaN(Date.parse(createdAt))) return null;
+    if (!INVITATION_ID_RE.test(id)) return null;
+    return { createdAt, id };
+  } catch {
+    return null;
+  }
+}
+
+function consumeInvitationAdminBuckets(sql: SqlStorage, key: ApiKeyRecord, nowMs: number): void {
+  consumeAdminBuckets(sql, key, nowMs);
+  const bucket = consumeBucket(sql, `invite:key:${key.keyId}:hour`, BUCKET_SPECS.inviteCreate, nowMs);
+  if (!bucket.allowed) throw rateLimitError(bucket);
+}
+
+async function handleCreateInvitation(
+  request: Request,
+  url: URL,
+  bodyText: string,
+  env: Env,
+  storage: DurableObjectStorage,
+  requestId: string,
+  nowMs: number,
+): Promise<Response> {
+  const instance = url.pathname;
+  const sql = storage.sql;
+  try {
+    const key = await requireApiKey(request, env, sql, nowMs);
+    ensureScopes(key, ['keys:admin']);
+    const body = parseJsonBody(bodyText, false);
+    const validated = validateInvitationCreateInput(body);
+    if (!validated.ok) {
+      return withSecurityHeaders(problemFromInfo(validated.problem, requestId, instance), requestId);
+    }
+    const input = validated.value;
+    const token = generateInvitationToken();
+    const tokenHash = await sha256Base64Url(token);
+    const invitationId = newInvitationId(nowMs);
+    const expiresAt = new Date(nowMs + input.expiresInDays * DAY_MS).toISOString();
+    const invitePath = input.role === 'reviewer' ? '/login/' : '/aportar/';
+    const inviteUrl = `${firstAllowedOrigin(env)}${invitePath}#invitacion=${token}`;
+    const metadata = storage.transactionSync(() => {
+      const current = recheckKey(sql, key.keyId, ['keys:admin'], nowMs);
+      consumeInvitationAdminBuckets(sql, current, nowMs);
+      maybeTouchLastUsed(sql, current, nowMs);
+      const nowIso = new Date(nowMs).toISOString();
+      sql.exec(
+        'INSERT INTO invitations (id, token_hash, label, key_valid_days, created_by, created_at, expires_at, role) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        invitationId,
+        tokenHash,
+        input.label,
+        input.keyValidDays,
+        current.keyId,
+        nowIso,
+        expiresAt,
+        input.role,
+      );
+      const row = readInvitationById(sql, invitationId);
+      if (!row) throw new Error('invitation missing after insert');
+      return invitationMetadata(row, nowMs);
+    });
+    return respondJson({ ...metadata, token, url: inviteUrl }, requestId, 201);
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return withSecurityHeaders(
+        problemFromInfo(
+          { status: error.status, code: error.code, detail: error.detail, errors: error.errors },
+          requestId,
+          instance,
+          error.headers,
+        ),
+        requestId,
+      );
+    }
+    throw error;
+  }
+}
+
+async function handleListInvitations(
+  request: Request,
+  url: URL,
+  env: Env,
+  storage: DurableObjectStorage,
+  requestId: string,
+  nowMs: number,
+): Promise<Response> {
+  const instance = url.pathname;
+  const sql = storage.sql;
+  try {
+    const key = await requireApiKey(request, env, sql, nowMs);
+    ensureScopes(key, ['keys:admin']);
+    const limit = parseLimitValue(url.searchParams.get('limit'), 1, 100, 50);
+    let cursor: { createdAt: string; id: string } | null = null;
+    if (url.searchParams.has('cursor')) {
+      cursor = decodeInvitationCursor(url.searchParams.get('cursor') ?? '');
+      if (!cursor) {
+        throw httpError(400, 'invalid_cursor', 'Cursor inválido.', undefined, [
+          { field: 'cursor', message: 'Cursor opaco inválido.' },
+        ]);
+      }
+    }
+    const page = storage.transactionSync(() => {
+      const current = recheckKey(sql, key.keyId, ['keys:admin'], nowMs);
+      consumeInvitationAdminBuckets(sql, current, nowMs);
+      maybeTouchLastUsed(sql, current, nowMs);
+      const rows = cursor
+        ? allRows(
+            sql,
+            'SELECT * FROM invitations WHERE (created_at > ? OR (created_at = ? AND id > ?)) ORDER BY created_at ASC, id ASC LIMIT ?',
+            cursor.createdAt,
+            cursor.createdAt,
+            cursor.id,
+            limit + 1,
+          )
+        : allRows(sql, 'SELECT * FROM invitations ORDER BY created_at ASC, id ASC LIMIT ?', limit + 1);
+      const hasMore = rows.length > limit;
+      const pageRows = rows.slice(0, limit);
+      const items = pageRows.map((row) => invitationMetadata(rowToInvitation(row), nowMs));
+      let nextCursor: string | null = null;
+      if (hasMore && pageRows.length > 0) {
+        const last = pageRows[pageRows.length - 1];
+        nextCursor = encodeCursor(String(last.created_at), String(last.id));
+      }
+      return { items, next_cursor: nextCursor };
+    });
+    return respondJson(page, requestId, 200);
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return withSecurityHeaders(
+        problemFromInfo(
+          { status: error.status, code: error.code, detail: error.detail, errors: error.errors },
+          requestId,
+          instance,
+          error.headers,
+        ),
+        requestId,
+      );
+    }
+    throw error;
+  }
+}
+
+async function handleRevokeInvitation(
+  request: Request,
+  url: URL,
+  env: Env,
+  storage: DurableObjectStorage,
+  requestId: string,
+  nowMs: number,
+  targetId: string,
+): Promise<Response> {
+  const instance = url.pathname;
+  const sql = storage.sql;
+  try {
+    const key = await requireApiKey(request, env, sql, nowMs);
+    ensureScopes(key, ['keys:admin']);
+    const metadata = storage.transactionSync(() => {
+      const current = recheckKey(sql, key.keyId, ['keys:admin'], nowMs);
+      consumeInvitationAdminBuckets(sql, current, nowMs);
+      maybeTouchLastUsed(sql, current, nowMs);
+      if (!INVITATION_ID_RE.test(targetId)) return null;
+      const row = readInvitationById(sql, targetId);
+      if (!row) return null;
+      if (row.usedAt !== null) {
+        throw httpError(409, 'invalid_transition', 'La invitación ya fue usada.');
+      }
+      if (row.revokedAt === null) {
+        const nowIso = new Date(nowMs).toISOString();
+        sql.exec(
+          'UPDATE invitations SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL',
+          nowIso,
+          targetId,
+        );
+        row.revokedAt = nowIso;
+      }
+      return invitationMetadata(row, nowMs);
+    });
+    if (!metadata) return notFound(instance, requestId, 'Invitación inexistente.');
+    return respondJson(metadata, requestId, 200);
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return withSecurityHeaders(
+        problemFromInfo(
+          { status: error.status, code: error.code, detail: error.detail, errors: error.errors },
+          requestId,
+          instance,
+          error.headers,
+        ),
+        requestId,
+      );
+    }
+    throw error;
+  }
+}
+
+async function handleExchangeInvitation(
+  request: Request,
+  url: URL,
+  bodyText: string,
+  env: Env,
+  storage: DurableObjectStorage,
+  requestId: string,
+  nowMs: number,
+  ipHash: string,
+): Promise<Response> {
+  const instance = url.pathname;
+  const sql = storage.sql;
+  try {
+    const body = parseJsonBody(bodyText, false);
+    const validated = validateInvitationExchangeInput(body);
+    if (!validated.ok) {
+      return withSecurityHeaders(problemFromInfo(validated.problem, requestId, instance), requestId);
+    }
+    const token = validated.value;
+    const tokenHash = await sha256Base64Url(token);
+    const material = generateApiKeyMaterial('prod');
+    const keyHash = await hashApiKey(env.API_KEY_PEPPER, material.secret);
+    const nowIso = new Date(nowMs).toISOString();
+    type ExchangeOutcome =
+      | { ok: true; data: Record<string, unknown> }
+      | { ok: false };
+    const outcome = storage.transactionSync((): ExchangeOutcome => {
+      const bucket = consumeBucket(
+        sql,
+        `exchange:ip:${ipHash}:hour`,
+        BUCKET_SPECS.invitationExchange,
+        nowMs,
+      );
+      if (!bucket.allowed) throw rateLimitError(bucket);
+      const row = oneRow(sql, 'SELECT * FROM invitations WHERE token_hash = ?', tokenHash);
+      if (!row) return { ok: false };
+      const invitation = rowToInvitation(row);
+      if (invitation.usedAt !== null || invitation.revokedAt !== null) return { ok: false };
+      const expiresMs = Date.parse(invitation.expiresAt);
+      if (Number.isNaN(expiresMs) || expiresMs <= nowMs) return { ok: false };
+      const keyExpiresAt = new Date(nowMs + invitation.keyValidDays * DAY_MS).toISOString();
+      const reviewer = invitation.role === 'reviewer';
+      const keyTier: Tier = reviewer ? 'trusted' : 'collaborator';
+      const keyScopes: Scope[] = reviewer ? ['moderation:read', 'moderation:write'] : ['trees:write'];
+      sql.exec(
+        'UPDATE invitations SET used_at = ?, key_id = ?, key_expires_at = ? WHERE id = ? AND used_at IS NULL AND revoked_at IS NULL',
+        nowIso,
+        material.keyId,
+        keyExpiresAt,
+        invitation.id,
+      );
+      const updated = oneRow(
+        sql,
+        'SELECT used_at, key_id FROM invitations WHERE id = ?',
+        invitation.id,
+      );
+      if (
+        !updated ||
+        String(updated.used_at ?? '') !== nowIso ||
+        String(updated.key_id ?? '') !== material.keyId
+      ) {
+        throw new Error('invitation exchange guard failed');
+      }
+      sql.exec(
+        'INSERT INTO api_keys (key_id, key_hash, label, scopes_json, tier, created_by, created_at, expires_at, revoked_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)',
+        material.keyId,
+        keyHash,
+        invitation.label,
+        JSON.stringify(keyScopes),
+        keyTier,
+        `invite:${invitation.id}`,
+        nowIso,
+        keyExpiresAt,
+      );
+      return {
+        ok: true,
+        data: {
+          api_key: material.token,
+          key_id: material.keyId,
+          label: invitation.label,
+          tier: keyTier,
+          scopes: keyScopes,
+          created_at: nowIso,
+          expires_at: keyExpiresAt,
+        },
+      };
+    });
+    if (!outcome.ok) return notFound(instance, requestId, INVITATION_INVALID_DETAIL);
+    return respondJson(outcome.data, requestId, 201);
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return withSecurityHeaders(
+        problemFromInfo(
+          { status: error.status, code: error.code, detail: error.detail, errors: error.errors },
+          requestId,
+          instance,
+          error.headers,
+        ),
+        requestId,
+      );
+    }
+    throw error;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Admin keys
 // ---------------------------------------------------------------------------
 
@@ -1175,6 +1844,23 @@ async function resolveKeyAdminActor(
   instance: string,
   allowBootstrap: boolean,
 ): Promise<{ ok: true; actor: KeyAdminActor } | { ok: false; response: Response }> {
+  const authorization = request.headers.get('Authorization');
+  if (authorization === null) {
+    const session = await authenticateSession(request, sql, nowMs);
+    if (session.status === 'ok') {
+      if (!session.key.scopes.includes('keys:admin')) {
+        return { ok: false, response: forbidden(requestId, instance, 'Se requiere scope `keys:admin`.') };
+      }
+      return { ok: true, actor: { kind: 'key', key: session.key } };
+    }
+    if (session.status === 'invalid') {
+      return {
+        ok: false,
+        response: invalidSessionResponse(request, instance, requestId, 'Sesión inválida o expirada.'),
+      };
+    }
+    return { ok: false, response: unauthorizedWithChallenge(requestId, instance) };
+  }
   const token = bearerToken(request);
   if (!token) return { ok: false, response: unauthorizedWithChallenge(requestId, instance) };
   const parsed: ParsedApiKey | null = parseApiKey(token);
@@ -1458,6 +2144,7 @@ async function handleRevokeKey(
         sql.exec('UPDATE api_keys SET revoked_at = ? WHERE key_id = ? AND revoked_at IS NULL', nowIso, targetId);
         target.revokedAt = nowIso;
       }
+      sql.exec('DELETE FROM sessions WHERE key_id = ?', targetId);
       return keyMetadata(target);
     });
     if (!metadata) return notFound(instance, requestId, 'Clave inexistente.');
@@ -1522,12 +2209,21 @@ async function requireApiKey(
   sql: SqlStorage,
   nowMs: number,
 ): Promise<ApiKeyRecord> {
-  const token = bearerToken(request);
   const unauthorizedHeaders = { 'WWW-Authenticate': 'Bearer' };
-  if (!token) throw httpError(401, 'invalid_api_key', 'Credenciales ausentes o inválidas.', unauthorizedHeaders);
-  const key = await authenticateToken(token, env, sql, nowMs);
-  if (!key) throw httpError(401, 'invalid_api_key', 'Credenciales ausentes o inválidas.', unauthorizedHeaders);
-  return key;
+  const authorization = request.headers.get('Authorization');
+  if (authorization !== null) {
+    const token = bearerToken(request);
+    if (!token) throw httpError(401, 'invalid_api_key', 'Credenciales ausentes o inválidas.', unauthorizedHeaders);
+    const key = await authenticateToken(token, env, sql, nowMs);
+    if (!key) throw httpError(401, 'invalid_api_key', 'Credenciales ausentes o inválidas.', unauthorizedHeaders);
+    return key;
+  }
+  const session = await authenticateSession(request, sql, nowMs);
+  if (session.status === 'ok') return session.key;
+  if (session.status === 'invalid') {
+    throw httpError(401, 'invalid_session', 'Sesión inválida o expirada.');
+  }
+  throw httpError(401, 'invalid_api_key', 'Credenciales ausentes o inválidas.', unauthorizedHeaders);
 }
 
 function ensureScopes(key: ApiKeyRecord, scopes: Scope[]): void {
@@ -1624,10 +2320,15 @@ const SUBMISSION_STATUSES = ['pending', 'approved', 'rejected', 'duplicate', 'wi
 type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 
 function summaryView(row: SubmissionRow): Record<string, unknown> {
+  const payload = parsePayload(row);
+  const commonName = typeof payload?.cn === 'string' && payload.cn !== '' ? payload.cn : null;
+  const barrio = typeof payload?.barrio === 'string' && payload.barrio !== '' ? payload.barrio : null;
   return {
     id: row.id,
     status: row.status,
     species: row.species,
+    common_name: commonName,
+    barrio,
     lat: row.lat,
     lon: row.lon,
     cell: row.cell,
@@ -2485,6 +3186,166 @@ async function handleAbandonExport(
 }
 
 // ---------------------------------------------------------------------------
+// Admin: overview and exports list
+// ---------------------------------------------------------------------------
+
+function countScalar(sql: SqlStorage, query: string, ...bindings: SqlStorageValue[]): number {
+  return Number(oneRow(sql, query, ...bindings)?.c ?? 0);
+}
+
+async function handleOverview(
+  request: Request,
+  url: URL,
+  env: Env,
+  storage: DurableObjectStorage,
+  requestId: string,
+  nowMs: number,
+): Promise<Response> {
+  const sql = storage.sql;
+  const key = await requireApiKey(request, env, sql, nowMs);
+  ensureScopes(key, ['keys:admin']);
+  const nowIso = new Date(nowMs).toISOString();
+  const day = utcDay(nowMs);
+  const overview = storage.transactionSync(() => {
+    const current = recheckKey(sql, key.keyId, ['keys:admin'], nowMs);
+    consumeAdminBuckets(sql, current, nowMs);
+    maybeTouchLastUsed(sql, current, nowMs);
+    const submissions = {
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+      duplicate: 0,
+      withdrawn: 0,
+      total: 0,
+    };
+    for (const row of allRows(sql, 'SELECT status, COUNT(*) AS c FROM submissions GROUP BY status')) {
+      const count = Number(row.c ?? 0);
+      const status = String(row.status);
+      if (status === 'pending') submissions.pending = count;
+      else if (status === 'approved') submissions.approved = count;
+      else if (status === 'rejected') submissions.rejected = count;
+      else if (status === 'duplicate') submissions.duplicate = count;
+      else if (status === 'withdrawn') submissions.withdrawn = count;
+      submissions.total += count;
+    }
+    const additions = {
+      unexported: countScalar(sql, 'SELECT COUNT(*) AS c FROM additions WHERE export_batch IS NULL'),
+      total: countScalar(sql, 'SELECT COUNT(*) AS c FROM additions'),
+    };
+    const keys = {
+      active: countScalar(
+        sql,
+        "SELECT COUNT(*) AS c FROM api_keys WHERE revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)",
+        nowIso,
+      ),
+      revoked: countScalar(sql, 'SELECT COUNT(*) AS c FROM api_keys WHERE revoked_at IS NOT NULL'),
+      total: countScalar(sql, 'SELECT COUNT(*) AS c FROM api_keys'),
+    };
+    const invitations = {
+      pending: countScalar(
+        sql,
+        'SELECT COUNT(*) AS c FROM invitations WHERE used_at IS NULL AND revoked_at IS NULL AND expires_at > ?',
+        nowIso,
+      ),
+      used: countScalar(sql, 'SELECT COUNT(*) AS c FROM invitations WHERE used_at IS NOT NULL'),
+      revoked: countScalar(
+        sql,
+        'SELECT COUNT(*) AS c FROM invitations WHERE used_at IS NULL AND revoked_at IS NOT NULL',
+      ),
+      expired: countScalar(
+        sql,
+        'SELECT COUNT(*) AS c FROM invitations WHERE used_at IS NULL AND revoked_at IS NULL AND expires_at <= ?',
+        nowIso,
+      ),
+      total: countScalar(sql, 'SELECT COUNT(*) AS c FROM invitations'),
+    };
+    const exports = {
+      open: countScalar(sql, "SELECT COUNT(*) AS c FROM exports WHERE status = 'open'"),
+      completed: countScalar(sql, "SELECT COUNT(*) AS c FROM exports WHERE status = 'completed'"),
+      abandoned: countScalar(sql, "SELECT COUNT(*) AS c FROM exports WHERE status = 'abandoned'"),
+      total: countScalar(sql, 'SELECT COUNT(*) AS c FROM exports'),
+    };
+    const dailyCounter = oneRow(
+      sql,
+      'SELECT value FROM daily_counters WHERE counter_key = ?',
+      `submissions:global:${day}`,
+    );
+    const daily = {
+      date: day,
+      submissions_used: dailyCounter ? Number(dailyCounter.value) : 0,
+      limit: DAILY_CAP,
+    };
+    return { submissions, additions, keys, invitations, exports, daily };
+  });
+  return respondJson(overview, requestId, 200);
+}
+
+function decodeExportCursor(value: string): { createdAt: string; id: string } | null {
+  const bytes = fromBase64Url(value);
+  if (!bytes || bytes.length === 0) return null;
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    if (!Array.isArray(parsed) || parsed.length !== 2) return null;
+    const [createdAt, id] = parsed;
+    if (typeof createdAt !== 'string' || typeof id !== 'string') return null;
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(createdAt)) return null;
+    if (Number.isNaN(Date.parse(createdAt))) return null;
+    if (!EXPORT_ID_RE.test(id)) return null;
+    return { createdAt, id };
+  } catch {
+    return null;
+  }
+}
+
+async function handleListExports(
+  request: Request,
+  url: URL,
+  env: Env,
+  storage: DurableObjectStorage,
+  requestId: string,
+  nowMs: number,
+): Promise<Response> {
+  const sql = storage.sql;
+  const key = await requireApiKey(request, env, sql, nowMs);
+  ensureScopes(key, ['export:read']);
+  const limit = parseLimitValue(url.searchParams.get('limit'), 1, 100, 20);
+  let cursor: { createdAt: string; id: string } | null = null;
+  if (url.searchParams.has('cursor')) {
+    cursor = decodeExportCursor(url.searchParams.get('cursor') ?? '');
+    if (!cursor) {
+      throw httpError(400, 'invalid_cursor', 'Cursor inválido.', undefined, [
+        { field: 'cursor', message: 'Cursor opaco inválido.' },
+      ]);
+    }
+  }
+  const page = storage.transactionSync(() => {
+    const current = recheckKey(sql, key.keyId, ['export:read'], nowMs);
+    consumeAdminBuckets(sql, current, nowMs);
+    maybeTouchLastUsed(sql, current, nowMs);
+    const rows = cursor
+      ? allRows(
+          sql,
+          'SELECT * FROM exports WHERE (created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC, id DESC LIMIT ?',
+          cursor.createdAt,
+          cursor.createdAt,
+          cursor.id,
+          limit + 1,
+        )
+      : allRows(sql, 'SELECT * FROM exports ORDER BY created_at DESC, id DESC LIMIT ?', limit + 1);
+    const hasMore = rows.length > limit;
+    const pageRows = rows.slice(0, limit);
+    const items = pageRows.map((row) => exportBatchView(rowToExport(row)));
+    let nextCursor: string | null = null;
+    if (hasMore && pageRows.length > 0) {
+      const last = pageRows[pageRows.length - 1];
+      nextCursor = encodeCursor(String(last.created_at), String(last.id));
+    }
+    return { items, next_cursor: nextCursor };
+  });
+  return respondJson(page, requestId, 200);
+}
+
+// ---------------------------------------------------------------------------
 // Admin: compaction
 // ---------------------------------------------------------------------------
 
@@ -2545,6 +3406,9 @@ async function handleCompact(
     const counterCount = Number(
       oneRow(sql, 'SELECT COUNT(*) AS c FROM daily_counters WHERE updated_at < ?', counterCutoff)?.c ?? 0,
     );
+    const sessionCount = Number(
+      oneRow(sql, 'SELECT COUNT(*) AS c FROM sessions WHERE expires_at <= ?', nowIso)?.c ?? 0,
+    );
     const compactCondition = `s.status = 'approved' AND e.status = 'completed' AND e.completed_at IS NOT NULL AND e.completed_at < ? AND (s.payload_json IS NOT NULL OR s.notes IS NOT NULL) AND s.compacted_at IS NULL`;
     const compactCount = Number(
       oneRow(
@@ -2558,6 +3422,7 @@ async function handleCompact(
       sql.exec(`DELETE FROM idempotency WHERE ${idempotencyWhere}`, nowIso);
       sql.exec('DELETE FROM token_buckets WHERE updated_at_ms < ?', bucketCutoffMs);
       sql.exec('DELETE FROM daily_counters WHERE updated_at < ?', counterCutoff);
+      sql.exec('DELETE FROM sessions WHERE expires_at <= ?', nowIso);
       sql.exec(
         `UPDATE submissions SET payload_json = NULL, notes = NULL, compacted_at = ?
          WHERE id IN (
@@ -2573,6 +3438,7 @@ async function handleCompact(
       idempotency_deleted: idempotencyCount,
       token_buckets_deleted: bucketCount,
       daily_counters_deleted: counterCount,
+      sessions_deleted: sessionCount,
       exported_submissions_compacted: compactCount,
       approved_contacts_deleted: 0,
     };
@@ -2602,6 +3468,24 @@ export async function handleCensusStoreRequest(
       if (method !== 'GET') return methodNotAllowed(['GET', 'OPTIONS'], instance, requestId);
       return handleAdditions(url, storage, requestId, nowMs, ipHash);
     }
+    if (path === '/api/v1/session') {
+      if (method === 'POST') {
+        const bodyText = await request.text();
+        return await handleCreateSession(request, url, bodyText, env, storage, requestId, nowMs, ipHash);
+      }
+      if (method === 'GET') {
+        return await handleGetSession(request, url, storage, requestId, nowMs);
+      }
+      if (method === 'DELETE') {
+        return await handleDeleteSession(request, url, storage, requestId);
+      }
+      return methodNotAllowed(['GET', 'POST', 'DELETE', 'OPTIONS'], instance, requestId);
+    }
+    if (path === '/api/v1/invitations/exchange') {
+      if (method !== 'POST') return methodNotAllowed(['POST', 'OPTIONS'], instance, requestId);
+      const bodyText = await request.text();
+      return await handleExchangeInvitation(request, url, bodyText, env, storage, requestId, nowMs, ipHash);
+    }
     if (path === '/api/v1/submissions') {
       if (method !== 'POST') return methodNotAllowed(['POST', 'OPTIONS'], instance, requestId);
       const bodyText = await request.text();
@@ -2618,6 +3502,33 @@ export async function handleCensusStoreRequest(
         }
         return methodNotAllowed(['GET', 'DELETE', 'OPTIONS'], instance, requestId);
       }
+    }
+    if (path === '/api/v1/admin/overview') {
+      if (method !== 'GET') return methodNotAllowed(['GET', 'OPTIONS'], instance, requestId);
+      return await handleOverview(request, url, env, storage, requestId, nowMs);
+    }
+    if (path === '/api/v1/admin/invitations') {
+      if (method === 'GET') {
+        return await handleListInvitations(request, url, env, storage, requestId, nowMs);
+      }
+      if (method === 'POST') {
+        const bodyText = await request.text();
+        return await handleCreateInvitation(request, url, bodyText, env, storage, requestId, nowMs);
+      }
+      return methodNotAllowed(['GET', 'POST', 'OPTIONS'], instance, requestId);
+    }
+    const invitationRevokeMatch = /^\/api\/v1\/admin\/invitations\/([^/]+)\/revoke$/.exec(path);
+    if (invitationRevokeMatch) {
+      if (method !== 'POST') return methodNotAllowed(['POST', 'OPTIONS'], instance, requestId);
+      return await handleRevokeInvitation(
+        request,
+        url,
+        env,
+        storage,
+        requestId,
+        nowMs,
+        invitationRevokeMatch[1],
+      );
     }
     if (path === '/api/v1/admin/keys') {
       if (method === 'GET') {
@@ -2666,9 +3577,14 @@ export async function handleCensusStoreRequest(
       return await handleGetExportNdjson(request, url, env, storage, requestId, nowMs);
     }
     if (path === '/api/v1/admin/exports') {
-      if (method !== 'POST') return methodNotAllowed(['POST', 'OPTIONS'], instance, requestId);
-      const bodyText = await request.text();
-      return await handleOpenExport(request, url, bodyText, env, storage, requestId, nowMs);
+      if (method === 'GET') {
+        return await handleListExports(request, url, env, storage, requestId, nowMs);
+      }
+      if (method === 'POST') {
+        const bodyText = await request.text();
+        return await handleOpenExport(request, url, bodyText, env, storage, requestId, nowMs);
+      }
+      return methodNotAllowed(['GET', 'POST', 'OPTIONS'], instance, requestId);
     }
     const exportActionMatch = /^\/api\/v1\/admin\/exports\/([^/]+)\/(complete|abandon)$/.exec(path);
     if (exportActionMatch) {

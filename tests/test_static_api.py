@@ -644,8 +644,13 @@ class ArtifactsTest(unittest.TestCase):
             "/api/v1/tiles/{cell}.json",
             "/api/v1/health",
             "/api/v1/additions",
+            "/api/v1/session",
             "/api/v1/submissions",
             "/api/v1/submissions/{id}",
+            "/api/v1/invitations/exchange",
+            "/api/v1/admin/invitations",
+            "/api/v1/admin/invitations/{id}/revoke",
+            "/api/v1/admin/overview",
             "/api/v1/admin/submissions",
             "/api/v1/admin/submissions/{id}",
             "/api/v1/admin/submissions/{id}/approve",
@@ -674,6 +679,9 @@ class ArtifactsTest(unittest.TestCase):
             "Problem", "PublicTree", "SubmissionInput", "SubmissionCreated", "Addition",
             "ApiKey", "ApiKeyCreated", "ExportBatch", "Tile", "SpeciesIndex", "SpeciesFile",
             "BarrioFile", "ApiIndex", "Health", "SubmissionDetail", "SubmissionEvent",
+            "InvitationCreateInput", "InvitationCreated", "InvitationSummary", "InvitationList",
+            "InvitationExchangeInput", "InvitationExchangeResponse",
+            "SessionCreateInput", "SessionResponse", "Overview", "ExportList",
         }
         self.assertTrue(required_schemas.issubset(components["schemas"]))
 
@@ -788,6 +796,170 @@ class ArtifactsTest(unittest.TestCase):
             self.assertNotIn(stale, codes)
         self.assertIn("unsupported_media_type", paths["/api/v1/submissions"]["post"]["responses"]["415"]["description"])
 
+    def test_openapi_invitations_contract(self):
+        spec = _read_json(OPENAPI_PATH)
+        schemas = spec["components"]["schemas"]
+        paths = spec["paths"]
+
+        exchange = paths["/api/v1/invitations/exchange"]["post"]
+        self.assertNotIn("security", exchange)
+        self.assertEqual(
+            exchange["requestBody"]["content"]["application/json"]["schema"],
+            {"$ref": "#/components/schemas/InvitationExchangeInput"},
+        )
+        self.assertEqual(
+            exchange["responses"]["201"]["content"]["application/json"]["schema"],
+            {"$ref": "#/components/schemas/InvitationExchangeResponse"},
+        )
+        self.assertIn("not_found", exchange["responses"]["404"]["description"])
+        self.assertIn("Retry-After", exchange["responses"]["429"]["headers"])
+        self.assertIn("Sin autenticación", exchange["description"])
+        self.assertIn("10/hora", exchange["description"])
+
+        create = paths["/api/v1/admin/invitations"]["post"]
+        list_op = paths["/api/v1/admin/invitations"]["get"]
+        revoke = paths["/api/v1/admin/invitations/{id}/revoke"]["post"]
+        for operation in (create, list_op, revoke):
+            self.assertIn({"bearerAuth": ["keys:admin"]}, operation["security"])
+        self.assertEqual(
+            create["requestBody"]["content"]["application/json"]["schema"],
+            {"$ref": "#/components/schemas/InvitationCreateInput"},
+        )
+        self.assertEqual(
+            create["responses"]["201"]["content"]["application/json"]["schema"],
+            {"$ref": "#/components/schemas/InvitationCreated"},
+        )
+        self.assertIn("invalid_transition", revoke["responses"]["409"]["description"])
+        revoke_param = next(p for p in revoke["parameters"] if p["name"] == "id")
+        self.assertEqual(revoke_param["schema"]["pattern"], r"^inv_[A-Za-z0-9]{26}$")
+
+        create_input = schemas["InvitationCreateInput"]
+        self.assertFalse(create_input["additionalProperties"])
+        self.assertEqual(create_input["required"], ["label"])
+        self.assertEqual(create_input["properties"]["expires_in_days"]["minimum"], 1)
+        self.assertEqual(create_input["properties"]["expires_in_days"]["maximum"], 30)
+        self.assertEqual(create_input["properties"]["expires_in_days"]["default"], 7)
+        self.assertEqual(create_input["properties"]["key_valid_days"]["minimum"], 1)
+        self.assertEqual(create_input["properties"]["key_valid_days"]["maximum"], 365)
+        self.assertEqual(create_input["properties"]["key_valid_days"]["default"], 90)
+
+        created = schemas["InvitationCreated"]
+        self.assertIn("token", created["required"])
+        self.assertIn("url", created["required"])
+        self.assertEqual(created["properties"]["token"]["pattern"], r"^[A-Za-z0-9_-]{43}$")
+        summary = schemas["InvitationSummary"]
+        for field in ("id", "label", "key_valid_days", "created_by", "created_at", "expires_at",
+                      "used_at", "revoked_at", "key_id", "key_expires_at", "status"):
+            self.assertIn(field, summary["properties"])
+        self.assertNotIn("token", summary["properties"])
+        self.assertNotIn("token_hash", summary["properties"])
+        self.assertEqual(summary["properties"]["status"]["enum"], ["active", "used", "revoked", "expired"])
+        self.assertEqual(schemas["InvitationList"]["properties"]["items"]["items"],
+                         {"$ref": "#/components/schemas/InvitationSummary"})
+
+        exchange_input = schemas["InvitationExchangeInput"]
+        self.assertFalse(exchange_input["additionalProperties"])
+        self.assertEqual(exchange_input["required"], ["token"])
+        self.assertEqual(exchange_input["properties"]["token"]["pattern"], r"^[A-Za-z0-9_-]{43}$")
+        exchange_response = schemas["InvitationExchangeResponse"]
+        self.assertEqual(
+            set(exchange_response["required"]),
+            {"api_key", "key_id", "label", "tier", "scopes", "created_at", "expires_at"},
+        )
+        self.assertEqual(exchange_response["properties"]["tier"]["enum"], ["collaborator", "trusted"])
+        self.assertEqual(exchange_response["properties"]["scopes"]["maxItems"], 2)
+
+    def test_openapi_sessions_roles_contract(self):
+        spec = _read_json(OPENAPI_PATH)
+        schemas = spec["components"]["schemas"]
+        paths = spec["paths"]
+        security_schemes = spec["components"]["securitySchemes"]
+
+        cookie = security_schemes["cookieAuth"]
+        self.assertEqual(cookie["type"], "apiKey")
+        self.assertEqual(cookie["in"], "cookie")
+        self.assertEqual(cookie["name"], "aabq_session")
+        self.assertIn("X-Requested-With", cookie["description"])
+
+        session_path = paths["/api/v1/session"]
+        self.assertEqual(session_path["post"]["security"], [])
+        self.assertEqual(
+            session_path["post"]["requestBody"]["content"]["application/json"]["schema"],
+            {"$ref": "#/components/schemas/SessionCreateInput"},
+        )
+        self.assertEqual(
+            session_path["post"]["responses"]["201"]["content"]["application/json"]["schema"],
+            {"$ref": "#/components/schemas/SessionResponse"},
+        )
+        self.assertIn("Set-Cookie", session_path["post"]["responses"]["201"]["headers"])
+        self.assertEqual(session_path["get"]["security"], [{"cookieAuth": []}])
+        self.assertEqual(session_path["delete"]["security"], [{"cookieAuth": []}])
+        self.assertIn("invalid_session", session_path["get"]["responses"]["401"]["description"])
+        self.assertIn("csrf_failed", session_path["delete"]["responses"]["403"]["description"])
+        self.assertIn("Set-Cookie", session_path["delete"]["responses"]["204"]["headers"])
+
+        overview = paths["/api/v1/admin/overview"]["get"]
+        self.assertIn({"bearerAuth": ["keys:admin"]}, overview["security"])
+        self.assertIn({"cookieAuth": []}, overview["security"])
+        self.assertEqual(
+            overview["responses"]["200"]["content"]["application/json"]["schema"],
+            {"$ref": "#/components/schemas/Overview"},
+        )
+        exports_list = paths["/api/v1/admin/exports"]["get"]
+        self.assertIn({"bearerAuth": ["export:read"]}, exports_list["security"])
+        self.assertIn({"cookieAuth": []}, exports_list["security"])
+        self.assertEqual(
+            exports_list["responses"]["200"]["content"]["application/json"]["schema"],
+            {"$ref": "#/components/schemas/ExportList"},
+        )
+        list_params = {p["name"]: p for p in exports_list["parameters"]}
+        self.assertEqual(list_params["limit"]["schema"]["maximum"], 100)
+        self.assertEqual(list_params["limit"]["schema"]["default"], 20)
+        self.assertIn("cursor", list_params)
+        self.assertIn({"cookieAuth": []}, paths["/api/v1/admin/exports"]["post"]["security"])
+        self.assertIn({"cookieAuth": []}, paths["/api/v1/admin/keys"]["post"]["security"])
+        self.assertIn({"cookieAuth": []}, paths["/api/v1/admin/invitations"]["post"]["security"])
+        self.assertIn({"cookieAuth": []}, paths["/api/v1/admin/maintenance/compact"]["post"]["security"])
+
+        session_input = schemas["SessionCreateInput"]
+        self.assertFalse(session_input["additionalProperties"])
+        self.assertEqual(session_input["required"], ["api_key"])
+        session_response = schemas["SessionResponse"]
+        self.assertEqual(set(session_response["required"]), {"role", "key_id", "label", "scopes", "expires_at"})
+        self.assertEqual(session_response["properties"]["role"]["enum"], ["admin", "reviewer"])
+
+        overview_schema = schemas["Overview"]
+        self.assertEqual(set(overview_schema["required"]), {"submissions", "additions", "keys", "invitations", "exports", "daily"})
+        self.assertEqual(
+            set(overview_schema["properties"]["submissions"]["required"]),
+            {"pending", "approved", "rejected", "duplicate", "withdrawn", "total"},
+        )
+        self.assertEqual(
+            set(overview_schema["properties"]["invitations"]["required"]),
+            {"pending", "used", "revoked", "expired", "total"},
+        )
+        self.assertEqual(overview_schema["properties"]["daily"]["properties"]["limit"]["const"], 2000)
+        self.assertEqual(schemas["ExportList"]["properties"]["items"]["items"], {"$ref": "#/components/schemas/ExportBatch"})
+
+        inv_summary = schemas["InvitationSummary"]
+        self.assertIn("role", inv_summary["required"])
+        self.assertEqual(inv_summary["properties"]["role"]["enum"], ["collaborator", "reviewer"])
+        inv_created = schemas["InvitationCreated"]
+        self.assertIn("role", inv_created["required"])
+        self.assertIn("role", inv_created["properties"])
+        inv_input = schemas["InvitationCreateInput"]
+        self.assertEqual(inv_input["properties"]["role"]["enum"], ["collaborator", "reviewer"])
+        self.assertEqual(inv_input["properties"]["role"]["default"], "collaborator")
+        self.assertEqual(
+            schemas["InvitationExchangeResponse"]["properties"]["tier"]["enum"],
+            ["collaborator", "trusted"],
+        )
+
+        codes = schemas["Problem"]["properties"]["code"]["enum"]
+        self.assertIn("invalid_session", codes)
+        self.assertIn("csrf_failed", codes)
+        self.assertIn("sessions_deleted", schemas["CompactResult"]["properties"])
+
     def test_openapi_export_and_compaction_contract(self):
         spec = _read_json(OPENAPI_PATH)
         schemas = spec["components"]["schemas"]
@@ -827,7 +999,7 @@ class ArtifactsTest(unittest.TestCase):
         self.assertIn("checksum_mismatch", complete["responses"]["409"]["description"])
         self.assertIn("idempotente", complete["description"])
         abandon = paths["/api/v1/admin/exports/{id}/abandon"]["post"]
-        self.assertEqual(abandon["security"], [{"bearerAuth": ["export:write"]}])
+        self.assertIn({"bearerAuth": ["export:write"]}, abandon["security"])
         self.assertIn("invalid_transition", abandon["responses"]["409"]["description"])
 
         self.assertEqual(schemas["ExportBatchHeader"]["properties"]["type"]["const"], "export_batch")
@@ -840,7 +1012,7 @@ class ArtifactsTest(unittest.TestCase):
         self.assertNotIn("null", str(export_batch["properties"]["checksum"]["type"]))
 
         compact = paths["/api/v1/admin/maintenance/compact"]["post"]
-        self.assertEqual(compact["security"], [{"bearerAuth": ["export:write"]}])
+        self.assertIn({"bearerAuth": ["export:write"]}, compact["security"])
         self.assertIn("NUNCA borra `contact_enc`", compact["description"])
         self.assertEqual(schemas["CompactResult"]["properties"]["approved_contacts_deleted"]["const"], 0)
         self.assertEqual(set(schemas["CompactInput"]["properties"]), {"dry_run", "grace_days"})
@@ -979,6 +1151,79 @@ class ArtifactsTest(unittest.TestCase):
         self.assertIn("O elige «Sin identificar».", html)
         self.assertNotIn("Usa el ID y el token de recibo", html)
         self.assertNotIn("'Aporte recibido.'", ts)
+        # Invitation helper note, manual code claim, modal dialog and email contact.
+        self.assertIn("william@wsalas.com", html)
+        self.assertIn('id="key-request-link"', html)
+        self.assertRegex(html, r'href="mailto:william@wsalas\.com\?subject=[^"]+&amp;body=[^"]+"')
+        self.assertIn('id="invite-code"', html)
+        self.assertIn("<details", html)
+        self.assertIn('id="invite-code-input"', html)
+        self.assertIn('id="invite-code-submit"', html)
+        self.assertIn('<dialog id="invite-dialog"', html)
+        for needed_id in (
+            'id="invite-dialog-title"',
+            'id="invite-dialog-message"',
+            'id="invite-dialog-data"',
+            'id="invite-copy-button"',
+            'id="invite-reveal-button"',
+            'id="invite-revealed-key"',
+            'id="invite-continue-button"',
+            'id="invite-close-button"',
+        ):
+            self.assertIn(needed_id, html)
+        self.assertIn('id="invite-reveal-button"', html)
+        self.assertIn('aria-pressed="false"', html)
+        self.assertIn('id="invite-revealed-key"', html)
+        self.assertRegex(
+            html,
+            r'id="invite-revealed-key"[\s\S]*?type="text"[\s\S]*?readonly',
+        )
+        self.assertIn('id="api-key"', html)
+        self.assertRegex(html, r'id="api-key"[\s\S]*?type="password"')
+        self.assertIn("showModal", ts)
+        self.assertIn("AbortController", ts)
+        self.assertIn("INVITE_TIMEOUT_MS", ts)
+        self.assertIn("No se pudo canjear la invitación. Inténtalo de nuevo.", ts)
+        self.assertIn("Mostrar clave", ts)
+        self.assertIn("invite-revealed-key", ts)
+        self.assertIn("history.replaceState", ts)
+        self.assertIn("parseInvitationHash", ts)
+        self.assertIn("buildKeyRequestMailto", ts)
+        self.assertIn("/api/v1/invitations/exchange", ts)
+        logic_ts = (ROOT / "src" / "aportar-logic.ts").read_text(encoding="utf-8")
+        self.assertIn("william@wsalas.com", logic_ts)
+        for legal_page in ("privacidad/index.html", "terminos/index.html"):
+            legal_html = (ROOT / legal_page).read_text(encoding="utf-8")
+            self.assertIn('href="mailto:william@wsalas.com"', legal_html, legal_page)
+            self.assertIn("william@wsalas.com", legal_html, legal_page)
+        privacy_html = (ROOT / "privacidad" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("portapapeles", privacy_html)
+        self.assertIn("1 de enero de 2027", privacy_html)
+        self.assertIn("aabq_session", privacy_html)
+        api_ops = (ROOT / "docs" / "API_OPERATIONS.md").read_text(encoding="utf-8")
+        self.assertNotIn("sin canje de enlace", api_ops)
+        self.assertIn("/api/v1/invitations/exchange", api_ops)
+        self.assertIn("El canje de invitaciones de un solo uso está implementado", api_ops)
+        self.assertNotIn("enlace\n  de invitación de un solo uso", api_ops)
+        invite_css = (ROOT / "src" / "aportar.css").read_text(encoding="utf-8")
+        self.assertIn(".invite-dialog", invite_css)
+        self.assertIn("::backdrop", invite_css)
+        self.assertIn(".invite-code", invite_css)
+
+        config_ts = (ROOT / "cloudflare.config.ts").read_text(encoding="utf-8")
+        allowlist_block = config_ts.split("runWorkerFirst: [", 1)[1].split("]", 1)[0]
+        for entry in (
+            "'/api/v1/invitations/exchange'",
+            "'/api/v1/session'",
+            "'/api/v1/admin/*'",
+            "'/login'",
+            "'/login/*'",
+            "'/review'",
+            "'/review/*'",
+            "'/admin'",
+            "'/admin/*'",
+        ):
+            self.assertIn(entry, allowlist_block)
 
         headers_text = HEADERS_PATH.read_text(encoding="utf-8")
         blocks = {}
@@ -997,7 +1242,7 @@ class ArtifactsTest(unittest.TestCase):
             "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "
             "img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
         )
-        self.assertEqual(len(blocks), 25)
+        self.assertEqual(len(blocks), 31)
         for pattern in ("/aportar/", "/aportar/index.html"):
             self.assertIn(pattern, blocks)
             self.assertEqual(blocks[pattern]["cache-control"], "public, max-age=0, must-revalidate")
@@ -1013,7 +1258,7 @@ class ArtifactsTest(unittest.TestCase):
         for page in ("privacidad", "terminos"):
             self.assertRegex(
                 sitemap,
-                rf"<loc>https://arboladoabiertobq\.wsalas\.com/{page}/</loc>\s*<lastmod>2026-12-28</lastmod>",
+                rf"<loc>https://arboladoabiertobq\.wsalas\.com/{page}/</loc>\s*<lastmod>2027-01-01</lastmod>",
             )
         for path in ("index.html", "privacidad/index.html", "terminos/index.html", "aportar/index.html"):
             text = (ROOT / path).read_text(encoding="utf-8")
@@ -1024,6 +1269,305 @@ class ArtifactsTest(unittest.TestCase):
             "aportar: fileURLToPath(new URL('./aportar/index.html', import.meta.url)),",
             vite_config,
         )
+
+    def test_panel_pages_csp_robots_headers_and_access(self):
+        panel_csp = (
+            "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+            "img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+        )
+        pages = {
+            "login": ("/src/login.ts", "Acceso a paneles"),
+            "review": ("/src/review.ts", "Revisión de aportes"),
+            "admin": ("/src/admin.ts", "Administración"),
+        }
+        headers_text = HEADERS_PATH.read_text(encoding="utf-8")
+        blocks = {}
+        current = None
+        for raw_line in headers_text.splitlines():
+            line = raw_line.rstrip()
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            if not line.startswith(" "):
+                current = line.strip()
+                blocks[current] = {}
+            else:
+                name, _, value = line.strip().partition(":")
+                blocks[current][name.strip().lower()] = value.strip()
+        self.assertEqual(len(blocks), 31)
+        sitemap = (ROOT / "public" / "sitemap.xml").read_text(encoding="utf-8")
+        vite_config = (ROOT / "vite.config.ts").read_text(encoding="utf-8")
+        for name, (module, title) in pages.items():
+            rel = f"{name}/index.html"
+            html = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn(f'<script type="module" src="{module}"></script>', html, rel)
+            self.assertIn(f"<title>{title} | Arbolado Abierto BAQ</title>", html, rel)
+            self.assertIn('<meta name="robots" content="noindex, nofollow" />', html, rel)
+            self.assertIn('<meta name="theme-color" content="#ede6d6" />', html, rel)
+            self.assertIn('<link rel="icon" href="/favicon.ico" sizes="any" />', html, rel)
+            self.assertNotIn('rel="canonical"', html, rel)
+            self.assertNotIn('property="og:', html, rel)
+            self.assertNotIn('name="twitter:', html, rel)
+            self.assertNotIn("panel-header__page", html, rel)
+            self.assertNotIn("panel-lede", html, rel)
+            self.assertEqual(html.count("<h1"), 1, rel)
+            self.assertNotIn("<style", html.lower(), rel)
+            self.assertNotIn(" style=", html, rel)
+            self.assertNotRegex(html, r"\son[a-z]+\s*=", rel)
+            self.assertNotIn("application/ld+json", html.lower(), rel)
+            self.assertNotIn("—", html, rel)
+            self.assertNotIn("·", html, rel)
+            script_blocks = re.findall(r"<script\b([^>]*)>(.*?)</script>", html, re.S | re.I)
+            self.assertEqual(len(script_blocks), 1, rel)
+            for attrs, body in script_blocks:
+                self.assertIn('src="', attrs)
+                self.assertEqual(body.strip(), "", rel)
+            self.assertEqual(len(re.findall(r"<script\b", html, re.I)), len(script_blocks), rel)
+            self.assertIn("data-theme-toggle", html, rel)
+            for pattern in (f"/{name}/", f"/{name}/index.html"):
+                self.assertIn(pattern, blocks)
+                self.assertEqual(blocks[pattern]["cache-control"], "public, max-age=0, must-revalidate")
+                self.assertEqual(blocks[pattern]["x-robots-tag"], "noindex, nofollow")
+                self.assertEqual(blocks[pattern]["content-security-policy"], panel_csp)
+            self.assertNotIn(f"/{name}/</loc>", sitemap)
+            self.assertIn(
+                f"{name}: fileURLToPath(new URL('./{name}/index.html', import.meta.url)),",
+                vite_config,
+            )
+
+        robots_txt = (ROOT / "public" / "robots.txt").read_text(encoding="utf-8")
+        self.assertIn("Disallow: /login/", robots_txt)
+        self.assertIn("Disallow: /review/", robots_txt)
+        self.assertIn("Disallow: /admin/", robots_txt)
+        self.assertIn("Sitemap: https://arboladoabiertobq.wsalas.com/sitemap.xml", robots_txt)
+
+        login_html = (ROOT / "login" / "index.html").read_text(encoding="utf-8")
+        for needed in (
+            'id="login-form"',
+            'id="login-key"',
+            'type="password"',
+            'id="login-submit"',
+            'Volver al sitio',
+            'id="invite-code"',
+            '<summary>Tengo un código de invitación</summary>',
+            'id="invite-code-input"',
+            'id="invite-code-submit"',
+            '>Canjear invitación</button>',
+            '<dialog id="claim-dialog"',
+            'id="claim-revealed-key"',
+            'id="claim-reveal-button"',
+            'id="claim-copy-button"',
+            'id="claim-continue-button"',
+            'id="claim-retry-button"',
+            'id="claim-close-button"',
+            'aria-pressed="false"',
+            'william@wsalas.com',
+        ):
+            self.assertIn(needed, login_html)
+        self.assertRegex(login_html, r'id="claim-revealed-key"[\s\S]*?type="text"[\s\S]*?readonly')
+        self.assertIn(">Entrar</button>", login_html)
+        self.assertIn(">Reintentar sesión</button>", login_html)
+
+        review_html = (ROOT / "review" / "index.html").read_text(encoding="utf-8")
+        for needed in (
+            'id="session-box"',
+            'id="session-label"',
+            'id="session-role"',
+            'id="logout-button"',
+            'id="moderation-root"',
+            'id="review-status"',
+            '>Salir</button>',
+        ):
+            self.assertIn(needed, review_html)
+        self.assertNotIn("claim-dialog", review_html)
+        self.assertNotIn("claim-revealed-key", review_html)
+        self.assertNotIn("william@wsalas.com", review_html)
+
+        admin_html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+        for needed in (
+            'role="tablist"',
+            'data-tab="overview"',
+            'data-tab="moderation"',
+            'data-tab="keys"',
+            'data-tab="invitations"',
+            'data-tab="exports"',
+            'data-tab="maintenance"',
+            'id="overview-root"',
+            'id="moderation-root"',
+            'id="key-form"',
+            'id="invitation-form"',
+            'id="export-form"',
+            'id="compact-form"',
+            'id="keys-body"',
+            'id="invitations-body"',
+            'id="exports-list"',
+            '<dialog id="key-dialog"',
+            '<dialog id="invite-dialog"',
+            'id="key-dialog-revealed"',
+            'id="invite-dialog-url"',
+            '>Salir</button>',
+            '<th scope="col">Etiqueta</th>',
+            '<th scope="col">Rol</th>',
+            '<th scope="col">Permisos</th>',
+            '<th scope="col">Creada</th>',
+            '<th scope="col">Vence</th>',
+            '<th scope="col">Estado</th>',
+            '<th scope="col">Acción</th>',
+            'El secreto se muestra una sola vez.',
+            'Enlace de un solo uso; el rol decide si abre aportes o revisión.',
+            'Solo simulación',
+        ):
+            self.assertIn(needed, admin_html)
+        self.assertRegex(admin_html, r'id="key-dialog-revealed"[\s\S]*?type="text"[\s\S]*?readonly')
+        for removed in ('<th scope="col">Tier</th>', '<th scope="col">Scopes</th>', '<th scope="col">Último uso</th>', "<h2>Resumen</h2>", "Gestiona claves, invitaciones", "Solo simulación (dry run)"):
+            self.assertNotIn(removed, admin_html)
+
+        common_ts = (ROOT / "src" / "panel-common.ts").read_text(encoding="utf-8")
+        for needed in (
+            "X-Requested-With",
+            "aabq-panel",
+            "/api/v1/session",
+            "credentials: 'same-origin'",
+            "showModal",
+            "Retry-After",
+            "/login/?next=",
+            "downloadNdjson",
+        ):
+            self.assertIn(needed, common_ts)
+        login_ts = (ROOT / "src" / "login.ts").read_text(encoding="utf-8")
+        for needed in (
+            "/api/v1/session",
+            "api_key",
+            "resolveNextPath",
+            "getSession",
+            "parseInvitationHash",
+            "normalizeInvitationCode",
+            "AbortController",
+            "CLAIM_TIMEOUT_MS",
+            "history.replaceState",
+            "/api/v1/invitations/exchange",
+            "createKeyReveal",
+            "Reintentando sesión",
+            "La clave se creó, pero no se pudo iniciar la sesión. Guárdala e inténtalo de nuevo.",
+            "claim-retry-button",
+            "invite-code-input",
+            "addEventListener('hashchange'",
+            "activeClaimToken",
+            "processHashClaim",
+        ):
+            self.assertIn(needed, login_ts)
+        review_ts = (ROOT / "src" / "review.ts").read_text(encoding="utf-8")
+        for needed in ("initModerationPanel", "getSession", "redirectToLogin"):
+            self.assertIn(needed, review_ts)
+        for removed in ("parseInvitationHash", "claim-dialog", "createKeyReveal", "invitations/exchange"):
+            self.assertNotIn(removed, review_ts)
+        moderation_ts = (ROOT / "src" / "moderation-panel.ts").read_text(encoding="utf-8")
+        for needed in (
+            "/api/v1/admin/submissions",
+            "/api/v1/admin/events/",
+            "submissions:contact",
+            "moderation:write",
+            "include_contact=true",
+            "findNearbyTrees",
+            "formatBarrioLabel",
+            "DUPLICATE_WARNING_METERS",
+            "Sin árboles cercanos a",
+            "listSequence",
+            "approve",
+            "reject",
+            "duplicate",
+        ):
+            self.assertIn(needed, moderation_ts)
+        for removed in ("Selecciona un aporte para ver su detalle, contacto y árboles cercanos.", "No se pudo incluir el contacto."):
+            self.assertNotIn(removed, moderation_ts)
+        admin_ts = (ROOT / "src" / "admin.ts").read_text(encoding="utf-8")
+        for needed in (
+            "/api/v1/admin/overview",
+            "/api/v1/admin/keys",
+            "/api/v1/admin/invitations",
+            "/api/v1/admin/exports",
+            "/api/v1/admin/export?batch=",
+            "/api/v1/admin/maintenance/compact",
+            "/review/",
+            "/login/",
+            "initModerationPanel",
+            "createKeyReveal",
+            "permissionsLabel",
+            "cell-permissions",
+            "keysTableWrap.scrollLeft = 0",
+            "include_revoked=true",
+            "loadExports(true)",
+            "dry_run",
+            "snapshot_version",
+        ):
+            self.assertIn(needed, admin_ts)
+        logic_ts_panel = (ROOT / "src" / "panel-logic.ts").read_text(encoding="utf-8")
+        for needed in ("permissionsLabel", "Moderación", "Contacto", "Exportar", "Claves"):
+            self.assertIn(needed, logic_ts_panel)
+        key_reveal_ts = (ROOT / "src" / "key-reveal.ts").read_text(encoding="utf-8")
+        self.assertIn("Mostrar clave", key_reveal_ts)
+        self.assertIn("Copiar clave", key_reveal_ts)
+        self.assertIn("clipboard", key_reveal_ts)
+        panel_css = (ROOT / "src" / "panel.css").read_text(encoding="utf-8")
+        for needed in (
+            "@media (max-width: 620px)",
+            "@media (max-width: 900px)",
+            ".panel-dialog",
+            "::backdrop",
+            "data-theme='dark'",
+            ".invite-code",
+            ".panel-section-actions",
+            "white-space: nowrap",
+            ".mod-detail-pane .mod-back",
+            ".data-table td.cell-permissions",
+        ):
+            self.assertIn(needed, panel_css)
+        self.assertNotIn(".panel-header__page", panel_css)
+        self.assertNotIn(".panel-lede", panel_css)
+        self.assertIn(
+            "const fallbackPath = role === 'reviewer' ? '/login/' : '/aportar/';",
+            (ROOT / "scripts" / "create_invitation.mjs").read_text(encoding="utf-8"),
+        )
+
+        for legal_page in ("privacidad/index.html", "terminos/index.html"):
+            legal_html = (ROOT / legal_page).read_text(encoding="utf-8")
+            self.assertIn("1 de enero de 2027", legal_html, legal_page)
+            self.assertNotIn("28 de diciembre de 2026", legal_html, legal_page)
+            self.assertIn("2027-01-01", legal_html, legal_page)
+            self.assertIn("aabq_session", legal_html, legal_page)
+            self.assertIn("/review/", legal_html, legal_page)
+            self.assertIn("/admin/", legal_html, legal_page)
+        privacy_html = (ROOT / "privacidad" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("submissions:contact", privacy_html)
+        legal_doc = (ROOT / "docs" / "LEGAL_PRIVACIDAD_TERMINOS.md").read_text(encoding="utf-8")
+        self.assertIn("2027-01-01", legal_doc)
+        self.assertIn("aabq_session", legal_doc)
+        self.assertIn("sesiones de panel", legal_doc)
+        api_ops = (ROOT / "docs" / "API_OPERATIONS.md").read_text(encoding="utf-8")
+        self.assertNotIn("están en implementación", api_ops)
+        self.assertIn("## Paneles `/review/` y `/admin/`", api_ops)
+        for needed in (
+            "/login/",
+            "#resumen",
+            "#claves",
+            "#invitaciones",
+            "#exportaciones",
+            "#mantenimiento",
+            "aabq_session",
+            "/login/#invitacion=",
+            "Reintentar sesión",
+            "/login/?next=%2Freview%2F",
+            "normalizan",
+        ):
+            self.assertIn(needed, api_ops)
+        self.assertNotIn("/review/#invitacion=", api_ops)
+        api_doc = (ROOT / "docs" / "API.md").read_text(encoding="utf-8")
+        for needed in ("/login/#invitacion=", "Barras finales", "/login/?next=%2Freview%2F", "Reintentar sesión"):
+            self.assertIn(needed, api_doc)
+        self.assertNotIn("/review/#invitacion=", api_doc)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("/login/", readme)
+        self.assertIn("/review/", readme)
+        self.assertIn("/admin/", readme)
 
     def test_committed_static_api_files_exist(self):
         self.assertTrue((COMMITTED_API_DIR / "index.json").is_file())

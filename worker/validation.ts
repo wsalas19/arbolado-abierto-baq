@@ -1,3 +1,4 @@
+import { INVITATION_TOKEN_RE } from './crypto.ts';
 import catalogJson from './generated/census-catalog.json';
 
 export interface CatalogSpecies {
@@ -619,4 +620,113 @@ export function validateApiKeyCreateInput(
 
   if (errors.length > 0) return validationFailure(errors);
   return { ok: true, value: { label, scopes, tier, expiresAt } };
+}
+
+export type InvitationRole = 'collaborator' | 'reviewer';
+
+export interface InvitationCreateValue {
+  label: string;
+  expiresInDays: number;
+  keyValidDays: number;
+  role: InvitationRole;
+}
+
+const INVITATION_CREATE_FIELDS = new Set(['label', 'expires_in_days', 'key_valid_days', 'role']);
+const INVITATION_EXCHANGE_FIELDS = new Set(['token']);
+const SESSION_CREATE_FIELDS = new Set(['api_key']);
+
+function parseOptionalIntField(
+  body: Record<string, unknown>,
+  field: string,
+  min: number,
+  max: number,
+  defaultValue: number,
+  errors: FieldError[],
+): number {
+  const raw = body[field];
+  if (raw === undefined) return defaultValue;
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < min || raw > max) {
+    errors.push({ field, message: `Debe ser un entero entre ${min} y ${max}.` });
+    return defaultValue;
+  }
+  return raw;
+}
+
+export function validateInvitationCreateInput(body: unknown): Result<InvitationCreateValue> {
+  if (!isPlainObject(body)) {
+    return validationFailure([{ field: 'body', message: 'El cuerpo debe ser un objeto JSON.' }]);
+  }
+  const errors: FieldError[] = [];
+  for (const key of Object.keys(body)) {
+    if (!INVITATION_CREATE_FIELDS.has(key)) {
+      errors.push({ field: key, message: 'Campo desconocido.' });
+    }
+  }
+  let label = '';
+  if (typeof body.label !== 'string') {
+    errors.push({ field: 'label', message: 'Debe ser texto.' });
+  } else if (body.label.trim().length < 1 || codePointLength(body.label.trim()) > 80) {
+    errors.push({ field: 'label', message: 'Debe tener entre 1 y 80 caracteres.' });
+  } else {
+    label = body.label.trim();
+  }
+  const expiresInDays = parseOptionalIntField(body, 'expires_in_days', 1, 30, 7, errors);
+  const keyValidDays = parseOptionalIntField(body, 'key_valid_days', 1, 365, 90, errors);
+  let role: InvitationRole = 'collaborator';
+  if (body.role !== undefined) {
+    if (body.role !== 'collaborator' && body.role !== 'reviewer') {
+      errors.push({ field: 'role', message: "Debe ser 'collaborator' o 'reviewer'." });
+    } else {
+      role = body.role;
+    }
+  }
+  if (errors.length > 0) return validationFailure(errors);
+  return { ok: true, value: { label, expiresInDays, keyValidDays, role } };
+}
+
+export function validateSessionCreateInput(body: unknown): Result<string> {
+  if (!isPlainObject(body)) {
+    return validationFailure([{ field: 'body', message: 'El cuerpo debe ser un objeto JSON.' }]);
+  }
+  const errors: FieldError[] = [];
+  for (const key of Object.keys(body)) {
+    if (!SESSION_CREATE_FIELDS.has(key)) {
+      errors.push({ field: key, message: 'Campo desconocido.' });
+    }
+  }
+  let apiKey = '';
+  if (
+    typeof body.api_key !== 'string' ||
+    body.api_key.trim().length < 1 ||
+    body.api_key.length > 512
+  ) {
+    errors.push({ field: 'api_key', message: 'Debe ser un texto no vacío de hasta 512 caracteres.' });
+  } else {
+    apiKey = body.api_key.trim();
+  }
+  if (errors.length > 0) return validationFailure(errors);
+  return { ok: true, value: apiKey };
+}
+
+export function validateInvitationExchangeInput(body: unknown): Result<string> {
+  if (!isPlainObject(body)) {
+    return validationFailure([{ field: 'body', message: 'El cuerpo debe ser un objeto JSON.' }]);
+  }
+  const errors: FieldError[] = [];
+  for (const key of Object.keys(body)) {
+    if (!INVITATION_EXCHANGE_FIELDS.has(key)) {
+      errors.push({ field: key, message: 'Campo desconocido.' });
+    }
+  }
+  let token = '';
+  if (typeof body.token !== 'string' || !INVITATION_TOKEN_RE.test(body.token)) {
+    errors.push({
+      field: 'token',
+      message: 'Debe ser un token de invitación válido (base64url de 43 caracteres).',
+    });
+  } else {
+    token = body.token;
+  }
+  if (errors.length > 0) return validationFailure(errors);
+  return { ok: true, value: token };
 }

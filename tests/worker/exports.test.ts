@@ -563,6 +563,7 @@ describe('admin compaction', () => {
       idempotency_deleted: 1,
       token_buckets_deleted: 1,
       daily_counters_deleted: 1,
+      sessions_deleted: 0,
       exported_submissions_compacted: 1,
       approved_contacts_deleted: 0,
     });
@@ -585,6 +586,7 @@ describe('admin compaction', () => {
       idempotency_deleted: 1,
       token_buckets_deleted: 1,
       daily_counters_deleted: 1,
+      sessions_deleted: 0,
       exported_submissions_compacted: 1,
       approved_contacts_deleted: 0,
     });

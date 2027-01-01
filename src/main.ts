@@ -977,7 +977,13 @@ function setupCatalog(species: SpeciesEntry[]) {
 
   const total = species.reduce((sum, s) => sum + (s.abundance || 0), 0);
   countEl.textContent = String(species.length);
-  summaryEl.innerHTML = `<span>${species.length} especies</span> <span>${numberFmt.format(total)} individuos identificados</span>`;
+
+  const updateSummary = (filtered: SpeciesEntry[] | null) => {
+    const count = filtered ? filtered.length : species.length;
+    const individuals = filtered ? filtered.reduce((sum, s) => sum + (s.abundance || 0), 0) : total;
+    summaryEl.innerHTML = `<span>${count} especies</span> <span>${numberFmt.format(individuals)} individuos${filtered ? '' : ' identificados'}</span>`;
+  };
+  updateSummary(null);
 
   const norm = (s: string) =>
     s
@@ -1007,6 +1013,7 @@ function setupCatalog(species: SpeciesEntry[]) {
           norm(`${s.name} ${s.common ?? ''} ${s.family ?? ''} ${(s.services?.tags ?? []).join(' ')}`).includes(q)
         )
       : species;
+    updateSummary(q ? visible : null);
 
     if (!visible.length) {
       list.innerHTML = `<p class="catalog-empty">Sin resultados para «${esc(filterInput.value.trim())}».</p>`;
@@ -1058,6 +1065,8 @@ function setupCatalog(species: SpeciesEntry[]) {
     toggleBtn.setAttribute('aria-expanded', String(open));
     backdrop.hidden = !open;
     if (open) {
+      filterInput.value = '';
+      shown = PAGE_SIZE;
       render();
       filterInput.focus();
     }

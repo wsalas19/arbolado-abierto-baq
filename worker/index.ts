@@ -6,8 +6,64 @@ export { CensusStore } from './census-store.ts';
 
 const MAX_BODY_BYTES = 16 * 1024;
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const SESSION_COOKIE = 'aabq_session';
 
 type CorsKind = 'public' | 'private';
+type PanelPage = 'review' | 'admin';
+
+function hasSessionCookie(cookieHeader: string | null): boolean {
+  return cookieHeader !== null && /(?:^|;\s*)aabq_session=/.test(cookieHeader);
+}
+
+function isLocalHostname(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1';
+}
+
+function clearSessionCookieHeader(url: URL): string {
+  const parts = [`${SESSION_COOKIE}=`, 'Path=/', 'HttpOnly', 'SameSite=Strict', 'Max-Age=0'];
+  if (!isLocalHostname(url.hostname)) parts.push('Secure');
+  return parts.join('; ');
+}
+
+function isLoginPath(path: string): boolean {
+  return path === '/login' || path.startsWith('/login/');
+}
+
+function panelPageForPath(path: string): PanelPage | null {
+  if (path === '/review' || path.startsWith('/review/')) return 'review';
+  if (path === '/admin' || path.startsWith('/admin/')) return 'admin';
+  return null;
+}
+
+function finalizePanelResponse(response: Response, requestId: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set('Cache-Control', 'no-store');
+  headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return withSecurityHeaders(
+    new Response(response.body, { status: response.status, statusText: response.statusText, headers }),
+    requestId,
+  );
+}
+
+async function fetchAsset(env: Env, request: Request): Promise<Response> {
+  if (!env.ASSETS || typeof env.ASSETS.fetch !== 'function') {
+    return new Response('Not Found', {
+      status: 404,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+  }
+  return env.ASSETS.fetch(request);
+}
+
+function finalizePanelRedirect(location: string, url: URL, requestId: string, clearCookie: boolean): Response {
+  const headers = new Headers({
+    Location: location,
+    'Cache-Control': 'no-store',
+    'X-Robots-Tag': 'noindex, nofollow',
+  });
+  if (clearCookie) headers.set('Set-Cookie', clearSessionCookieHeader(url));
+  return withSecurityHeaders(new Response(null, { status: 302, headers }), requestId);
+}
 
 function isAllowedOrigin(origin: string, requestOrigin: string, env: Env): boolean {
   if (origin === requestOrigin) return true;
@@ -73,7 +129,10 @@ function handlePreflight(request: Request, url: URL, env: Env, requestId: string
   } else if (origin && isAllowedOrigin(origin, url.origin, env)) {
     headers.set('Access-Control-Allow-Origin', origin);
     headers.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-    headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key, X-Receipt-Token');
+    headers.set(
+      'Access-Control-Allow-Headers',
+      'Authorization, Content-Type, Idempotency-Key, X-Receipt-Token, X-Requested-With',
+    );
     headers.set('Access-Control-Max-Age', '600');
   }
   return withSecurityHeaders(new Response(null, { status: 204, headers }), requestId);
@@ -173,8 +232,11 @@ function canonicalAdditionsUrl(url: URL): string {
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const requestId = newRequestId();
-    const url = new URL(request.url);
-    const path = url.pathname;
+    const rawUrl = new URL(request.url);
+    const rawPath = rawUrl.pathname;
+    const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath;
+    const url = new URL(rawUrl.toString());
+    if (url.pathname !== path) url.pathname = path;
     const isPublicPath = path === '/api/v1/health' || path === '/api/v1/additions';
     const kind: CorsKind = isPublicPath ? 'public' : 'private';
 
@@ -185,13 +247,96 @@ export default {
     };
 
     try {
+      if (isLoginPath(path)) {
+        const assetResponse = await fetchAsset(env, request);
+        return finalizePanelResponse(assetResponse, requestId);
+      }
+
+      const panelPage = panelPageForPath(path);
+      if (panelPage) {
+        const cookieHeader = request.headers.get('Cookie');
+        const stub = ctx.exports.CensusStore.get(ctx.exports.CensusStore.idFromName('global'));
+        const sessionHeaders = new Headers({ 'X-Internal-Request-Id': requestId });
+        if (cookieHeader !== null) sessionHeaders.set('Cookie', cookieHeader);
+        const sessionResponse = await stub.fetch(
+          new Request('https://census-store.internal/api/v1/session', {
+            method: 'GET',
+            headers: sessionHeaders,
+          }),
+        );
+        let role: string | null = null;
+        if (sessionResponse.ok) {
+          try {
+            const data = (await sessionResponse.json()) as { role?: unknown };
+            if (typeof data.role === 'string') role = data.role;
+          } catch {
+            role = null;
+          }
+        }
+        const nextTarget = panelPage === 'review' ? '/review/' : rawPath;
+        if (role === null) {
+          return finalizePanelRedirect(
+            `/login/?next=${encodeURIComponent(nextTarget)}`,
+            url,
+            requestId,
+            hasSessionCookie(cookieHeader),
+          );
+        }
+        if (panelPage === 'admin' && role !== 'admin') {
+          if (role === 'reviewer') return finalizePanelRedirect('/review/', url, requestId, false);
+          return finalizePanelRedirect(
+            `/login/?next=${encodeURIComponent(nextTarget)}`,
+            url,
+            requestId,
+            hasSessionCookie(cookieHeader),
+          );
+        }
+        if (panelPage === 'review' && role !== 'admin' && role !== 'reviewer') {
+          return finalizePanelRedirect(
+            `/login/?next=${encodeURIComponent(nextTarget)}`,
+            url,
+            requestId,
+            hasSessionCookie(cookieHeader),
+          );
+        }
+        const assetResponse = await fetchAsset(env, request);
+        return finalizePanelResponse(assetResponse, requestId);
+      }
+
       if (!path.startsWith('/api/')) {
-        const assetResponse = await env.ASSETS.fetch(request);
+        const assetResponse = await fetchAsset(env, request);
         return withSecurityHeaders(assetResponse, requestId);
       }
 
       if (request.method === 'OPTIONS') {
         return handlePreflight(request, url, env, requestId, kind);
+      }
+
+      const methodUpper = request.method.toUpperCase();
+      const isUnsafeMethod = !['GET', 'HEAD', 'OPTIONS'].includes(methodUpper);
+      const cookieMutationTarget =
+        path === '/api/v1/admin' ||
+        path.startsWith('/api/v1/admin/') ||
+        (path === '/api/v1/session' && methodUpper === 'DELETE');
+      if (
+        isUnsafeMethod &&
+        cookieMutationTarget &&
+        request.headers.get('Authorization') === null &&
+        hasSessionCookie(request.headers.get('Cookie'))
+      ) {
+        if (request.headers.get('X-Requested-With') !== 'aabq-panel') {
+          try {
+            await request.body?.cancel();
+          } catch {
+            // ignore
+          }
+          return fail(
+            403,
+            'csrf_failed',
+            'CSRF inválido',
+            'Las peticiones con cookie requieren la cabecera X-Requested-With: aabq-panel.',
+          );
+        }
       }
 
       if (path === '/api/v1/health') {

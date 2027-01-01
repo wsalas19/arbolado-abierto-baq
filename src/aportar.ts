@@ -6,12 +6,15 @@ import {
   DUPLICATE_WARNING_METERS,
   ENUMS,
   UNIDENTIFIED_SPECIES,
+  buildKeyRequestMailto,
   buildSubmissionPayload,
   cellFor,
   filterSpecies,
   findNearbyTrees,
   formatBarrioLabel,
   neighborCells,
+  normalizeInvitationCode,
+  parseInvitationHash,
   payloadFingerprint,
   stripEmplCode,
   type SpeciesEntry,
@@ -64,6 +67,26 @@ const apiKeyInput = byId<HTMLInputElement>('api-key');
 const apiKeyStatus = byId<HTMLParagraphElement>('api-key-status');
 const saveKeyButton = byId<HTMLButtonElement>('save-key');
 const forgetKeyButton = byId<HTMLButtonElement>('forget-key');
+const keyRequestLink = byId<HTMLAnchorElement>('key-request-link');
+const inviteDetails = byId<HTMLDetailsElement>('invite-code');
+const inviteCodeInput = byId<HTMLInputElement>('invite-code-input');
+const inviteCodeError = byId<HTMLParagraphElement>('invite-code-error');
+const inviteCodeSubmit = byId<HTMLButtonElement>('invite-code-submit');
+
+const inviteDialog = byId<HTMLDialogElement>('invite-dialog');
+const inviteDialogTitle = byId<HTMLHeadingElement>('invite-dialog-title');
+const inviteDialogMessage = byId<HTMLParagraphElement>('invite-dialog-message');
+const inviteDialogData = byId<HTMLDListElement>('invite-dialog-data');
+const inviteResultLabel = byId<HTMLElement>('invite-result-label');
+const inviteResultExpires = byId<HTMLElement>('invite-result-expires');
+const inviteResultKeyMasked = byId<HTMLElement>('invite-result-key-masked');
+const inviteRevealedKey = byId<HTMLInputElement>('invite-revealed-key');
+const inviteDialogNote = byId<HTMLParagraphElement>('invite-dialog-note');
+const inviteCopyButton = byId<HTMLButtonElement>('invite-copy-button');
+const inviteRevealButton = byId<HTMLButtonElement>('invite-reveal-button');
+const inviteContinueButton = byId<HTMLButtonElement>('invite-continue-button');
+const inviteCloseButton = byId<HTMLButtonElement>('invite-close-button');
+const inviteDialogMailto = byId<HTMLAnchorElement>('invite-dialog-mailto');
 
 const form = byId<HTMLFormElement>('aportar-form');
 const formSummary = byId<HTMLDivElement>('form-error-summary');
@@ -164,6 +187,13 @@ let speciesActiveIndex = -1;
 let speciesSelection: CatalogSpecies | null = null;
 let idempotency: { fingerprint: string; key: string } | null = null;
 let lastReceipt: { id: string; token: string } | null = null;
+let inviteApiKey: string | null = null;
+let inviteLoading = false;
+let inviteReturnFocus: HTMLElement | null = null;
+let inviteSequence = 0;
+let inviteAbort: AbortController | null = null;
+let inviteTimer: number | undefined;
+const INVITE_TIMEOUT_MS = 12000;
 
 function setStatus(node: HTMLElement, message: string, state?: 'saved' | 'error'): void {
   node.textContent = message;
@@ -914,6 +944,359 @@ function forgetKey(): void {
   setStatus(apiKeyStatus, 'Clave no guardada en esta pestaña.');
 }
 
+function formatInviteExpiry(value: unknown): string {
+  if (typeof value !== 'string' || value === '') return 'Sin dato';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  try {
+    return date.toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
+  } catch {
+    return value;
+  }
+}
+
+function stripInvitationHash(): void {
+  if (window.location.hash === '') return;
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+}
+
+function showInviteDialog(): void {
+  inviteReturnFocus =
+    document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+      ? document.activeElement
+      : apiKeyInput;
+  if (typeof inviteDialog.showModal === 'function') {
+    if (!inviteDialog.open) {
+      try {
+        inviteDialog.showModal();
+      } catch {
+        inviteDialog.setAttribute('open', '');
+      }
+    }
+  } else {
+    inviteDialog.setAttribute('open', '');
+  }
+}
+
+function cancelInviteExchange(): void {
+  inviteSequence += 1;
+  if (inviteTimer !== undefined) {
+    window.clearTimeout(inviteTimer);
+    inviteTimer = undefined;
+  }
+  if (inviteAbort) {
+    const controller = inviteAbort;
+    inviteAbort = null;
+    controller.abort();
+  }
+}
+
+function closeInviteDialog(): void {
+  cancelInviteExchange();
+  if (typeof inviteDialog.close === 'function' && inviteDialog.open) {
+    try {
+      inviteDialog.close();
+      return;
+    } catch {
+      // fall through to manual close
+    }
+  }
+  inviteDialog.removeAttribute('open');
+  handleInviteDialogClosed();
+}
+
+function resetInviteReveal(): void {
+  inviteRevealedKey.hidden = true;
+  inviteRevealedKey.value = '';
+  inviteRevealButton.setAttribute('aria-pressed', 'false');
+  inviteRevealButton.textContent = 'Mostrar clave';
+}
+
+function handleInviteDialogClosed(): void {
+  cancelInviteExchange();
+  inviteLoading = false;
+  inviteApiKey = null;
+  inviteDialog.removeAttribute('aria-busy');
+  inviteDialogData.hidden = true;
+  inviteDialogNote.textContent = '';
+  inviteCopyButton.hidden = true;
+  inviteRevealButton.hidden = true;
+  inviteContinueButton.hidden = true;
+  inviteCloseButton.hidden = true;
+  resetInviteReveal();
+  const target = inviteReturnFocus;
+  inviteReturnFocus = null;
+  if (target && document.contains(target)) target.focus();
+  else apiKeyInput.focus();
+}
+
+function setInviteLoadingState(): void {
+  inviteLoading = true;
+  inviteDialog.setAttribute('aria-busy', 'true');
+  inviteDialogTitle.textContent = 'Canjear invitación';
+  inviteDialogMessage.textContent = 'Canjeando invitación…';
+  inviteDialogData.hidden = true;
+  inviteDialogNote.textContent = '';
+  inviteCopyButton.hidden = true;
+  inviteRevealButton.hidden = true;
+  inviteContinueButton.hidden = true;
+  inviteCloseButton.hidden = false;
+  inviteCloseButton.textContent = 'Cerrar';
+  resetInviteReveal();
+  showInviteDialog();
+  inviteDialog.focus();
+}
+
+function setInviteErrorState(message: string): void {
+  inviteLoading = false;
+  inviteDialog.removeAttribute('aria-busy');
+  inviteDialogTitle.textContent = 'No se pudo canjear la invitación';
+  inviteDialogMessage.textContent = message;
+  inviteDialogData.hidden = true;
+  inviteDialogNote.textContent = '';
+  inviteCopyButton.hidden = true;
+  inviteRevealButton.hidden = true;
+  inviteContinueButton.hidden = true;
+  inviteCloseButton.hidden = false;
+  resetInviteReveal();
+  inviteCloseButton.focus();
+}
+
+function setInviteSuccessState(
+  data: Record<string, unknown>,
+  copied: boolean,
+  savedInTab: boolean,
+): void {
+  inviteLoading = false;
+  inviteDialog.removeAttribute('aria-busy');
+  const keyId = typeof data.key_id === 'string' ? data.key_id : '';
+  const label = typeof data.label === 'string' ? data.label : 'Sin etiqueta';
+  inviteDialogTitle.textContent = 'Invitación canjeada';
+  const suffix = ' Guárdala: no se vuelve a mostrar.';
+  if (savedInTab) {
+    inviteDialogMessage.textContent = copied
+      ? `La clave quedó guardada en esta pestaña y copiada al portapapeles.${suffix}`
+      : `La clave quedó guardada en esta pestaña. Pulsa «Mostrar clave» para verla y copiarla.${suffix}`;
+  } else {
+    inviteDialogMessage.textContent = copied
+      ? `La clave quedó copiada al portapapeles, pero no se pudo guardar en esta pestaña.${suffix}`
+      : `No se pudo guardar la clave en esta pestaña. Pulsa «Mostrar clave» para verla y copiarla.${suffix}`;
+  }
+  inviteResultLabel.textContent = label;
+  inviteResultExpires.textContent = formatInviteExpiry(data.expires_at);
+  inviteResultKeyMasked.textContent = keyId ? `aabq_prod_${keyId.slice(0, 4)}…` : 'Guardada en esta pestaña';
+  inviteDialogData.hidden = false;
+  inviteDialogNote.textContent = '';
+  inviteCopyButton.hidden = false;
+  inviteCopyButton.textContent = 'Copiar clave';
+  inviteRevealButton.hidden = false;
+  inviteContinueButton.hidden = false;
+  inviteCloseButton.hidden = true;
+  resetInviteReveal();
+  if (copied) inviteCopyButton.focus();
+  else inviteRevealButton.focus();
+}
+
+function setInviteRevealed(show: boolean): void {
+  if (show) {
+    if (!inviteApiKey) return;
+    inviteRevealedKey.value = inviteApiKey;
+    inviteRevealedKey.hidden = false;
+    inviteRevealButton.setAttribute('aria-pressed', 'true');
+    inviteRevealButton.textContent = 'Ocultar clave';
+    inviteRevealedKey.focus();
+    inviteRevealedKey.select();
+  } else {
+    resetInviteReveal();
+    inviteRevealButton.focus();
+  }
+}
+
+async function copyInviteKey(): Promise<void> {
+  const key = inviteApiKey;
+  if (!key || !inviteDialog.open) {
+    inviteDialogNote.textContent = 'La clave ya no está disponible en esta ventana.';
+    return;
+  }
+  const sequence = inviteSequence;
+  try {
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+      throw new Error('clipboard unavailable');
+    }
+    await navigator.clipboard.writeText(key);
+    if (sequence !== inviteSequence || !inviteDialog.open) return;
+    inviteDialogNote.textContent = 'Clave copiada al portapapeles.';
+    inviteCopyButton.textContent = 'Copiada';
+  } catch {
+    if (sequence !== inviteSequence || !inviteDialog.open) return;
+    setInviteRevealed(true);
+    inviteDialogNote.textContent =
+      'No se pudo copiar automáticamente. La clave está seleccionada: cópiala con Ctrl+C.';
+  }
+}
+
+async function exchangeInvitation(rawToken: string, fromDetails = false): Promise<void> {
+  const token = normalizeInvitationCode(rawToken);
+  if (!token) {
+    if (fromDetails) {
+      inviteCodeError.textContent = 'Escribe un código de invitación válido.';
+      inviteCodeInput.setAttribute('aria-invalid', 'true');
+      inviteCodeInput.focus();
+    }
+    return;
+  }
+  inviteCodeError.textContent = '';
+  inviteCodeInput.removeAttribute('aria-invalid');
+
+  cancelInviteExchange();
+  const sequence = inviteSequence;
+  const controller = new AbortController();
+  inviteAbort = controller;
+  const timer = window.setTimeout(() => controller.abort(), INVITE_TIMEOUT_MS);
+  inviteTimer = timer;
+  setInviteLoadingState();
+
+  try {
+    let response: Response;
+    try {
+      response = await fetch('/api/v1/invitations/exchange', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ token }),
+        signal: controller.signal,
+      });
+    } catch {
+      if (sequence !== inviteSequence || !inviteDialog.open) return;
+      stripInvitationHash();
+      setInviteErrorState('No se pudo canjear la invitación. Inténtalo de nuevo.');
+      return;
+    }
+    if (sequence !== inviteSequence || !inviteDialog.open) return;
+
+    let data: Record<string, unknown> = {};
+    try {
+      data = (await response.json()) as Record<string, unknown>;
+    } catch {
+      data = {};
+    }
+    if (sequence !== inviteSequence || !inviteDialog.open) return;
+
+    if (response.status === 201 || response.status === 200) {
+      const apiKey = typeof data.api_key === 'string' ? data.api_key : '';
+      if (apiKey === '') {
+        stripInvitationHash();
+        setInviteErrorState('No se pudo obtener la clave. Inténtalo de nuevo o solicítala por correo.');
+        return;
+      }
+      inviteApiKey = apiKey;
+      let savedInTab = true;
+      try {
+        sessionStorage.setItem(KEY_STORAGE, apiKey);
+      } catch {
+        savedInTab = false;
+      }
+      apiKeyInput.value = apiKey;
+      setFieldError('apiKey', '');
+      if (savedInTab) setStatus(apiKeyStatus, 'Clave guardada en esta pestaña.', 'saved');
+      else setStatus(apiKeyStatus, 'No se pudo guardar la clave en esta pestaña.', 'error');
+      if (fromDetails) {
+        inviteDetails.open = false;
+        inviteCodeInput.value = '';
+      }
+      stripInvitationHash();
+      let copied = false;
+      if (sequence === inviteSequence && inviteDialog.open) {
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(apiKey);
+            copied = true;
+          }
+        } catch {
+          copied = false;
+        }
+      }
+      if (sequence !== inviteSequence || !inviteDialog.open) return;
+      setInviteSuccessState(data, copied, savedInTab);
+      return;
+    }
+
+    stripInvitationHash();
+    const detail = typeof data.detail === 'string' ? data.detail : '';
+    const title = typeof data.title === 'string' ? data.title : '';
+    if (response.status === 404) {
+      setInviteErrorState('La invitación no es válida, ya se usó o expiró.');
+    } else if (response.status === 429) {
+      setInviteErrorState(`Demasiadas peticiones. Reintenta en ${formatWait(response.headers.get('Retry-After'))}.`);
+    } else if (response.status === 422) {
+      setInviteErrorState(detail || 'El código de invitación no es válido.');
+    } else if (response.status >= 500) {
+      setInviteErrorState('Error interno del servidor. Inténtalo más tarde.');
+    } else {
+      setInviteErrorState(detail || title || 'No se pudo canjear la invitación.');
+    }
+  } finally {
+    window.clearTimeout(timer);
+    if (inviteTimer === timer) inviteTimer = undefined;
+    if (inviteAbort === controller) inviteAbort = null;
+  }
+}
+
+function wireInvitationUi(): void {
+  keyRequestLink.href = buildKeyRequestMailto();
+  inviteDialogMailto.href = buildKeyRequestMailto();
+
+  inviteCodeInput.addEventListener('input', () => {
+    inviteCodeError.textContent = '';
+    inviteCodeInput.removeAttribute('aria-invalid');
+  });
+  inviteCodeSubmit.addEventListener('click', () => {
+    const code = inviteCodeInput.value;
+    if (!normalizeInvitationCode(code)) {
+      inviteCodeError.textContent = 'Escribe un código de invitación válido.';
+      inviteCodeInput.setAttribute('aria-invalid', 'true');
+      inviteCodeInput.focus();
+      return;
+    }
+    void exchangeInvitation(code, true);
+  });
+  inviteCodeInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      inviteCodeSubmit.click();
+    }
+  });
+
+  inviteDialog.addEventListener('close', () => {
+    handleInviteDialogClosed();
+  });
+  inviteCopyButton.addEventListener('click', () => {
+    void copyInviteKey();
+  });
+  inviteRevealButton.addEventListener('click', () => {
+    const isRevealed = inviteRevealButton.getAttribute('aria-pressed') === 'true';
+    setInviteRevealed(!isRevealed);
+  });
+  inviteContinueButton.addEventListener('click', () => {
+    inviteReturnFocus = latInput;
+    closeInviteDialog();
+  });
+  inviteCloseButton.addEventListener('click', () => {
+    closeInviteDialog();
+  });
+}
+
+function initInvitationFromHash(): void {
+  const hash = window.location.hash;
+  if (hash === '') return;
+  const token = parseInvitationHash(hash);
+  if (token) {
+    stripInvitationHash();
+    void exchangeInvitation(token);
+    return;
+  }
+  if (hash.toLowerCase().includes('invitacion')) stripInvitationHash();
+}
+
 function wireSpeciesCombobox(): void {
   speciesSearch.addEventListener('focus', () => {
     if (speciesSearch.disabled) return;
@@ -995,6 +1378,7 @@ function wireEvents(): void {
     void lookupStatus();
   });
 
+  wireInvitationUi();
   wireSpeciesCombobox();
   latInput.addEventListener('input', scheduleDuplicateCheck);
   lonInput.addEventListener('input', scheduleDuplicateCheck);
@@ -1034,6 +1418,7 @@ function init(): void {
   wireEvents();
   loadStoredKey();
   updateNotesCounter();
+  initInvitationFromHash();
   void loadSpecies();
   void loadBarrios();
 }

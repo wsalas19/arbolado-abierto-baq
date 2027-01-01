@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Acceso a paneles | Arbolado Abierto BAQ</title>
+    <meta
+      name="description"
+      content="Acceso con clave de API para revisar aportes y administrar el censo de Arbolado Abierto BAQ."
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#ede6d6" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/logo-verde-aabq.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script type="module" src="/src/login.ts"></script>
+  </head>
+  <body class="landing-body panel-body">
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+    <header class="site-header panel-header">
+      <a class="site-brand" href="/">
+        <img src="/logo-aabq.png" alt="" width="34" height="34" />
+        <span>Arbolado Abierto <em>BAQ</em></span>
+      </a>
+      <div class="panel-header__right">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Cambiar a modo oscuro" aria-pressed="false" title="Cambiar a modo oscuro">
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.5A8.5 8.5 0 0 1 9.5 3.8 8.5 8.5 0 1 0 20.2 14.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="contenido" class="panel-main panel-main--narrow">
+      <div class="panel-head">
+        <h1>Acceso a paneles</h1>
+      </div>
+
+      <form id="login-form" class="panel-form panel-form--narrow" novalidate>
+        <div class="field">
+          <label for="login-key">Clave de API</label>
+          <input
+            id="login-key"
+            name="api_key"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            required
+            aria-describedby="login-error"
+          />
+        </div>
+        <p class="field-error" id="login-error" role="alert"></p>
+        <div class="panel-actions">
+          <button class="btn btn--primary" type="submit" id="login-submit">Entrar</button>
+          <a class="btn btn--ghost" href="/">Volver al sitio</a>
+        </div>
+      </form>
+
+      <details class="invite-code" id="invite-code">
+        <summary>Tengo un código de invitación</summary>
+        <div class="invite-code__row">
+          <div class="field">
+            <label for="invite-code-input">Código de invitación</label>
+            <input
+              id="invite-code-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="64"
+              placeholder="Pega aquí el código"
+              aria-describedby="invite-code-hint invite-code-error"
+            />
+            <p class="field-error" id="invite-code-error"></p>
+          </div>
+          <div class="invite-code__action">
+            <button class="btn btn--ghost" type="button" id="invite-code-submit">Canjear invitación</button>
+          </div>
+        </div>
+        <p class="field-hint" id="invite-code-hint">
+          El código se canjea una sola vez por una clave personal de revisión.
+        </p>
+      </details>
+    </main>
+
+    <dialog id="claim-dialog" class="panel-dialog" aria-labelledby="claim-title" aria-describedby="claim-message">
+      <div class="panel-dialog__content">
+        <h2 id="claim-title">Canjear invitación</h2>
+        <p id="claim-message" class="panel-dialog__message" role="status" aria-live="polite">Canjeando invitación…</p>
+        <dl id="claim-data" class="panel-dl" hidden>
+          <dt>Etiqueta</dt>
+          <dd id="claim-label"></dd>
+          <dt>Vence</dt>
+          <dd id="claim-expires"></dd>
+          <dt>Clave</dt>
+          <dd id="claim-key-masked" class="mono"></dd>
+        </dl>
+        <input
+          id="claim-revealed-key"
+          class="dialog-secret"
+          type="text"
+          readonly
+          hidden
+          aria-label="Clave de API"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <p id="claim-note" class="field-hint" role="status" aria-live="polite"></p>
+        <div class="panel-actions">
+          <button class="btn btn--primary" type="button" id="claim-continue-button" hidden>Continuar</button>
+          <button class="btn btn--primary" type="button" id="claim-retry-button" hidden>Reintentar sesión</button>
+          <button class="btn btn--ghost" type="button" id="claim-copy-button" hidden>Copiar clave</button>
+          <button
+            class="btn btn--ghost"
+            type="button"
+            id="claim-reveal-button"
+            aria-pressed="false"
+            aria-controls="claim-revealed-key"
+            hidden
+          >Mostrar clave</button>
+          <button class="btn btn--ghost" type="button" id="claim-close-button" hidden>Cerrar</button>
+        </div>
+        <p class="panel-note">
+          ¿No funciona? Escríbenos a
+          <a href="mailto:william@wsalas.com" rel="noopener">william@wsalas.com</a>.
+        </p>
+      </div>
+    </dialog>
+
+    <footer class="site-footer">
+      <div class="site-footer__brand">
+        <img src="/logo-aabq.png" alt="" width="30" height="30" />
+        <span>Arbolado Abierto <em>BAQ</em></span>
+      </div>
+      <nav class="site-footer__nav" aria-label="Enlaces del pie">
+        <a href="/">Inicio</a>
+        <a href="/visor/">Visor</a>
+        <a href="/privacidad/">Privacidad</a>
+        <a href="/terminos/">Términos</a>
+      </nav>
+    </footer>
+  </body>
+</html>

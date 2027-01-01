@@ -2,15 +2,20 @@ import { describe, expect, it } from 'vitest';
 import {
   DUPLICATE_WARNING_METERS,
   ENUMS,
+  KEY_REQUEST_EMAIL,
   UNIDENTIFIED_SPECIES,
+  buildKeyRequestMailto,
   buildSubmissionPayload,
   cellFor,
   filterSpecies,
   findNearbyTrees,
   formatBarrioLabel,
   haversineMeters,
+  isValidInvitationToken,
   neighborCells,
+  normalizeInvitationCode,
   normalizeSearch,
+  parseInvitationHash,
   payloadFingerprint,
   stripEmplCode,
   type SpeciesEntry,
@@ -273,5 +278,54 @@ describe('species combobox search', () => {
     expect(filterSpecies(species, 'sin').map((s) => s.name)).toEqual([UNIDENTIFIED_SPECIES]);
     expect(filterSpecies(species, 'identificar').map((s) => s.name)).toEqual([UNIDENTIFIED_SPECIES]);
     expect(filterSpecies([species[5]], '').map((s) => s.name)).toEqual([UNIDENTIFIED_SPECIES]);
+  });
+});
+
+describe('invitation link and email helpers', () => {
+  const token = `${'a'.repeat(40)}Z_-`;
+
+  it('validates invitation tokens (base64url, 43 chars)', () => {
+    expect(token).toHaveLength(43);
+    expect(isValidInvitationToken(token)).toBe(true);
+    expect(isValidInvitationToken(`${'a'.repeat(42)}+`)).toBe(false);
+    expect(isValidInvitationToken('a'.repeat(42))).toBe(false);
+    expect(isValidInvitationToken('a'.repeat(44))).toBe(false);
+    expect(isValidInvitationToken('')).toBe(false);
+  });
+
+  it('parses only valid invitacion tokens from the URL hash', () => {
+    expect(parseInvitationHash(`#invitacion=${token}`)).toBe(token);
+    expect(parseInvitationHash(`invitacion=${token}`)).toBe(token);
+    expect(parseInvitationHash(`#invitacion=${token}&foo=bar`)).toBe(token);
+    expect(parseInvitationHash('#invitacion=')).toBeNull();
+    expect(parseInvitationHash('#otra=1')).toBeNull();
+    expect(parseInvitationHash('')).toBeNull();
+    expect(parseInvitationHash('#invitacion=short')).toBeNull();
+    expect(parseInvitationHash(`#invitacion=${'a'.repeat(42)}+`)).toBeNull();
+    expect(parseInvitationHash(`?invitacion=${token}`)).toBeNull();
+  });
+
+  it('normalizes manually entered invitation codes', () => {
+    expect(normalizeInvitationCode(`  ${token}  `)).toBe(token);
+    expect(normalizeInvitationCode('')).toBeNull();
+    expect(normalizeInvitationCode('no-es-un-token')).toBeNull();
+    expect(normalizeInvitationCode(`${token} extra`)).toBeNull();
+  });
+
+  it('builds a prefilled Spanish key-request mailto without secrets', () => {
+    expect(KEY_REQUEST_EMAIL).toBe('william@wsalas.com');
+    const mailto = buildKeyRequestMailto();
+    expect(mailto.startsWith('mailto:william@wsalas.com?subject=')).toBe(true);
+    expect(mailto).not.toContain('—');
+    expect(mailto).not.toMatch(/aabq_|rct_|clave=/i);
+    const [address, query] = mailto.slice('mailto:'.length).split('?');
+    expect(address).toBe('william@wsalas.com');
+    const params = new URLSearchParams(query);
+    expect(params.get('subject')).toBe('Solicitud de clave de invitación para Arbolado Abierto BAQ');
+    const body = params.get('body') ?? '';
+    for (const field of ['Nombre:', 'Entidad o rol:', 'Uso previsto:', 'Volumen aproximado de aportes:']) {
+      expect(body).toContain(field);
+    }
+    expect(buildKeyRequestMailto('otro@example.com').startsWith('mailto:otro@example.com?subject=')).toBe(true);
   });
 });
